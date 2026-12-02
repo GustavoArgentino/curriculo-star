@@ -42,11 +42,14 @@ class ResumesViewModel(private val repository: ResumeRepository) : ViewModel() {
 		if (_duplicating.value != null) return
 		_duplicating.value = id
 		viewModelScope.launch {
-			runWithError(onFail = { _notice.value = it.message ?: UNEXPECTED_ERROR }) {
-				repository.duplicate(id)
-				_state.value = fetchList()
+			try {
+				runWithError(onFail = { _notice.value = it.message ?: UNEXPECTED_ERROR }) {
+					repository.duplicate(id)
+					_state.value = fetchList()
+				}
+			} finally {
+				_duplicating.value = null
 			}
-			_duplicating.value = null
 		}
 	}
 
