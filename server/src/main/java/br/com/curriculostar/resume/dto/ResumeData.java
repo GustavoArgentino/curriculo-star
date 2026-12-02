@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Size;
 
 public record ResumeData(
 		@NotBlank(message = "Informe um título.")
-		@Size(max = TITLE_LIMIT, message = "Use no máximo 80 caracteres.")
+		@Size(max = TITLE_LIMIT, message = "Use no máximo {max} caracteres.")
 		String title,
 
 		@NotBlank(message = "Informe o nome completo.")
@@ -51,11 +51,16 @@ public record ResumeData(
 	private static final String COPY_SUFFIX = " (cópia)";
 
 	public ResumeData asCopy() {
-		String base = title.length() + COPY_SUFFIX.length() > TITLE_LIMIT
-				? title.substring(0, TITLE_LIMIT - COPY_SUFFIX.length()).trim()
+		int space = TITLE_LIMIT - COPY_SUFFIX.length();
+		String base = title.codePointCount(0, title.length()) > space
+				? title.substring(0, title.offsetByCodePoints(0, space)).trim()
 				: title;
-		return new ResumeData(base + COPY_SUFFIX, fullName, city, email, phone, linkedin, objective,
-				education, skills);
+		return withTitle(base + COPY_SUFFIX);
+	}
+
+	public ResumeData withTitle(String newTitle) {
+		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, education,
+				skills);
 	}
 
 	@AssertTrue(message = "Essa habilidade já está na lista.")
