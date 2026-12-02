@@ -10,7 +10,6 @@ import br.com.curriculostar.core.exception.ResourceNotFoundException;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.dto.ResumeSummary;
-import br.com.curriculostar.resume.model.Experience;
 import br.com.curriculostar.resume.model.Resume;
 import br.com.curriculostar.resume.repository.ExperienceRepository;
 import br.com.curriculostar.resume.repository.ResumeRepository;
@@ -55,7 +54,7 @@ public class ResumeService {
 		Resume original = findForProfile(profileId, id);
 		Resume copy = resumes.save(new Resume(profileId, original.data().asCopy()));
 		experiences.saveAll(experiences.listMostRecentFirst(original.getId()).stream()
-				.map(experience -> new Experience(copy.getId(), experience.data()))
+				.map(experience -> experience.copyFor(copy.getId()))
 				.toList());
 		return ResumeDetail.from(copy);
 	}
