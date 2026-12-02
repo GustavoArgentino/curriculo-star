@@ -48,7 +48,7 @@ public class ResumeService {
 		Resume original = findForProfile(profileId, id);
 		Resume copy = resumes.save(new Resume(profileId, original.data().asCopy()));
 		experiences.saveAll(experiences.listMostRecentFirst(original.getId()).stream()
-				.map(experience -> new Experience(copy.getId(), experience.data()))
+				.map(experience -> experience.copyFor(copy.getId()))
 				.toList());
 		return ResumeDetail.from(copy);
 	}
