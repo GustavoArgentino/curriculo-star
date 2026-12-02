@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +69,7 @@ fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String
 	val profile by profileViewModel.state.collectAsStateWithLifecycle()
 	val resumes by resumesViewModel.state.collectAsStateWithLifecycle()
 	val notice by resumesViewModel.notice.collectAsStateWithLifecycle()
+	val duplicating by resumesViewModel.duplicating.collectAsStateWithLifecycle()
 	val snackbar = remember { SnackbarHostState() }
 	var toDelete by remember { mutableStateOf<ResumeSummary?>(null) }
 
@@ -120,7 +124,9 @@ fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String
 				is UiState.Success -> items(current.data, key = { it.id }) { resume ->
 					ResumeCard(
 						resume = resume,
+						duplicatingThis = duplicating == resume.id,
 						onEdit = { onEdit(resume.id) },
+						onDuplicate = { resumesViewModel.duplicate(resume.id) },
 						onDelete = { toDelete = resume },
 					)
 				}
@@ -146,7 +152,13 @@ fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String
 }
 
 @Composable
-private fun ResumeCard(resume: ResumeSummary, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ResumeCard(
+	resume: ResumeSummary,
+	duplicatingThis: Boolean,
+	onEdit: () -> Unit,
+	onDuplicate: () -> Unit,
+	onDelete: () -> Unit,
+) {
 	var menuOpen by remember { mutableStateOf(false) }
 	Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
 		Row(
@@ -162,14 +174,18 @@ private fun ResumeCard(resume: ResumeSummary, onEdit: () -> Unit, onDelete: () -
 					overflow = TextOverflow.Ellipsis,
 				)
 				Text(
-					"Atualizado em ${formatDate(resume.updatedAt)}",
+					if (duplicatingThis) "Criando uma cópia…" else "Atualizado em ${formatDate(resume.updatedAt)}",
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 			}
 			Box {
-				IconButton(onClick = { menuOpen = true }) {
-					Icon(Icons.Outlined.MoreVert, contentDescription = "Opções de ${resume.title}")
+				if (duplicatingThis) {
+					CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+				} else {
+					IconButton(onClick = { menuOpen = true }) {
+						Icon(Icons.Outlined.MoreVert, contentDescription = "Opções de ${resume.title}")
+					}
 				}
 				DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
 					DropdownMenuItem(
@@ -178,6 +194,14 @@ private fun ResumeCard(resume: ResumeSummary, onEdit: () -> Unit, onDelete: () -
 						onClick = {
 							menuOpen = false
 							onEdit()
+						},
+					)
+					DropdownMenuItem(
+						text = { Text("Duplicar") },
+						leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+						onClick = {
+							menuOpen = false
+							onDuplicate()
 						},
 					)
 					DropdownMenuItem(

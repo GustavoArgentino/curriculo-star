@@ -50,6 +50,12 @@ public class ResumeController {
 		return resumes.update(profileId(jwt), id, data);
 	}
 
+	@PostMapping("/{id}/duplicate")
+	@ResponseStatus(HttpStatus.CREATED)
+	public ResumeDetail duplicate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return resumes.duplicate(profileId(jwt), id);
+	}
+
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

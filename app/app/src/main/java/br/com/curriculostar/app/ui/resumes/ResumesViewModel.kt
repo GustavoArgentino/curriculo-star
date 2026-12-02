@@ -7,7 +7,7 @@ import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.resume.ResumeSummary
 import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.asUiState
-import kotlinx.coroutines.CancellationException
+import br.com.curriculostar.app.ui.common.runWithError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +21,9 @@ class ResumesViewModel(private val repository: ResumeRepository) : ViewModel() {
 	private val _notice = MutableStateFlow<String?>(null)
 	val notice: StateFlow<String?> = _notice.asStateFlow()
 
+	private val _duplicating = MutableStateFlow<String?>(null)
+	val duplicating: StateFlow<String?> = _duplicating.asStateFlow()
+
 	fun load() {
 		if (_state.value !is UiState.Success) _state.value = UiState.Loading
 		viewModelScope.launch { _state.value = fetchList() }
@@ -28,14 +31,22 @@ class ResumesViewModel(private val repository: ResumeRepository) : ViewModel() {
 
 	fun delete(id: String) {
 		viewModelScope.launch {
-			try {
+			runWithError(onFail = { _notice.value = it.message ?: UNEXPECTED_ERROR }) {
 				repository.delete(id)
 				_state.value = fetchList()
-			} catch (e: CancellationException) {
-				throw e
-			} catch (e: Exception) {
-				_notice.value = e.message ?: UNEXPECTED_ERROR
 			}
+		}
+	}
+
+	fun duplicate(id: String) {
+		if (_duplicating.value != null) return
+		_duplicating.value = id
+		viewModelScope.launch {
+			runWithError(onFail = { _notice.value = it.message ?: UNEXPECTED_ERROR }) {
+				repository.duplicate(id)
+				_state.value = fetchList()
+			}
+			_duplicating.value = null
 		}
 	}
 
