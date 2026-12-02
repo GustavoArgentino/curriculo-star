@@ -7,8 +7,8 @@ import br.com.curriculostar.app.data.resume.dto.ResumeSummary
 import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.asUiState
+import br.com.curriculostar.app.ui.common.runWithError
 import br.com.curriculostar.app.ui.common.toUiText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +23,9 @@ class ResumesViewModel(private val repository: ResumeRepository) : ViewModel() {
 	private val _notice = MutableStateFlow<UiText?>(null)
 	val notice: StateFlow<UiText?> = _notice.asStateFlow()
 
+	private val _duplicating = MutableStateFlow<String?>(null)
+	val duplicating: StateFlow<String?> = _duplicating.asStateFlow()
+
 	private var loadJob: Job? = null
 
 	fun load() {
@@ -33,14 +36,22 @@ class ResumesViewModel(private val repository: ResumeRepository) : ViewModel() {
 
 	fun delete(id: String) {
 		viewModelScope.launch {
-			try {
+			runWithError(onFail = { _notice.value = it.toUiText() }) {
 				repository.delete(id)
 				_state.value = fetchList()
-			} catch (e: CancellationException) {
-				throw e
-			} catch (e: Exception) {
-				_notice.value = e.toUiText()
 			}
+		}
+	}
+
+	fun duplicate(id: String) {
+		if (_duplicating.value != null) return
+		_duplicating.value = id
+		viewModelScope.launch {
+			runWithError(onFail = { _notice.value = it.toUiText() }) {
+				repository.duplicate(id)
+				_state.value = fetchList()
+			}
+			_duplicating.value = null
 		}
 	}
 
