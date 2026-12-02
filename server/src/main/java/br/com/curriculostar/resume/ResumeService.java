@@ -12,9 +12,11 @@ import br.com.curriculostar.shared.ResourceNotFoundException;
 public class ResumeService {
 
 	private final ResumeRepository resumes;
+	private final ExperienceRepository experiences;
 
-	public ResumeService(ResumeRepository resumes) {
+	public ResumeService(ResumeRepository resumes, ExperienceRepository experiences) {
 		this.resumes = resumes;
+		this.experiences = experiences;
 	}
 
 	@Transactional(readOnly = true)
@@ -39,6 +41,16 @@ public class ResumeService {
 		Resume resume = findForProfile(profileId, id);
 		resume.update(data);
 		return ResumeDetail.from(resume);
+	}
+
+	@Transactional
+	public ResumeDetail duplicate(UUID profileId, UUID id) {
+		Resume original = findForProfile(profileId, id);
+		Resume copy = resumes.save(new Resume(profileId, original.data().asCopy()));
+		experiences.saveAll(experiences.listMostRecentFirst(original.getId()).stream()
+				.map(experience -> new Experience(copy.getId(), experience.data()))
+				.toList());
+		return ResumeDetail.from(copy);
 	}
 
 	@Transactional
