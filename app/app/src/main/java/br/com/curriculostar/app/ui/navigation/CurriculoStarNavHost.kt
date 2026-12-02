@@ -37,7 +37,7 @@ private val tabs = listOf(
 )
 
 @Composable
-fun CurriculoStarNavHost() {
+fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 	val navController = rememberNavController()
 	val currentInput by navController.currentBackStackEntryAsState()
 	val currentDestination = currentInput?.destination
@@ -67,7 +67,7 @@ fun CurriculoStarNavHost() {
 			startDestination = ResumesRoute,
 			modifier = Modifier.padding(bottom = spacing.calculateBottomPadding()),
 		) {
-			composable<ResumesRoute> { MyResumesScreen() }
+			composable<ResumesRoute> { MyResumesScreen(onSignOut = onSignOut) }
 			composable<JobsRoute> { JobsScreen() }
 		}
 	}

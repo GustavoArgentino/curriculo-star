@@ -7,7 +7,7 @@ import okhttp3.Response
 class AuthInterceptor(private val sessionStore: SessionStore) : Interceptor {
 
 	override fun intercept(chain: Interceptor.Chain): Response {
-		val token = (sessionStore.state.value as? SessionState.LoggedIn)?.session?.accessToken
+		val token = sessionStore.currentToken()
 		val request = if (token == null) {
 			chain.request()
 		} else {
@@ -15,8 +15,10 @@ class AuthInterceptor(private val sessionStore: SessionStore) : Interceptor {
 		}
 		val response = chain.proceed(request)
 		if (token != null && response.code == 401) {
-			runBlocking { sessionStore.clear() }
+			runBlocking { sessionStore.expire(token) }
 		}
 		return response
 	}
 }
+
+private fun SessionStore.currentToken(): String? = (state.value as? SessionState.LoggedIn)?.session?.accessToken
