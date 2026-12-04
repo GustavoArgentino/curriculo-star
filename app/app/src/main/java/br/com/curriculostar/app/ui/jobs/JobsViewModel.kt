@@ -24,12 +24,16 @@ sealed interface SearchUiState {
 	data class Error(val message: String) : SearchUiState
 }
 
+enum class JobFilter { Search, Saved }
+
 data class JobsUiState(
 	val resumes: List<ResumeSummary> = emptyList(),
 	val selectedResume: String? = null,
 	val keyword: String = "",
 	val city: String = "",
 	val search: SearchUiState = SearchUiState.Idle,
+	val filter: JobFilter = JobFilter.Search,
+	val saved: SearchUiState = SearchUiState.Idle,
 )
 
 class JobsViewModel(
@@ -43,8 +47,15 @@ class JobsViewModel(
 
 	private var currentSearch: Job? = null
 	private var currentPrefill: Job? = null
+	private var currentSaved: Job? = null
 
 	init {
+		viewModelScope.launch {
+			jobs.savedJobsChanged.collect { changed ->
+				_state.update { it.copy(search = it.search.withSaved(changed.id, changed.saved)) }
+				if (_state.value.filter == JobFilter.Saved) loadSaved()
+			}
+		}
 		currentPrefill = viewModelScope.launch {
 			var list = emptyList<ResumeSummary>()
 			runWithError(onFail = {}) { list = resumes.list() }
@@ -64,6 +75,25 @@ class JobsViewModel(
 		currentPrefill = viewModelScope.launch {
 			preferences.selectResume(id)
 			prefill(id, keepWhatWasTyped = false)
+		}
+	}
+
+	fun show(filter: JobFilter) {
+		_state.update { it.copy(filter = filter) }
+		if (filter == JobFilter.Saved) loadSaved()
+	}
+
+	fun loadSaved() {
+		currentSaved?.cancel()
+		_state.update { it.copy(saved = SearchUiState.Searching) }
+		currentSaved = viewModelScope.launch {
+			runWithError(onFail = { error ->
+				_state.update { it.copy(saved = SearchUiState.Error(error.message ?: UNEXPECTED_ERROR)) }
+			}) {
+				val list = jobs.saved()
+				val saved = if (list.isEmpty()) SearchUiState.Empty else SearchUiState.Result(list, outdated = false)
+				_state.update { it.copy(saved = saved) }
+			}
 		}
 	}
 
@@ -98,3 +128,7 @@ class JobsViewModel(
 		}
 	}
 }
+
+private fun SearchUiState.withSaved(id: String, saved: Boolean): SearchUiState =
+	if (this is SearchUiState.Result) copy(jobs = jobs.map { if (it.id == id) it.copy(saved = saved) else it })
+	else this
