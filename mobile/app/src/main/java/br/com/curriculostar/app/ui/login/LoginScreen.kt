@@ -49,8 +49,8 @@ import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 import br.com.curriculostar.app.ui.theme.DarkUpplyPurple
-import br.com.curriculostar.app.ui.theme.LightUpplyPurple
 import br.com.curriculostar.app.ui.theme.UpplyPurple
+import br.com.curriculostar.app.ui.theme.White
 
 @Composable
 fun LoginScreen(logoutReason: LogoutReason?) {
@@ -82,7 +82,7 @@ fun LoginContent(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(Brush.verticalGradient(listOf(DarkUpplyPurple, UpplyPurple, LightUpplyPurple))),
+			.background(Brush.verticalGradient(listOf(DarkUpplyPurple, UpplyPurple))),
 	) {
 		Column(
 			modifier = Modifier.fillMaxSize(),
@@ -106,7 +106,7 @@ fun LoginContent(
 				Text(
 					stringResource(R.string.login_tagline),
 					style = MaterialTheme.typography.titleMedium,
-					color = Color.White.copy(alpha = 0.88f),
+					color = White.copy(alpha = 0.88f),
 					textAlign = TextAlign.Center,
 				)
 			}
@@ -133,7 +133,7 @@ private fun InputPanel(
 		modifier = Modifier.fillMaxWidth(),
 		shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
 		color = Color.Black.copy(alpha = 0.32f),
-		contentColor = Color.White,
+		contentColor = White,
 	) {
 		Column(
 			modifier = Modifier
@@ -152,9 +152,9 @@ private fun InputPanel(
 				modifier = Modifier.fillMaxWidth().height(56.dp),
 				shape = RoundedCornerShape(28.dp),
 				colors = ButtonDefaults.buttonColors(
-					containerColor = Color.White,
+					containerColor = White,
 					contentColor = DarkUpplyPurple,
-					disabledContainerColor = Color.White.copy(alpha = 0.55f),
+					disabledContainerColor = White.copy(alpha = 0.55f),
 					disabledContentColor = DarkUpplyPurple.copy(alpha = 0.7f),
 				),
 			) {
@@ -200,12 +200,12 @@ private fun ServerNotice(message: String, onRetry: () -> Unit) {
 		modifier = Modifier.fillMaxWidth(),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
-		Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = Color.White)
+		Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = White)
 		Spacer(Modifier.height(8.dp))
-		Text(message, textAlign = TextAlign.Center, color = Color.White)
+		Text(message, textAlign = TextAlign.Center, color = White)
 		TextButton(
 			onClick = onRetry,
-			colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+			colors = ButtonDefaults.textButtonColors(contentColor = White),
 		) {
 			Text(stringResource(R.string.retry))
 		}
@@ -219,11 +219,13 @@ private fun LightStatusBar() {
 	DisposableEffect(view) {
 		val window = (view.context as? Activity)?.window
 		val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+		val lightStatusBefore = controller?.isAppearanceLightStatusBars ?: true
+		val lightNavigationBefore = controller?.isAppearanceLightNavigationBars ?: true
 		controller?.isAppearanceLightStatusBars = false
 		controller?.isAppearanceLightNavigationBars = false
 		onDispose {
-			controller?.isAppearanceLightStatusBars = true
-			controller?.isAppearanceLightNavigationBars = true
+			controller?.isAppearanceLightStatusBars = lightStatusBefore
+			controller?.isAppearanceLightNavigationBars = lightNavigationBefore
 		}
 	}
 }
