@@ -64,7 +64,7 @@ public class JobService {
 	@Transactional(readOnly = true)
 	public JobResponse detail(UUID profileId, UUID id) {
 		JobPosting job = jobs.findById(id).orElseThrow(ResourceNotFoundException::new);
-		return JobResponse.from(job, !jobs.savedIds(profileId, List.of(id)).isEmpty());
+		return JobResponse.from(job, jobs.isSaved(profileId, id));
 	}
 
 	@Transactional

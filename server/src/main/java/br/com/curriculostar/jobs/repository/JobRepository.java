@@ -37,6 +37,11 @@ public interface JobRepository extends JpaRepository<JobPosting, UUID> {
 			""", nativeQuery = true)
 	List<JobPosting> savedBy(@Param("profileId") UUID profileId);
 
+	@Query(value = """
+			select exists (select 1 from saved_jobs where profile_id = :profileId and job_id = :jobId)
+			""", nativeQuery = true)
+	boolean isSaved(@Param("profileId") UUID profileId, @Param("jobId") UUID jobId);
+
 	@Query(value = "select job_id from saved_jobs where profile_id = :profileId and job_id in (:jobIds)",
 			nativeQuery = true)
 	List<UUID> savedIds(@Param("profileId") UUID profileId, @Param("jobIds") Collection<UUID> jobIds);
