@@ -2,11 +2,13 @@ package br.com.curriculostar.jobs;
 
 import java.text.Normalizer;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -41,31 +43,50 @@ public class JobService {
 		this.transaction = transaction;
 	}
 
-	public JobSearchResponse search(String keyword, String city) {
+	public JobSearchResponse search(UUID profileId, String keyword, String city) {
 		List<ExternalJob> found;
 		try {
 			found = source.search(keyword, city);
 		} catch (JobSourceUnavailableException e) {
 			log.warn("Busca externa de vagas falhou: {}", e.getMessage());
-			return searchStored(keyword, city, e);
+			return searchStored(profileId, keyword, city, e);
 		}
-		return new JobSearchResponse(storeWithRetry(found), false);
+		return new JobSearchResponse(storeWithRetry(profileId, found), false);
 	}
 
 	@Transactional(readOnly = true)
-	public JobResponse detail(UUID id) {
-		return jobs.findById(id).map(JobResponse::from).orElseThrow(ResourceNotFoundException::new);
+	public JobResponse detail(UUID profileId, UUID id) {
+		JobPosting job = jobs.findById(id).orElseThrow(ResourceNotFoundException::new);
+		return JobResponse.from(job, !jobs.savedIds(profileId, List.of(id)).isEmpty());
 	}
 
-	private List<JobResponse> storeWithRetry(List<ExternalJob> found) {
+	@Transactional
+	public void save(UUID profileId, UUID id) {
+		if (!jobs.existsById(id)) {
+			throw new ResourceNotFoundException();
+		}
+		jobs.save(profileId, id);
+	}
+
+	@Transactional
+	public void removeSaved(UUID profileId, UUID id) {
+		jobs.removeSaved(profileId, id);
+	}
+
+	@Transactional(readOnly = true)
+	public List<JobResponse> saved(UUID profileId) {
+		return jobs.savedBy(profileId).stream().map(job -> JobResponse.from(job, true)).toList();
+	}
+
+	private List<JobResponse> storeWithRetry(UUID profileId, List<ExternalJob> found) {
 		try {
-			return transaction.execute(status -> store(found));
+			return transaction.execute(status -> respond(profileId, store(found)));
 		} catch (DataIntegrityViolationException concurrentWrite) {
-			return transaction.execute(status -> store(found));
+			return transaction.execute(status -> respond(profileId, store(found)));
 		}
 	}
 
-	private List<JobResponse> store(List<ExternalJob> found) {
+	private List<JobPosting> store(List<ExternalJob> found) {
 		Map<String, List<ExternalJob>> bySource = found.stream()
 				.collect(Collectors.groupingBy(ExternalJob::source));
 		Map<String, JobPosting> existing = bySource.entrySet().stream()
@@ -84,24 +105,31 @@ public class JobService {
 			}
 			toStore.putIfAbsent(key, job);
 		}
-		return jobs.saveAllAndFlush(toStore.values()).stream().map(JobResponse::from).toList();
+		return jobs.saveAllAndFlush(toStore.values());
 	}
 
-	private JobSearchResponse searchStored(String keyword, String city,
+	private JobSearchResponse searchStored(UUID profileId, String keyword, String city,
 			JobSourceUnavailableException failure) {
 		List<String> words = words(keyword);
 		String searchedCity = mainCity(city);
-		List<JobResponse> found = transaction.execute(status -> jobs
+		List<JobResponse> found = transaction.execute(status -> respond(profileId, jobs
 				.findByOrderByUpdatedAtDesc(Limit.of(STORED_QUERIED))
 				.stream()
 				.filter(job -> matches(job, words, searchedCity))
 				.limit(SEARCH_LIMIT)
-				.map(JobResponse::from)
-				.toList());
+				.toList()));
 		if (found == null || found.isEmpty()) {
 			throw failure;
 		}
 		return new JobSearchResponse(found, true);
+	}
+
+	private List<JobResponse> respond(UUID profileId, List<JobPosting> list) {
+		if (list.isEmpty()) {
+			return List.of();
+		}
+		Set<UUID> saved = new HashSet<>(jobs.savedIds(profileId, list.stream().map(JobPosting::getId).toList()));
+		return list.stream().map(job -> JobResponse.from(job, saved.contains(job.getId()))).toList();
 	}
 
 	private static boolean matches(JobPosting job, List<String> words, String city) {

@@ -14,9 +14,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
@@ -29,6 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -57,56 +62,90 @@ fun JobsScreen(onOpenJob: (String) -> Unit) {
 
 	Scaffold(topBar = { TopAppBar(title = { Text("Vagas") }) }) { spacing ->
 		Column(modifier = Modifier.fillMaxSize().padding(spacing)) {
-			Column(
-				modifier = Modifier.padding(horizontal = 16.dp),
-				verticalArrangement = Arrangement.spacedBy(8.dp),
-			) {
-				if (state.resumes.isNotEmpty()) {
-					ResumeSelector(state, viewModel::selectResume)
-				}
-				OutlinedTextField(
-					value = state.keyword,
-					onValueChange = viewModel::changeKeyword,
-					label = { Text("Cargo ou palavra-chave") },
-					singleLine = true,
-					modifier = Modifier.fillMaxWidth(),
-					keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-					keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
-				)
-				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					OutlinedTextField(
-						value = state.city,
-						onValueChange = viewModel::changeCity,
-						label = { Text("Cidade") },
-						singleLine = true,
-						modifier = Modifier.weight(1f),
-						keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-						keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
-					)
-					FilledTonalButton(onClick = viewModel::search, enabled = state.search != SearchUiState.Searching) {
-						Icon(Icons.Rounded.Search, contentDescription = null)
-						Text("Buscar", modifier = Modifier.padding(start = 4.dp))
+			SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+				JobFilter.entries.forEachIndexed { index, filter ->
+					SegmentedButton(
+						selected = state.filter == filter,
+						onClick = { viewModel.show(filter) },
+						shape = SegmentedButtonDefaults.itemShape(index, JobFilter.entries.size),
+					) {
+						Text(if (filter == JobFilter.Search) "Buscar vagas" else "Salvas")
 					}
 				}
 			}
-			when (val search = state.search) {
-				SearchUiState.Idle -> EmptyState(
-					icon = Icons.Outlined.Work,
-					title = "Busque vagas reais",
-					explanation = "Digite um cargo ou uma palavra-chave e a cidade, e toque em Buscar.",
-					modifier = Modifier.fillMaxSize(),
-				)
-				SearchUiState.Searching -> Loading("Buscando vagas…", Modifier.fillMaxSize())
-				SearchUiState.Empty -> EmptyState(
-					icon = Icons.Outlined.SearchOff,
-					title = "Nenhuma vaga encontrada",
-					explanation = "Tente outra palavra-chave, um cargo mais amplo ou deixe a cidade em branco.",
-					modifier = Modifier.fillMaxSize(),
-				)
-				is SearchUiState.Error -> ErrorMessage(search.message, onRetry = viewModel::search, modifier = Modifier.fillMaxSize())
-				is SearchUiState.Result -> JobList(search, onOpenJob)
+			when (state.filter) {
+				JobFilter.Search -> Search(state, viewModel, onOpenJob)
+				JobFilter.Saved -> Saved(state.saved, viewModel::loadSaved, onOpenJob)
 			}
 		}
+	}
+}
+
+@Composable
+private fun Search(state: JobsUiState, viewModel: JobsViewModel, onOpenJob: (String) -> Unit) {
+	Column(
+		modifier = Modifier.padding(horizontal = 16.dp),
+		verticalArrangement = Arrangement.spacedBy(8.dp),
+	) {
+		if (state.resumes.isNotEmpty()) {
+			ResumeSelector(state, viewModel::selectResume)
+		}
+		OutlinedTextField(
+			value = state.keyword,
+			onValueChange = viewModel::changeKeyword,
+			label = { Text("Cargo ou palavra-chave") },
+			singleLine = true,
+			modifier = Modifier.fillMaxWidth(),
+			keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+			keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
+		)
+		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+			OutlinedTextField(
+				value = state.city,
+				onValueChange = viewModel::changeCity,
+				label = { Text("Cidade") },
+				singleLine = true,
+				modifier = Modifier.weight(1f),
+				keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+				keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
+			)
+			FilledTonalButton(onClick = viewModel::search, enabled = state.search != SearchUiState.Searching) {
+				Icon(Icons.Rounded.Search, contentDescription = null)
+				Text("Buscar", modifier = Modifier.padding(start = 4.dp))
+			}
+		}
+	}
+	when (val search = state.search) {
+		SearchUiState.Idle -> EmptyState(
+			icon = Icons.Outlined.Work,
+			title = "Busque vagas reais",
+			explanation = "Digite um cargo ou uma palavra-chave e a cidade, e toque em Buscar.",
+			modifier = Modifier.fillMaxSize(),
+		)
+		SearchUiState.Searching -> Loading("Buscando vagas…", Modifier.fillMaxSize())
+		SearchUiState.Empty -> EmptyState(
+			icon = Icons.Outlined.SearchOff,
+			title = "Nenhuma vaga encontrada",
+			explanation = "Tente outra palavra-chave, um cargo mais amplo ou deixe a cidade em branco.",
+			modifier = Modifier.fillMaxSize(),
+		)
+		is SearchUiState.Error -> ErrorMessage(search.message, onRetry = viewModel::search, modifier = Modifier.fillMaxSize())
+		is SearchUiState.Result -> JobList(search, onOpenJob)
+	}
+}
+
+@Composable
+private fun Saved(saved: SearchUiState, onRetry: () -> Unit, onOpenJob: (String) -> Unit) {
+	when (saved) {
+		SearchUiState.Idle, SearchUiState.Searching -> Loading("Carregando as vagas salvas…", Modifier.fillMaxSize())
+		SearchUiState.Empty -> EmptyState(
+			icon = Icons.Outlined.BookmarkBorder,
+			title = "Nenhuma vaga salva",
+			explanation = "Abra uma vaga e toque no marcador para guardá-la aqui.",
+			modifier = Modifier.fillMaxSize(),
+		)
+		is SearchUiState.Error -> ErrorMessage(saved.message, onRetry = onRetry, modifier = Modifier.fillMaxSize())
+		is SearchUiState.Result -> JobList(saved, onOpenJob)
 	}
 }
 
@@ -169,10 +208,20 @@ private fun JobList(search: SearchUiState.Result, onOpenJob: (String) -> Unit) {
 private fun JobCard(job: JobPosting, onOpen: () -> Unit) {
 	Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
 		Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-			Text(job.title, style = MaterialTheme.typography.titleMedium)
-			listOfNotNull(job.company, job.city).takeIf { it.isNotEmpty() }?.let {
+			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+				Text(job.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+				if (job.saved) {
+					Icon(
+						Icons.Rounded.Bookmark,
+						contentDescription = "Vaga salva",
+						tint = MaterialTheme.colorScheme.primary,
+						modifier = Modifier.size(20.dp),
+					)
+				}
+			}
+			job.companyAndCity()?.let {
 				Text(
-					it.joinToString(" · "),
+					it,
 					style = MaterialTheme.typography.bodyMedium,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)

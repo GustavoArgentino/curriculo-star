@@ -150,4 +150,74 @@ class JobsViewModelTest {
 
 		assertEquals(listOf("" to "Campinas"), jobs.searches)
 	}
+
+	@Test
+	fun `saved filter without jobs shows the empty state`() = runTest(mainRule.dispatcher) {
+		val viewModel = create()
+		advanceUntilIdle()
+
+		viewModel.show(JobFilter.Saved)
+		assertEquals(SearchUiState.Searching, viewModel.state.value.saved)
+		advanceUntilIdle()
+
+		assertEquals(JobFilter.Saved, viewModel.state.value.filter)
+		assertEquals(SearchUiState.Empty, viewModel.state.value.saved)
+	}
+
+	@Test
+	fun `saved filter lists the saved jobs`() = runTest(mainRule.dispatcher) {
+		jobs.savedIds += "v3"
+		val viewModel = create()
+		advanceUntilIdle()
+
+		viewModel.show(JobFilter.Saved)
+		advanceUntilIdle()
+
+		assertEquals(
+			SearchUiState.Result(listOf(sampleJob("v3").copy(saved = true)), outdated = false),
+			viewModel.state.value.saved,
+		)
+	}
+
+	@Test
+	fun `failure loading saved jobs shows the error`() = runTest(mainRule.dispatcher) {
+		val viewModel = create()
+		advanceUntilIdle()
+		jobs.failure = NetworkError("Não foi possível conectar ao servidor.")
+
+		viewModel.show(JobFilter.Saved)
+		advanceUntilIdle()
+
+		assertEquals(SearchUiState.Error("Não foi possível conectar ao servidor."), viewModel.state.value.saved)
+	}
+
+	@Test
+	fun `saving in the detail marks the job in the search list`() = runTest(mainRule.dispatcher) {
+		val viewModel = create()
+		advanceUntilIdle()
+		viewModel.search()
+		advanceUntilIdle()
+
+		jobs.save("v1")
+		advanceUntilIdle()
+
+		assertEquals(
+			SearchUiState.Result(listOf(sampleJob("v1").copy(saved = true)), outdated = false),
+			viewModel.state.value.search,
+		)
+	}
+
+	@Test
+	fun `removing in the detail refreshes the open saved filter`() = runTest(mainRule.dispatcher) {
+		jobs.savedIds += "v3"
+		val viewModel = create()
+		advanceUntilIdle()
+		viewModel.show(JobFilter.Saved)
+		advanceUntilIdle()
+
+		jobs.removeSaved("v3")
+		advanceUntilIdle()
+
+		assertEquals(SearchUiState.Empty, viewModel.state.value.saved)
+	}
 }
