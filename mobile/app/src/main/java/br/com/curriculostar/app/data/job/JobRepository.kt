@@ -42,15 +42,16 @@ interface JobApi {
 }
 
 class RemoteJobRepository(private val api: JobApi, private val json: Json) : JobRepository {
+
+	private val _savedJobsChanged = MutableSharedFlow<SavedJobChanged>(extraBufferCapacity = 16)
+	override val savedJobsChanged: SharedFlow<SavedJobChanged> = _savedJobsChanged.asSharedFlow()
+
 	override suspend fun search(keyword: String, city: String) =
 		remoteCall(json) { api.search(keyword.trim(), city.trim()) }
 
 	override suspend fun detail(id: String) = remoteCall(json) { api.detail(id) }
 
 	override suspend fun saved() = remoteCall(json) { api.saved() }
-
-	private val _savedJobsChanged = MutableSharedFlow<SavedJobChanged>(extraBufferCapacity = 16)
-	override val savedJobsChanged: SharedFlow<SavedJobChanged> = _savedJobsChanged.asSharedFlow()
 
 	override suspend fun save(id: String) {
 		remoteCall(json) { api.save(id) }

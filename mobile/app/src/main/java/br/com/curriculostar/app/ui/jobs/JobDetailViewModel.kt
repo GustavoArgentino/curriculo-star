@@ -43,12 +43,15 @@ class JobDetailViewModel(private val jobs: JobRepository, private val jobId: Str
 		if (_saving.value) return
 		_saving.value = true
 		viewModelScope.launch {
-			runWithError(onFail = { _notice.value = it.toUiText() }) {
-				if (job.saved) jobs.removeSaved(job.id) else jobs.save(job.id)
-				_state.value = UiState.Success(job.copy(saved = !job.saved))
-				_notice.value = if (job.saved) UiText.Plain("Vaga removida das salvas.") else UiText.Plain("Vaga salva.")
+			try {
+				runWithError(onFail = { _notice.value = it.toUiText() }) {
+					if (job.saved) jobs.removeSaved(job.id) else jobs.save(job.id)
+					_state.value = UiState.Success(job.copy(saved = !job.saved))
+					_notice.value = if (job.saved) UiText.Plain("Vaga removida das salvas.") else UiText.Plain("Vaga salva.")
+				}
+			} finally {
+				_saving.value = false
 			}
-			_saving.value = false
 		}
 	}
 
