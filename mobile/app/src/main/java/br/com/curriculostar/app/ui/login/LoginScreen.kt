@@ -1,34 +1,46 @@
 package br.com.curriculostar.app.ui.login
 
+import android.app.Activity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.session.LogoutReason
@@ -36,6 +48,9 @@ import br.com.curriculostar.app.data.status.dto.ServerStatus
 import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import br.com.curriculostar.app.ui.theme.DarkUpplyPurple
+import br.com.curriculostar.app.ui.theme.LightUpplyPurple
+import br.com.curriculostar.app.ui.theme.UpplyPurple
 
 @Composable
 fun LoginScreen(logoutReason: LogoutReason?) {
@@ -62,78 +77,157 @@ fun LoginContent(
 	onSignIn: () -> Unit,
 	onRetryServer: () -> Unit,
 ) {
-	Column(
-		modifier = Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.Center,
+	LightStatusBar()
+
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(Brush.verticalGradient(listOf(DarkUpplyPurple, UpplyPurple, LightUpplyPurple))),
 	) {
-		Icon(
-			Icons.Rounded.Star,
-			contentDescription = null,
-			tint = MaterialTheme.colorScheme.secondary,
-			modifier = Modifier.size(72.dp),
-		)
-		Spacer(Modifier.height(16.dp))
-		Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-		Spacer(Modifier.height(8.dp))
-		Text(
-			stringResource(R.string.login_tagline),
-			style = MaterialTheme.typography.bodyLarge,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-			textAlign = TextAlign.Center,
-		)
-		Spacer(Modifier.height(32.dp))
-
-		if (serverState is UiState.Error) {
-			ServerNotice(serverState.message.asString(), onRetry = onRetryServer)
-		}
-
-		val signingIn = loginState == LoginUiState.SigningIn
-		Button(
-			onClick = onSignIn,
-			enabled = !signingIn && serverState is UiState.Success,
-			modifier = Modifier.fillMaxWidth().height(52.dp),
+		Column(
+			modifier = Modifier.fillMaxSize(),
+			horizontalAlignment = Alignment.CenterHorizontally,
 		) {
-			if (signingIn) {
-				CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-				Spacer(Modifier.size(12.dp))
-				Text(stringResource(R.string.login_signing_in))
-			} else {
-				Text(stringResource(R.string.login_sign_in))
-			}
-		}
-
-		val message = (loginState as? LoginUiState.Error)?.message?.asString()
-			?: logoutReason?.let { stringResource(it.messageId()) }
-		message?.let { text ->
-			Spacer(Modifier.height(16.dp))
-			Card(
-				colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-				modifier = Modifier.fillMaxWidth(),
+			Column(
+				modifier = Modifier
+					.weight(1f)
+					.fillMaxWidth()
+					.statusBarsPadding()
+					.padding(horizontal = 32.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.Center,
 			) {
-				Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-					Icon(Icons.Outlined.ErrorOutline, contentDescription = null)
-					Spacer(Modifier.height(8.dp))
-					Text(text, textAlign = TextAlign.Center)
+				Image(
+					painter = painterResource(R.drawable.logo_upply_white),
+					contentDescription = stringResource(R.string.app_name),
+					modifier = Modifier.fillMaxWidth(0.72f),
+				)
+				Spacer(Modifier.height(20.dp))
+				Text(
+					stringResource(R.string.login_tagline),
+					style = MaterialTheme.typography.titleMedium,
+					color = Color.White.copy(alpha = 0.88f),
+					textAlign = TextAlign.Center,
+				)
+			}
+			InputPanel(
+				loginState = loginState,
+				serverState = serverState,
+				logoutReason = logoutReason,
+				onSignIn = onSignIn,
+				onRetry = onRetryServer,
+			)
+		}
+	}
+}
+
+@Composable
+private fun InputPanel(
+	loginState: LoginUiState,
+	serverState: UiState<*>,
+	logoutReason: LogoutReason?,
+	onSignIn: () -> Unit,
+	onRetry: () -> Unit,
+) {
+	Surface(
+		modifier = Modifier.fillMaxWidth(),
+		shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+		color = Color.Black.copy(alpha = 0.32f),
+		contentColor = Color.White,
+	) {
+		Column(
+			modifier = Modifier
+				.navigationBarsPadding()
+				.padding(horizontal = 24.dp, vertical = 28.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(16.dp),
+		) {
+			if (serverState is UiState.Error) {
+				ServerNotice(serverState.message.asString(), onRetry)
+			}
+			val signingIn = loginState == LoginUiState.SigningIn
+			Button(
+				onClick = onSignIn,
+				enabled = !signingIn && serverState is UiState.Success,
+				modifier = Modifier.fillMaxWidth().height(56.dp),
+				shape = RoundedCornerShape(28.dp),
+				colors = ButtonDefaults.buttonColors(
+					containerColor = Color.White,
+					contentColor = DarkUpplyPurple,
+					disabledContainerColor = Color.White.copy(alpha = 0.55f),
+					disabledContentColor = DarkUpplyPurple.copy(alpha = 0.7f),
+				),
+			) {
+				if (signingIn) {
+					CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = UpplyPurple)
+					Spacer(Modifier.size(12.dp))
+					Text(stringResource(R.string.login_signing_in), style = MaterialTheme.typography.titleSmall)
+				} else {
+					Image(painter = painterResource(R.drawable.ic_google), contentDescription = null)
+					Spacer(Modifier.size(12.dp))
+					Text(stringResource(R.string.login_sign_in), style = MaterialTheme.typography.titleSmall)
 				}
 			}
+			val message = (loginState as? LoginUiState.Error)?.message?.asString()
+				?: logoutReason?.let { stringResource(it.messageId()) }
+			message?.let { PanelMessage(it) }
+		}
+	}
+}
+
+@Composable
+private fun PanelMessage(text: String) {
+	Surface(
+		shape = RoundedCornerShape(16.dp),
+		color = MaterialTheme.colorScheme.errorContainer,
+		contentColor = MaterialTheme.colorScheme.onErrorContainer,
+		modifier = Modifier.fillMaxWidth(),
+	) {
+		Row(
+			modifier = Modifier.padding(16.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			Icon(Icons.Outlined.ErrorOutline, contentDescription = null)
+			Text(text, style = MaterialTheme.typography.bodyMedium)
+		}
+	}
+}
+
+@Composable
+private fun ServerNotice(message: String, onRetry: () -> Unit) {
+	Column(
+		modifier = Modifier.fillMaxWidth(),
+		horizontalAlignment = Alignment.CenterHorizontally,
+	) {
+		Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = Color.White)
+		Spacer(Modifier.height(8.dp))
+		Text(message, textAlign = TextAlign.Center, color = Color.White)
+		TextButton(
+			onClick = onRetry,
+			colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+		) {
+			Text(stringResource(R.string.retry))
+		}
+	}
+}
+
+@Composable
+private fun LightStatusBar() {
+	val view = LocalView.current
+	if (view.isInEditMode) return
+	DisposableEffect(view) {
+		val window = (view.context as? Activity)?.window
+		val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+		controller?.isAppearanceLightStatusBars = false
+		controller?.isAppearanceLightNavigationBars = false
+		onDispose {
+			controller?.isAppearanceLightStatusBars = true
+			controller?.isAppearanceLightNavigationBars = true
 		}
 	}
 }
 
 private fun LogoutReason.messageId(): Int = when (this) {
 	LogoutReason.Expired -> R.string.session_expired
-}
-
-@Composable
-private fun ServerNotice(message: String, onRetry: () -> Unit) {
-	Column(
-		modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-	) {
-		Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-		Spacer(Modifier.height(8.dp))
-		Text(message, textAlign = TextAlign.Center)
-		TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-	}
 }
