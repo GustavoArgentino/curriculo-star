@@ -2,6 +2,7 @@ package br.com.curriculostar.app.ui.jobs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.curriculostar.app.data.UNEXPECTED_ERROR
 import br.com.curriculostar.app.data.job.JobPosting
 import br.com.curriculostar.app.data.job.JobRepository
 import br.com.curriculostar.app.ui.common.UiState
@@ -37,12 +38,15 @@ class JobDetailViewModel(private val jobs: JobRepository, private val jobId: Str
 		if (_saving.value) return
 		_saving.value = true
 		viewModelScope.launch {
-			runWithError(onFail = { _notice.value = it.message }) {
-				if (job.saved) jobs.removeSaved(job.id) else jobs.save(job.id)
-				_state.value = UiState.Success(job.copy(saved = !job.saved))
-				_notice.value = if (job.saved) "Vaga removida das salvas." else "Vaga salva."
+			try {
+				runWithError(onFail = { _notice.value = it.message ?: UNEXPECTED_ERROR }) {
+					if (job.saved) jobs.removeSaved(job.id) else jobs.save(job.id)
+					_state.value = UiState.Success(job.copy(saved = !job.saved))
+					_notice.value = if (job.saved) "Vaga removida das salvas." else "Vaga salva."
+				}
+			} finally {
+				_saving.value = false
 			}
-			_saving.value = false
 		}
 	}
 
