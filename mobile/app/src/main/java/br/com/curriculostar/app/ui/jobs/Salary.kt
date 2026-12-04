@@ -18,3 +18,6 @@ fun JobPosting.formattedSalary(): String? {
 		else -> null
 	}
 }
+
+fun JobPosting.companyAndCity(): String? =
+	listOfNotNull(company, city).takeIf { it.isNotEmpty() }?.joinToString(" · ")
