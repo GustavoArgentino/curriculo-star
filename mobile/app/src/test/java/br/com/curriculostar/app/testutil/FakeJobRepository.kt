@@ -3,9 +3,12 @@ package br.com.curriculostar.app.testutil
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.job.JobRepository
+import br.com.curriculostar.app.data.job.SavedJobChanged
 import br.com.curriculostar.app.data.job.dto.JobPosting
 import br.com.curriculostar.app.data.job.dto.JobSearch
 import br.com.curriculostar.app.data.preferences.PreferencesStore
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 class FakeJobRepository : JobRepository {
 
@@ -23,6 +26,31 @@ class FakeJobRepository : JobRepository {
 	override suspend fun detail(id: String): JobPosting {
 		failure?.let { throw it }
 		return jobs[id] ?: throw NetworkError(ErrorReason.Server("O recurso não foi encontrado."), status = 404)
+	}
+
+	val savedIds = mutableListOf<String>()
+	var saveFailure: NetworkError? = null
+	var savedQueries = 0
+
+	private val _savedJobsChanged = MutableSharedFlow<SavedJobChanged>(extraBufferCapacity = 16)
+	override val savedJobsChanged: SharedFlow<SavedJobChanged> = _savedJobsChanged
+
+	override suspend fun saved(): List<JobPosting> {
+		failure?.let { throw it }
+		savedQueries++
+		return savedIds.map { (jobs[it] ?: sampleJob(it)).copy(saved = true) }
+	}
+
+	override suspend fun save(id: String) {
+		saveFailure?.let { throw it }
+		if (id !in savedIds) savedIds += id
+		_savedJobsChanged.emit(SavedJobChanged(id, saved = true))
+	}
+
+	override suspend fun removeSaved(id: String) {
+		saveFailure?.let { throw it }
+		savedIds -= id
+		_savedJobsChanged.emit(SavedJobChanged(id, saved = false))
 	}
 }
 

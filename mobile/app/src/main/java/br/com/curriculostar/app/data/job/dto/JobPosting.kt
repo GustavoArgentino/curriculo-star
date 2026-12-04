@@ -13,4 +13,5 @@ data class JobPosting(
 	val summary: String? = null,
 	val url: String,
 	val publishedAt: String? = null,
+	val saved: Boolean = false,
 )
