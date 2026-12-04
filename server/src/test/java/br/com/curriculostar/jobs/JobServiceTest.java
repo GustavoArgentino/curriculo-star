@@ -63,7 +63,8 @@ class JobServiceTest {
 	void searchMarksTheProfileSavedJobs() {
 		JobPosting saved = job("1", "Estágio em TI");
 		JobPosting another = job("2", "Auxiliar");
-		when(source.search(anyString(), anyString())).thenReturn(List.of(external("1", "Estágio em TI"), external("2", "Auxiliar")));
+		List<ExternalJob> external = List.of(external("1", "Estágio em TI"), external("2", "Auxiliar"));
+		when(source.search(anyString(), anyString())).thenReturn(external);
 		when(repository.findBySourceAndExternalIdIn(anyString(), anyCollection())).thenReturn(List.of(saved, another));
 		when(repository.saveAllAndFlush(any())).thenReturn(List.of(saved, another));
 		when(repository.savedIds(eq(profile), anyCollection())).thenReturn(List.of(saved.getId()));
@@ -71,15 +72,14 @@ class JobServiceTest {
 		JobSearchResponse response = service.search(profile, "ti", "");
 
 		assertThat(response.jobs()).extracting(JobResponse::title, JobResponse::saved)
-				.containsExactly(Tuple.tuple("Estágio em TI", true),
-						Tuple.tuple("Auxiliar", false));
+				.containsExactly(Tuple.tuple("Estágio em TI", true), Tuple.tuple("Auxiliar", false));
 	}
 
 	@Test
 	void detailSaysWhetherTheJobIsSaved() {
 		JobPosting job = job("1", "Estágio em TI");
 		when(repository.findById(job.getId())).thenReturn(Optional.of(job));
-		when(repository.savedIds(profile, List.of(job.getId()))).thenReturn(List.of());
+		when(repository.isSaved(profile, job.getId())).thenReturn(false);
 
 		assertThat(service.detail(profile, job.getId()).saved()).isFalse();
 	}

@@ -24,7 +24,10 @@ sealed interface SearchUiState {
 	data class Error(val message: String) : SearchUiState
 }
 
-enum class JobFilter { Search, Saved }
+enum class JobFilter(val label: String) {
+	Search("Buscar vagas"),
+	Saved("Salvas"),
+}
 
 data class JobsUiState(
 	val resumes: List<ResumeSummary> = emptyList(),
@@ -53,7 +56,7 @@ class JobsViewModel(
 		viewModelScope.launch {
 			jobs.savedJobsChanged.collect { changed ->
 				_state.update { it.copy(search = it.search.withSaved(changed.id, changed.saved)) }
-				if (_state.value.filter == JobFilter.Saved) loadSaved()
+				if (_state.value.filter == JobFilter.Saved) loadSaved(showLoading = false)
 			}
 		}
 		currentPrefill = viewModelScope.launch {
@@ -83,9 +86,11 @@ class JobsViewModel(
 		if (filter == JobFilter.Saved) loadSaved()
 	}
 
-	fun loadSaved() {
+	fun loadSaved() = loadSaved(showLoading = true)
+
+	private fun loadSaved(showLoading: Boolean) {
 		currentSaved?.cancel()
-		_state.update { it.copy(saved = SearchUiState.Searching) }
+		if (showLoading) _state.update { it.copy(saved = SearchUiState.Searching) }
 		currentSaved = viewModelScope.launch {
 			runWithError(onFail = { error ->
 				_state.update { it.copy(saved = SearchUiState.Error(error.message ?: UNEXPECTED_ERROR)) }

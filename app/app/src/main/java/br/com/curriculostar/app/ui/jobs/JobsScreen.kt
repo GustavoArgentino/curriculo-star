@@ -69,7 +69,7 @@ fun JobsScreen(onOpenJob: (String) -> Unit) {
 						onClick = { viewModel.show(filter) },
 						shape = SegmentedButtonDefaults.itemShape(index, JobFilter.entries.size),
 					) {
-						Text(if (filter == JobFilter.Search) "Buscar vagas" else "Salvas")
+						Text(filter.label)
 					}
 				}
 			}
