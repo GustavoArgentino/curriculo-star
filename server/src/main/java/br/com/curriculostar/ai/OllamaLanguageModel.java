@@ -1,5 +1,8 @@
 package br.com.curriculostar.ai;
 
+import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.stereotype.Component;
@@ -26,7 +29,19 @@ public class OllamaLanguageModel implements LanguageModel {
 					.call()
 					.content();
 		} catch (RuntimeException e) {
+			if (tookTooLong(e)) {
+				throw new AiFailureException("A IA demorou demais para responder. Tente de novo em instantes.", e);
+			}
 			throw new AiFailureException("A IA local não está respondendo. Verifique se o Ollama está aberto.", e);
 		}
+	}
+
+	private static boolean tookTooLong(Throwable error) {
+		for (Throwable current = error; current != null; current = current.getCause()) {
+			if (current instanceof SocketTimeoutException || current instanceof HttpTimeoutException) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
