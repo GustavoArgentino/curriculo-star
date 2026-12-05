@@ -39,7 +39,6 @@ interface AnalysisRepository {
 const val AI_TIMED_OUT = "A IA demorou mais que o esperado. Tente de novo."
 const val AI_BAD_FORMAT = "A IA respondeu de um jeito inesperado. Tente de novo."
 
-
 const val POLL_INTERVAL_MS = 2_000L
 const val WAIT_LIMIT_MS = 180_000L
 private const val TOLERATED_CONSECUTIVE_FAILURES = 3

@@ -120,7 +120,6 @@ fun StarSuggestion.value(field: ExperienceField): String = when (field) {
 	else -> error("$field não faz parte do STAR")
 }
 
-
 data class ExperienceEditorUiState(
 	val loading: Boolean = false,
 	val loadError: String? = null,
