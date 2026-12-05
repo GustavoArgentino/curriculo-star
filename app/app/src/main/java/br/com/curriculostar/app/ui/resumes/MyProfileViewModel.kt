@@ -1,0 +1,29 @@
+package br.com.curriculostar.app.ui.resumes
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.curriculostar.app.data.profile.Profile
+import br.com.curriculostar.app.data.profile.ProfileRepository
+import br.com.curriculostar.app.ui.common.UiState
+import br.com.curriculostar.app.ui.common.asUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class MyProfileViewModel(private val repository: ProfileRepository) : ViewModel() {
+
+	private val _state = MutableStateFlow<UiState<Profile>>(UiState.Loading)
+	val state: StateFlow<UiState<Profile>> = _state.asStateFlow()
+
+	init {
+		load()
+	}
+
+	fun load() {
+		_state.value = UiState.Loading
+		viewModelScope.launch {
+			_state.value = asUiState { repository.myProfile() }
+		}
+	}
+}
