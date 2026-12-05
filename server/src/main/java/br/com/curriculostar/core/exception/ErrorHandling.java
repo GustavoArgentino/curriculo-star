@@ -35,6 +35,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Você precisa entrar novamente para continuar."),
 			HttpStatus.NOT_FOUND, new ErrorMessage("Não encontrado", "O recurso não foi encontrado."),
 			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."),
+			HttpStatus.UNPROCESSABLE_CONTENT, new ErrorMessage("Não foi possível concluir", "Não foi possível concluir o pedido."),
 			HttpStatus.SERVICE_UNAVAILABLE, new ErrorMessage("Serviço indisponível", "O serviço está indisponível no momento."));
 
 	@ExceptionHandler(ServiceUnavailableException.class)
