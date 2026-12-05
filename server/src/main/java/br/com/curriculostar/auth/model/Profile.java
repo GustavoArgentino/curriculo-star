@@ -21,22 +21,10 @@ public class Profile {
 	@Column(nullable = false)
 	private String email;
 
-	@Column(name = "created_at", nullable = false, updatable = false)
+	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)
 	private Instant createdAt;
 
 	protected Profile() {
-	}
-
-	public Profile(UUID id, String name, String email) {
-		this.id = id;
-		this.name = name;
-		this.email = email;
-		this.createdAt = Instant.now();
-	}
-
-	public void update(String name, String email) {
-		this.name = name;
-		this.email = email;
 	}
 
 	public UUID getId() {
