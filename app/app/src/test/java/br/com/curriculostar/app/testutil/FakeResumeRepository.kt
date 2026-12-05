@@ -1,0 +1,59 @@
+package br.com.curriculostar.app.testutil
+
+import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.resume.ResumeData
+import br.com.curriculostar.app.data.resume.ResumeDetail
+import br.com.curriculostar.app.data.resume.ResumeRepository
+import br.com.curriculostar.app.data.resume.ResumeSummary
+
+class FakeResumeRepository : ResumeRepository {
+
+	val resumes = linkedMapOf<String, ResumeData>()
+	var failure: String? = null
+	var nextId = 1
+
+	private fun failIfNeeded() {
+		failure?.let { throw NetworkError(it) }
+	}
+
+	override suspend fun list(): List<ResumeSummary> {
+		failIfNeeded()
+		return resumes.map { (id, data) -> ResumeSummary(id, data.title, "2026-12-01T12:00:00Z") }
+	}
+
+	override suspend fun search(id: String): ResumeDetail {
+		failIfNeeded()
+		val data = resumes[id] ?: throw NetworkError("O recurso não foi encontrado.")
+		return ResumeDetail(id, data, "2026-12-01T12:00:00Z")
+	}
+
+	override suspend fun create(data: ResumeData): ResumeDetail {
+		failIfNeeded()
+		val id = "c${nextId++}"
+		resumes[id] = data
+		return ResumeDetail(id, data, "2026-12-01T12:00:00Z")
+	}
+
+	override suspend fun update(id: String, data: ResumeData): ResumeDetail {
+		failIfNeeded()
+		resumes[id] = data
+		return ResumeDetail(id, data, "2026-12-01T12:00:00Z")
+	}
+
+	override suspend fun delete(id: String) {
+		failIfNeeded()
+		resumes.remove(id)
+	}
+}
+
+fun sampleData(title: String = "Estágio em TI") = ResumeData(
+	title = title,
+	fullName = "Ana Souza",
+	city = "Hortolândia",
+	email = "ana@exemplo.com",
+	phone = null,
+	linkedin = null,
+	objective = null,
+	education = null,
+	skills = listOf("Kotlin"),
+)

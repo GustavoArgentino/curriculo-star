@@ -19,8 +19,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import br.com.curriculostar.app.ui.jobs.JobsScreen
 import br.com.curriculostar.app.ui.resumes.MyResumesScreen
+import br.com.curriculostar.app.ui.resumes.ResumeEditorScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -28,6 +30,9 @@ data object ResumesRoute
 
 @Serializable
 data object JobsRoute
+
+@Serializable
+data class ResumeEditorRoute(val resumeId: String? = null)
 
 private data class Tab(val route: Any, val label: String, val icon: ImageVector)
 
@@ -41,23 +46,26 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 	val navController = rememberNavController()
 	val currentInput by navController.currentBackStackEntryAsState()
 	val currentDestination = currentInput?.destination
+	val inATab = tabs.any { currentDestination?.hasRoute(it.route::class) == true }
 
 	Scaffold(
 		bottomBar = {
-			NavigationBar {
-				tabs.forEach { tab ->
-					NavigationBarItem(
-						selected = currentDestination?.hasRoute(tab.route::class) == true,
-						onClick = {
-							navController.navigate(tab.route) {
-								popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-								launchSingleTop = true
-								restoreState = true
-							}
-						},
-						icon = { Icon(tab.icon, contentDescription = null) },
-						label = { Text(tab.label) },
-					)
+			if (inATab) {
+				NavigationBar {
+					tabs.forEach { tab ->
+						NavigationBarItem(
+							selected = currentDestination?.hasRoute(tab.route::class) == true,
+							onClick = {
+								navController.navigate(tab.route) {
+									popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+									launchSingleTop = true
+									restoreState = true
+								}
+							},
+							icon = { Icon(tab.icon, contentDescription = null) },
+							label = { Text(tab.label) },
+						)
+					}
 				}
 			}
 		},
@@ -67,7 +75,19 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 			startDestination = ResumesRoute,
 			modifier = Modifier.padding(bottom = spacing.calculateBottomPadding()),
 		) {
-			composable<ResumesRoute> { MyResumesScreen(onSignOut = onSignOut) }
+			composable<ResumesRoute> {
+				MyResumesScreen(
+					onSignOut = onSignOut,
+					onCreate = { navController.navigate(ResumeEditorRoute()) },
+					onEdit = { id -> navController.navigate(ResumeEditorRoute(id)) },
+				)
+			}
+			composable<ResumeEditorRoute> { input ->
+				ResumeEditorScreen(
+					resumeId = input.toRoute<ResumeEditorRoute>().resumeId,
+					onBack = { navController.popBackStack() },
+				)
+			}
 			composable<JobsRoute> { JobsScreen() }
 		}
 	}
