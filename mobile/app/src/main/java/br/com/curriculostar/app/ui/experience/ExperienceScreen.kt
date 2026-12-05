@@ -183,7 +183,7 @@ fun ExperienceScreen(resumeId: String, experienceId: String?, onBack: () -> Unit
 						supportingText = {
 							Row(Modifier.fillMaxWidth()) {
 								Text(errors[star.field].orEmpty(), modifier = Modifier.weight(1f))
-								Text("${value.length}/${star.field.limit}")
+								Text("${value.trim().length}/${star.field.limit}")
 							}
 						},
 						keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

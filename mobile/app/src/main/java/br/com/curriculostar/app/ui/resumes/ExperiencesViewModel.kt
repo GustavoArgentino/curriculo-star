@@ -30,12 +30,14 @@ class ExperiencesViewModel(
 
 	fun load() {
 		loadJob?.cancel()
+		_notice.value = null
 		if (_state.value !is UiState.Success) _state.value = UiState.Loading
 		loadJob = viewModelScope.launch { _state.value = fetchList() }
 	}
 
 	fun delete(id: String) {
 		viewModelScope.launch {
+			_notice.value = null
 			runWithError(onFail = { _notice.value = it.toUiText() }) {
 				repository.delete(resumeId, id)
 				_state.value = fetchList()
