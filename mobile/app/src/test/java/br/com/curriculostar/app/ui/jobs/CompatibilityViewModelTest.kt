@@ -118,4 +118,18 @@ class CompatibilityViewModelTest {
 		assertEquals(CompatibilityUiState.NoCalculation(summary("c1", "Auxiliar administrativo")), viewModel.state.value)
 		assertTrue(analyses.compatibilityRequests.isEmpty())
 	}
+
+	@Test
+	fun `reopening with a calculation in progress follows it without requesting another`() = runTest(mainRule.dispatcher) {
+		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
+		analyses.completedCompatibilities["c1" to "v1"] =
+			Analysis(id = "c1", type = "COMPATIBILITY", status = AnalysisStatus.PROCESSING)
+		analyses.statusResponses.add(completedCompatibility(72))
+
+		val viewModel = create()
+		advanceUntilIdle()
+
+		assertEquals(CompatibilityUiState.Ready(summary("c1", "Auxiliar administrativo"), result), viewModel.state.value)
+		assertTrue(analyses.compatibilityRequests.isEmpty())
+	}
 }

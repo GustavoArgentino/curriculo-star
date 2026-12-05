@@ -120,7 +120,7 @@ class JobsViewModel(
 		currentScores = viewModelScope.launch {
 			runWithError(onFail = {}) {
 				val scores = analyses.compatibilityScores(resumeId, ids)
-				_state.update { if (it.selectedResume == resumeId) it.copy(scores = it.scores + scores) else it }
+				_state.update { if (it.selectedResume == resumeId) it.copy(scores = scores) else it }
 			}
 		}
 	}
