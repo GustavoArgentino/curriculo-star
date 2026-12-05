@@ -37,6 +37,8 @@ public class ExperienceService {
 	}
 
 	private void checkResume(UUID profileId, UUID resumeId) {
-		resumes.findByIdAndProfileId(resumeId, profileId).orElseThrow(ResourceNotFoundException::new);
+		if (!resumes.existsByIdAndProfileId(resumeId, profileId)) {
+			throw new ResourceNotFoundException();
+		}
 	}
 }
