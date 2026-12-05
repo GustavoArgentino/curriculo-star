@@ -90,6 +90,12 @@ fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
 	) { spacing ->
 		when {
 			state.loading -> Loading("Carregando o currículo…", Modifier.padding(spacing))
+			state.notFound -> ErrorMessage(
+				"Este currículo não foi encontrado. Ele pode ter sido excluído.",
+				onRetry = onBack,
+				buttonText = "Voltar",
+				modifier = Modifier.padding(spacing),
+			)
 			state.loadError != null -> ErrorMessage(
 				state.loadError.orEmpty(),
 				onRetry = viewModel::load,
@@ -112,10 +118,11 @@ fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
 						onValueChange = { viewModel.change(configuration.field, it) },
 						label = { Text(configuration.label) },
 						isError = error != null,
+						enabled = !state.saving,
 						supportingText = {
 							Row(Modifier.fillMaxWidth()) {
 								Text(error.orEmpty(), modifier = Modifier.weight(1f))
-								if (configuration.field.limit >= 200) {
+								if (configuration.field.showCounter) {
 									Text("${value.length}/${configuration.field.limit}")
 								}
 							}
@@ -145,6 +152,7 @@ fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
 					onValueChange = { newSkill = it },
 					label = { Text("Nova habilidade") },
 					isError = state.skillError != null,
+					enabled = !state.saving,
 					supportingText = {
 						Row(Modifier.fillMaxWidth()) {
 							Text(state.skillError.orEmpty(), modifier = Modifier.weight(1f))

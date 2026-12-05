@@ -10,9 +10,11 @@ class FakeResumeRepository : ResumeRepository {
 
 	val resumes = linkedMapOf<String, ResumeData>()
 	var failure: String? = null
+	var errorWithFields: NetworkError? = null
 	var nextId = 1
 
 	private fun failIfNeeded() {
+		errorWithFields?.let { throw it }
 		failure?.let { throw NetworkError(it) }
 	}
 
@@ -23,7 +25,7 @@ class FakeResumeRepository : ResumeRepository {
 
 	override suspend fun search(id: String): ResumeDetail {
 		failIfNeeded()
-		val data = resumes[id] ?: throw NetworkError("O recurso não foi encontrado.")
+		val data = resumes[id] ?: throw NetworkError("O recurso não foi encontrado.", status = 404)
 		return ResumeDetail(id, data, "2026-12-01T12:00:00Z")
 	}
 
