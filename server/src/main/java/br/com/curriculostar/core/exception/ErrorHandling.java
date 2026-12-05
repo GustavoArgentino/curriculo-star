@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import br.com.curriculostar.auth.exception.GoogleLoginRejectedException;
-
 @RestControllerAdvice
 public class ErrorHandling extends ResponseEntityExceptionHandler {
 
@@ -34,7 +32,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 
 	private static final Map<HttpStatus, ErrorMessage> MESSAGES = Map.of(
 			HttpStatus.BAD_REQUEST, new ErrorMessage("Dados inválidos", "A requisição tem dados inválidos."),
-			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Sua sessão expirou. Entre novamente."),
+			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Você precisa entrar novamente para continuar."),
 			HttpStatus.NOT_FOUND, new ErrorMessage("Não encontrado", "O recurso não foi encontrado."),
 			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."),
 			HttpStatus.SERVICE_UNAVAILABLE, new ErrorMessage("Serviço indisponível", "O serviço está indisponível no momento."));
@@ -50,9 +48,9 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.NOT_FOUND), e.getMessage());
 	}
 
-	@ExceptionHandler(GoogleLoginRejectedException.class)
-	public ProblemDetail loginRejected(GoogleLoginRejectedException e) {
-		log.info("Supabase rejected the Google sign-in: {}", e.getCause() == null ? "" : e.getCause().getMessage());
+	@ExceptionHandler(UnauthenticatedException.class)
+	public ProblemDetail unauthenticated(UnauthenticatedException e) {
+		log.info("Authentication rejected: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED), e.getMessage());
 	}
 
@@ -81,7 +79,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 		return super.createResponseEntity(body, headers, status, request);
 	}
 
-	private static ProblemDetail inPortuguese(ProblemDetail problem, @Nullable String specificDetail) {
+	public static ProblemDetail inPortuguese(ProblemDetail problem, @Nullable String specificDetail) {
 		HttpStatus status = HttpStatus.resolve(problem.getStatus());
 		ErrorMessage fallback = status != null && status.is4xxClientError()
 				? DEFAULT_CLIENT_MESSAGE
