@@ -1,5 +1,5 @@
 package br.com.curriculostar.app.ui.resumes
-
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,19 +33,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,7 +59,7 @@ import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
-import br.com.curriculostar.app.ui.experience.ExperiencesSection
+import br.com.curriculostar.app.ui.experience.ExperienceCard
 import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
 import br.com.curriculostar.app.ui.pdf.PdfControls
 
@@ -81,53 +85,69 @@ private val FIELDS = listOf(
 @Composable
 fun ResumeEditorScreen(
 	resumeId: String?,
+	focusedExperienceId: String?,
 	onBack: () -> Unit,
-	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
 	onAnalyze: (resumeId: String) -> Unit,
 ) {
-	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
-	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
-	PdfControls(pdf, onOpenGap = { id, gap -> gap.experienceId?.let { onOpenExperience(id, it) } })
+	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId, focusedExperienceId) }
+	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.pdfRepository) }
+	PdfControls(pdf, onOpenGap = { _, gap -> gap.experienceId?.let(viewModel::expandExperience) })
 	val state by viewModel.state.collectAsStateWithLifecycle()
+	var askingToDiscard by rememberSaveable { mutableStateOf(false) }
+	val leave = { if (state.hasUnsavedChanges && !state.saved) askingToDiscard = true else onBack() }
 
 	LaunchedEffect(state.saved) { if (state.saved) onBack() }
+	BackHandler(onBack = leave)
 
 	ResumeEditorContent(
 		state = state,
-		editing = viewModel.editing,
+		resumeId = resumeId,
 		actions = viewModel,
-		onBack = onBack,
-		onAnalyze = resumeId?.let { id -> { onAnalyze(id) } },
-		onGeneratePdf = resumeId?.let { id -> { pdf.generate(id) } },
-		experiences = { ExperiencesSection(resumeId = resumeId, onOpenExperience = onOpenExperience) },
+		onBack = leave,
+		onAnalyze = onAnalyze,
+		onGeneratePdf = pdf::generate,
 	)
+
+	if (askingToDiscard) {
+		AlertDialog(
+			onDismissRequest = { askingToDiscard = false },
+			title = { Text("Descartar alterações?") },
+			text = { Text("As alterações feitas neste currículo ainda não foram salvas.") },
+			confirmButton = {
+				TextButton(onClick = {
+					askingToDiscard = false
+					onBack()
+				}) { Text("Descartar") }
+			},
+			dismissButton = { TextButton(onClick = { askingToDiscard = false }) { Text("Continuar editando") } },
+		)
+	}
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ResumeEditorContent(
 	state: ResumeEditorUiState,
-	editing: Boolean,
+	resumeId: String?,
 	actions: ResumeEditorActions,
 	onBack: () -> Unit,
-	onAnalyze: (() -> Unit)?,
-	onGeneratePdf: (() -> Unit)?,
-	experiences: @Composable () -> Unit,
+	onAnalyze: (resumeId: String) -> Unit,
+	onGeneratePdf: (resumeId: String) -> Unit,
 ) {
 	var newSkill by rememberSaveable { mutableStateOf("") }
 
 	Scaffold(
 		topBar = {
 			TopAppBar(
-				title = { Text(stringResource(if (editing) R.string.resume_edit_title else R.string.resume_new)) },
+				title = { Text(if (resumeId != null) stringResource(R.string.resume_edit_title) else stringResource(R.string.resume_new)) },
 				navigationIcon = {
 					IconButton(onClick = onBack) {
 						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
 					}
 				},
 				actions = {
-					if (onGeneratePdf != null) {
-						IconButton(onClick = onGeneratePdf) {
+					if (resumeId != null) {
+						IconButton(onClick = { onGeneratePdf(resumeId) }) {
 							Icon(Icons.Outlined.PictureAsPdf, contentDescription = stringResource(R.string.resume_generate_pdf))
 						}
 					}
@@ -157,8 +177,8 @@ fun ResumeEditorContent(
 					.padding(16.dp),
 				verticalArrangement = Arrangement.spacedBy(8.dp),
 			) {
-				if (onAnalyze != null) {
-					FilledTonalButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) {
+				if (resumeId != null) {
+					FilledTonalButton(onClick = { onAnalyze(resumeId) }, modifier = Modifier.fillMaxWidth()) {
 						Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
 						Spacer(Modifier.width(8.dp))
 						Text("Analisar currículo")
@@ -234,7 +254,33 @@ fun ResumeEditorContent(
 					}
 				}
 
-				experiences()
+				Text(stringResource(R.string.experiences_title), style = MaterialTheme.typography.titleMedium)
+				Text(
+					"Conte cada experiência no formato STAR: situação, tarefa, ação e resultado.",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				state.experiences.forEachIndexed { index, card ->
+					key(card.key) {
+						ExperienceCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+					}
+				}
+				OutlinedButton(
+					onClick = actions::addExperience,
+					enabled = state.canAddExperience,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Icon(Icons.Rounded.Add, contentDescription = null)
+					Spacer(Modifier.width(8.dp))
+					Text(stringResource(R.string.experience_add))
+				}
+				if (state.experiences.size >= EXPERIENCES_LIMIT) {
+					Text(
+						"Você chegou ao limite de $EXPERIENCES_LIMIT experiências.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
 
 				state.saveError?.asString()?.let {
 					Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)

@@ -40,6 +40,12 @@ data class ExperienceForm(
 		}
 	}
 
+	fun summary(currentLabel: String): String = listOf(
+		value(ExperienceField.ROLE).trim(),
+		value(ExperienceField.ORGANIZATION).trim(),
+		startDate?.let { describePeriod(it.toString(), if (current) null else endDate?.toString(), currentLabel) }.orEmpty(),
+	).filter { it.isNotEmpty() }.joinToString(" · ")
+
 	fun toData(): ExperienceData {
 		fun optional(field: ExperienceField) = value(field).trim().ifEmpty { null }
 		return ExperienceData(

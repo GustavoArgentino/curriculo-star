@@ -3,10 +3,15 @@ package br.com.curriculostar.app.ui.resumes
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.experience.dto.Experience
+import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.testutil.FakeResumeRepository
 import br.com.curriculostar.app.testutil.MainDispatcherRule
 import br.com.curriculostar.app.testutil.sampleData
+import br.com.curriculostar.app.testutil.sampleExperience
 import br.com.curriculostar.app.ui.common.UiText
+import br.com.curriculostar.app.ui.experience.ExperienceField
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -28,6 +33,24 @@ class ResumeEditorViewModelTest {
 		change(ResumeField.TITLE, "Estágio em TI")
 		change(ResumeField.FULL_NAME, "Ana Souza")
 		change(ResumeField.EMAIL, "ana@exemplo.com")
+	}
+
+	private fun ResumeEditorViewModel.addFilledExperience(organization: String): Int {
+		addExperience()
+		val key = state.value.experiences.last().key
+		chooseExperienceType(key, ExperienceType.INTERNSHIP)
+		changeExperience(key, ExperienceField.ORGANIZATION, organization)
+		chooseExperienceStart(key, LocalDate.of(2025, 3, 1))
+		return key
+	}
+
+	private fun loadedWithTwoExperiences(): ResumeEditorViewModel {
+		repository.resumes["c1"] = sampleData()
+		repository.experiences["c1"] = listOf(
+			Experience("e1", sampleExperience("IFSP")),
+			Experience("e2", sampleExperience("Prefeitura")),
+		)
+		return ResumeEditorViewModel(repository, resumeId = "c1")
 	}
 
 	@Test
@@ -158,5 +181,144 @@ class ResumeEditorViewModelTest {
 
 		assertTrue(viewModel.state.value.notFound)
 		assertFalse(viewModel.state.value.canSave)
+	}
+
+	@Test
+	fun `experiences added to a new resume are saved with it`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addFilledExperience("Prefeitura de Hortolândia")
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertTrue(viewModel.state.value.saved)
+		val saved = repository.experiences.getValue("new1").single()
+		assertEquals("Prefeitura de Hortolândia", saved.data.organization)
+		assertEquals(ExperienceType.INTERNSHIP, saved.data.type)
+	}
+
+	@Test
+	fun `saved experiences open collapsed and new ones open expanded`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+
+		viewModel.addExperience()
+
+		assertEquals(listOf(false, false, true), viewModel.state.value.experiences.map { it.expanded })
+		val first = viewModel.state.value.experiences.first()
+		assertEquals("Desenvolvedor · IFSP · fev./2025 – atual", first.form.summary("atual"))
+		viewModel.toggleExperience(first.key)
+		assertTrue(viewModel.state.value.experiences.first().expanded)
+	}
+
+	@Test
+	fun `does not add more than 20 experiences`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+
+		repeat(21) { viewModel.addExperience() }
+
+		assertEquals(20, viewModel.state.value.experiences.size)
+		assertFalse(viewModel.state.value.canAddExperience)
+	}
+
+	@Test
+	fun `an invalid card blocks the save and shows the error below its field`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		viewModel.fillRequired()
+		val key = viewModel.addFilledExperience("IFSP")
+
+		viewModel.chooseExperienceEnd(key, LocalDate.of(2025, 2, 1))
+		viewModel.changeExperience(key, ExperienceField.RESULT, "a".repeat(1001))
+
+		val card = viewModel.state.value.experiences.single()
+		assertEquals(UiText.Resource(R.string.experience_end_before_start), card.visibleErrors[ExperienceField.END_DATE])
+		assertEquals(UiText.Resource(R.string.field_too_long, listOf(1000)), card.visibleErrors[ExperienceField.RESULT])
+		assertFalse(viewModel.state.value.canSave)
+	}
+
+	@Test
+	fun `a new card shows its errors only after a save attempt`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addExperience()
+		assertEquals(emptyMap<ExperienceField, UiText>(), viewModel.state.value.experiences.single().visibleErrors)
+
+		viewModel.save()
+
+		val card = viewModel.state.value.experiences.single()
+		assertEquals(UiText.Resource(R.string.experience_organization_required), card.visibleErrors[ExperienceField.ORGANIZATION])
+		assertTrue(card.expanded)
+	}
+
+	@Test
+	fun `server error goes to the field of the right card`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		viewModel.change(ResumeField.TITLE, "Novo título")
+		repository.errorWithFields = NetworkError(
+			ErrorReason.Server("A requisição tem dados inválidos."),
+			status = 400,
+			fields = mapOf("experiences[1].data.organization" to "Use no máximo 120 caracteres."),
+		)
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		val cards = viewModel.state.value.experiences
+		assertEquals(emptyMap<ExperienceField, UiText>(), cards[0].visibleErrors)
+		assertEquals(UiText.Plain("Use no máximo 120 caracteres."), cards[1].visibleErrors[ExperienceField.ORGANIZATION])
+		assertTrue(cards[1].expanded)
+		assertEquals(null, viewModel.state.value.saveError)
+		assertFalse(viewModel.state.value.canSave)
+	}
+
+	@Test
+	fun `removing a card and saving keeps the id of the others`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+
+		viewModel.removeExperience(viewModel.state.value.experiences.first().key)
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertEquals(listOf("e2"), repository.experiences.getValue("c1").map { it.id })
+	}
+
+	@Test
+	fun `knows when there are unsaved changes`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+		val key = viewModel.state.value.experiences.first().key
+		viewModel.changeExperience(key, ExperienceField.ROLE, "Monitor")
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+
+		viewModel.changeExperience(key, ExperienceField.ROLE, "Desenvolvedor")
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+	}
+
+	@Test
+	fun `a new resume has unsaved changes once something is typed`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+		viewModel.addExperience()
+
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+	}
+
+	@Test
+	fun `opening the editor from an experience expands its card`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData()
+		repository.experiences["c1"] = listOf(
+			Experience("e1", sampleExperience("IFSP")),
+			Experience("e2", sampleExperience("Prefeitura")),
+		)
+		val viewModel = ResumeEditorViewModel(repository, resumeId = "c1", focusedExperienceId = "e2")
+		advanceUntilIdle()
+
+		assertEquals(listOf(false, true), viewModel.state.value.experiences.map { it.expanded })
 	}
 }

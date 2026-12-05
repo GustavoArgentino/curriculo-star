@@ -4,9 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.resume.ResumeRepository
+import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
+import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.data.resume.dto.ResumeData
+import br.com.curriculostar.app.data.resume.dto.ResumeDetail
+import br.com.curriculostar.app.data.resume.dto.ResumeRequest
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.toUiText
+import br.com.curriculostar.app.ui.experience.ExperienceCardState
+import br.com.curriculostar.app.ui.experience.ExperienceField
+import br.com.curriculostar.app.ui.experience.ExperienceForm
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,10 +66,18 @@ data class ResumeForm(
 	}
 }
 
+const val EXPERIENCES_LIMIT = 20
+
+private val EXPERIENCE_ERROR = Regex("""^experiences\[(\d+)]\.data\.(\w+)$""")
+
+data class SavedContent(val form: ResumeForm, val experiences: List<Pair<String?, ExperienceForm>>)
+
 data class ResumeEditorUiState(
 	val loading: Boolean = false,
 	val loadError: UiText? = null,
 	val form: ResumeForm = ResumeForm(),
+	val experiences: List<ExperienceCardState> = emptyList(),
+	val savedContent: SavedContent = SavedContent(ResumeForm(), emptyList()),
 	val touchedFields: Set<ResumeField> = emptySet(),
 	val serverErrors: Map<ResumeField, String> = emptyMap(),
 	val notFound: Boolean = false,
@@ -73,22 +89,30 @@ data class ResumeEditorUiState(
 	val visibleErrors: Map<ResumeField, UiText>
 		get() = serverErrors.mapValues { UiText.Plain(it.value) } + form.errors().filterKeys { it in touchedFields }
 
+	val canAddExperience: Boolean
+		get() = experiences.size < EXPERIENCES_LIMIT && !saving
+
+	val hasUnsavedChanges: Boolean
+		get() = !loading && content() != savedContent
+
 	val canSave: Boolean
 		get() = !loading && loadError == null && !notFound && !saving &&
-			form.errors().isEmpty() && serverErrors.isEmpty()
+			form.errors().isEmpty() && serverErrors.isEmpty() && experiences.all { it.valid }
+
+	fun content() = SavedContent(form, experiences.map { it.id to it.form })
 }
 
 class ResumeEditorViewModel(
 	private val repository: ResumeRepository,
 	private val resumeId: String?,
+	private val focusedExperienceId: String? = null,
 ) : ViewModel(), ResumeEditorActions {
 
 	private val _state = MutableStateFlow(ResumeEditorUiState(loading = resumeId != null))
 	val state: StateFlow<ResumeEditorUiState> = _state.asStateFlow()
 
-	val editing: Boolean = resumeId != null
-
 	private var loadJob: Job? = null
+	private var nextKey = 0
 
 	init {
 		if (resumeId != null) load()
@@ -100,8 +124,7 @@ class ResumeEditorViewModel(
 		_state.update { it.copy(loading = true, loadError = null) }
 		loadJob = viewModelScope.launch {
 			try {
-				val resume = repository.search(id)
-				_state.update { it.copy(loading = false, form = ResumeForm.from(resume.data)) }
+				show(repository.search(id))
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: NetworkError) {
@@ -112,6 +135,22 @@ class ResumeEditorViewModel(
 			} catch (e: Exception) {
 				_state.update { it.copy(loading = false, loadError = e.toUiText()) }
 			}
+		}
+	}
+
+	private fun show(resume: ResumeDetail) {
+		val form = ResumeForm.from(resume.data)
+		val cards = resume.experiences.map { experience ->
+			ExperienceCardState(
+				key = nextKey++,
+				id = experience.id,
+				form = ExperienceForm.from(experience.data),
+				expanded = experience.id == focusedExperienceId,
+			)
+		}
+		_state.update {
+			val loaded = it.copy(loading = false, form = form, experiences = cards)
+			loaded.copy(savedContent = loaded.content())
 		}
 	}
 
@@ -151,34 +190,113 @@ class ResumeEditorViewModel(
 		}
 	}
 
+	override fun addExperience() {
+		if (!_state.value.canAddExperience) return
+		val card = ExperienceCardState(key = nextKey++, id = null, form = ExperienceForm(), expanded = true)
+		_state.update { it.copy(experiences = it.experiences + card, saveError = null) }
+	}
+
+	override fun removeExperience(key: Int) {
+		_state.update { state -> state.copy(experiences = state.experiences.filterNot { it.key == key }, saveError = null) }
+	}
+
+	fun expandExperience(id: String) {
+		_state.update { state ->
+			state.copy(experiences = state.experiences.map { if (it.id == id) it.copy(expanded = true) else it })
+		}
+	}
+
+	override fun toggleExperience(key: Int) {
+		updateCard(key) { it.copy(expanded = !it.expanded) }
+	}
+
+	override fun chooseExperienceType(key: Int, type: ExperienceType) =
+		changeCard(key, ExperienceField.TYPE) { it.copy(type = type) }
+
+	override fun changeExperience(key: Int, field: ExperienceField, value: String) =
+		changeCard(key, field) { it.copy(texts = it.texts + (field to value)) }
+
+	override fun chooseExperienceStart(key: Int, date: LocalDate) =
+		changeCard(key, ExperienceField.START_DATE, ExperienceField.END_DATE) { it.copy(startDate = date) }
+
+	override fun chooseExperienceEnd(key: Int, date: LocalDate) =
+		changeCard(key, ExperienceField.END_DATE) { it.copy(endDate = date, current = false) }
+
+	override fun markExperienceAsCurrent(key: Int, current: Boolean) = changeCard(key, ExperienceField.END_DATE) {
+		it.copy(current = current, endDate = if (current) null else it.endDate)
+	}
+
+	private fun changeCard(key: Int, vararg fields: ExperienceField, change: (ExperienceForm) -> ExperienceForm) {
+		updateCard(key) {
+			it.copy(
+				form = change(it.form),
+				touchedFields = it.touchedFields + fields,
+				serverErrors = it.serverErrors - fields.toSet(),
+			)
+		}
+		_state.update { it.copy(saveError = null) }
+	}
+
+	private fun updateCard(key: Int, change: (ExperienceCardState) -> ExperienceCardState) {
+		_state.update { state ->
+			state.copy(experiences = state.experiences.map { if (it.key == key) change(it) else it })
+		}
+	}
+
 	override fun save() {
 		val current = _state.value
 		if (!current.canSave) {
-			_state.update { it.copy(touchedFields = ResumeField.entries.toSet()) }
+			_state.update { state ->
+				state.copy(
+					touchedFields = ResumeField.entries.toSet(),
+					experiences = state.experiences.map { card ->
+						card.copy(
+							touchedFields = ExperienceField.entries.toSet(),
+							expanded = card.expanded || !card.valid,
+						)
+					},
+				)
+			}
 			return
 		}
 		_state.update { it.copy(saving = true, saveError = null) }
 		viewModelScope.launch {
 			try {
-				val data = current.form.toData()
-				if (resumeId == null) repository.create(data) else repository.update(resumeId, data)
+				val request = ResumeRequest(
+					data = current.form.toData(),
+					experiences = current.experiences.map { ExperienceRequest(it.id, it.form.toData()) },
+				)
+				if (resumeId == null) repository.create(request) else repository.update(resumeId, request)
 				_state.update { it.copy(saving = false, saved = true) }
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: NetworkError) {
-				val byField = ResumeField.entries
-					.mapNotNull { field -> e.fields[field.apiName]?.let { field to it } }
-					.toMap()
-				_state.update {
-					it.copy(
-						saving = false,
-						serverErrors = byField,
-						saveError = if (byField.isEmpty()) e.toUiText() else null,
-					)
-				}
+				showServerErrors(e)
 			} catch (e: Exception) {
 				_state.update { it.copy(saving = false, saveError = e.toUiText()) }
 			}
+		}
+	}
+
+	private fun showServerErrors(error: NetworkError) {
+		val byField = ResumeField.entries
+			.mapNotNull { field -> error.fields[field.apiName]?.let { field to it } }
+			.toMap()
+		val byCard = error.fields.entries.mapNotNull { (name, message) ->
+			val match = EXPERIENCE_ERROR.matchEntire(name) ?: return@mapNotNull null
+			val field = ExperienceField.fromApiName(match.groupValues[2]) ?: return@mapNotNull null
+			Triple(match.groupValues[1].toInt(), field, message)
+		}.groupBy({ it.first }, { it.second to it.third })
+		_state.update { state ->
+			state.copy(
+				saving = false,
+				serverErrors = byField,
+				experiences = state.experiences.mapIndexed { index, card ->
+					val errors = byCard[index]?.toMap() ?: return@mapIndexed card
+					card.copy(serverErrors = errors, expanded = true)
+				},
+				saveError = if (byField.isEmpty() && byCard.isEmpty()) error.toUiText() else null,
+			)
 		}
 	}
 }

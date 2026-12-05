@@ -72,15 +72,12 @@ private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 fun MyResumesScreen(
 	onSignOut: () -> Unit,
 	onCreate: () -> Unit,
-	onEdit: (String) -> Unit,
-	onOpenExperience: (resumeId: String, experienceId: String) -> Unit,
+	onEdit: (resumeId: String, experienceId: String?) -> Unit,
 ) {
 	val profileViewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
 	val resumesViewModel = appViewModel { ResumesViewModel(it.resumeRepository) }
-	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
-	PdfControls(pdf, onOpenGap = { id, gap ->
-		gap.experienceId?.let { onOpenExperience(id, it) } ?: onEdit(id)
-	})
+	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.pdfRepository) }
+	PdfControls(pdf, onOpenGap = { id, gap -> onEdit(id, gap.experienceId) })
 	val profile by profileViewModel.state.collectAsStateWithLifecycle()
 	val resumes by resumesViewModel.state.collectAsStateWithLifecycle()
 	val notice by resumesViewModel.notice.collectAsStateWithLifecycle()
@@ -120,7 +117,7 @@ fun MyResumesContent(
 	onNoticeShown: () -> Unit,
 	onSignOut: () -> Unit,
 	onCreate: () -> Unit,
-	onEdit: (String) -> Unit,
+	onEdit: (resumeId: String, experienceId: String?) -> Unit,
 ) {
 	val noticeText = notice?.asString()
 	val snackbar = remember { SnackbarHostState() }
@@ -177,7 +174,7 @@ fun MyResumesContent(
 					ResumeCard(
 						resume = resume,
 						duplicatingThis = duplicating == resume.id,
-						onEdit = { onEdit(resume.id) },
+						onEdit = { onEdit(resume.id, null) },
 						onDuplicate = { onDuplicate(resume.id) },
 						onGeneratePdf = { onGeneratePdf(resume.id) },
 						onDelete = { toDelete = resume },
