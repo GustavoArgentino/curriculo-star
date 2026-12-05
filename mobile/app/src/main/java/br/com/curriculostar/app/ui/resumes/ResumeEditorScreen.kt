@@ -70,7 +70,11 @@ private val FIELDS = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
+fun ResumeEditorScreen(
+	resumeId: String?,
+	onBack: () -> Unit,
+	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
+) {
 	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	var newSkill by rememberSaveable { mutableStateOf("") }
@@ -180,6 +184,8 @@ fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
 						)
 					}
 				}
+
+				ExperiencesSection(resumeId = resumeId, onOpenExperience = onOpenExperience)
 
 				state.saveError?.asString()?.let {
 					Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
