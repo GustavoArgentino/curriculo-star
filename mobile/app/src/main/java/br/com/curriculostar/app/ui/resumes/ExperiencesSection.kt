@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.data.experience.dto.Experience
+import br.com.curriculostar.app.data.gap.countGaps
 import br.com.curriculostar.app.ui.common.EmptyState
 import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
@@ -129,6 +130,14 @@ private fun ExperienceCard(experience: Experience, onEdit: () -> Unit, onDelete:
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
+				val gaps = countGaps(data)
+				if (gaps > 0) {
+					Text(
+						if (gaps == 1) "1 lacuna para completar" else "$gaps lacunas para completar",
+						style = MaterialTheme.typography.labelMedium,
+						color = MaterialTheme.colorScheme.error,
+					)
+				}
 			}
 			Box {
 				IconButton(onClick = { menuOpen = true }) {
