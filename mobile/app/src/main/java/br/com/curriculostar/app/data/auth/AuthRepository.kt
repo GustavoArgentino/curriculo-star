@@ -1,6 +1,6 @@
 package br.com.curriculostar.app.data.auth
 
-import br.com.curriculostar.app.data.auth.dto.GoogleLoginRequest
+import br.com.curriculostar.app.data.auth.dto.LoginGoogleRequest
 import br.com.curriculostar.app.data.auth.dto.LoginResponse
 import br.com.curriculostar.app.data.remoteCall
 import br.com.curriculostar.app.data.session.Session
@@ -16,7 +16,7 @@ interface AuthRepository {
 
 interface AuthApi {
 	@POST("auth/google")
-	suspend fun signInWithGoogle(@Body request: GoogleLoginRequest): LoginResponse
+	suspend fun signInWithGoogle(@Body request: LoginGoogleRequest): LoginResponse
 }
 
 class RemoteAuthRepository(
@@ -26,7 +26,7 @@ class RemoteAuthRepository(
 ) : AuthRepository {
 
 	override suspend fun signInWithGoogle(idToken: String) {
-		val response = remoteCall(json) { api.signInWithGoogle(GoogleLoginRequest(idToken)) }
+		val response = remoteCall(json) { api.signInWithGoogle(LoginGoogleRequest(idToken)) }
 		sessionStore.save(Session(response.accessToken, Instant.parse(response.expiresAt).epochSecond))
 	}
 }

@@ -22,10 +22,6 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
 	private val _state = MutableStateFlow<LoginUiState>(LoginUiState.Idle)
 	val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
-	fun startedAccountChoice() {
-		_state.value = LoginUiState.SigningIn
-	}
-
 	fun signInWithToken(idToken: String) {
 		_state.value = LoginUiState.SigningIn
 		viewModelScope.launch {

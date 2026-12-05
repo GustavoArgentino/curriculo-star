@@ -37,32 +37,25 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.appContainer
+import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScreen() {
+fun LoginScreen(logoutReason: String?) {
 	val container = appContainer()
-	val loginViewModel: LoginViewModel = viewModel(
-		factory = viewModelFactory { initializer { LoginViewModel(container.authRepository) } },
-	)
-	val statusViewModel: ServerStatusViewModel = viewModel(
-		factory = viewModelFactory { initializer { ServerStatusViewModel(container.statusRepository) } },
-	)
+	val loginViewModel = appViewModel { LoginViewModel(it.authRepository) }
+	val statusViewModel = appViewModel { ServerStatusViewModel(it.statusRepository) }
 	val loginState by loginViewModel.state.collectAsStateWithLifecycle()
 	val serverState by statusViewModel.state.collectAsStateWithLifecycle()
 	val context = LocalContext.current
 	val scope = rememberCoroutineScope()
 
 	val signIn: () -> Unit = {
-		loginViewModel.startedAccountChoice()
 		scope.launch {
 			when (val result = getGoogleIdToken(context, container.googleWebClientId)) {
 				is GoogleResult.Token -> loginViewModel.signInWithToken(result.idToken)
@@ -114,7 +107,8 @@ fun LoginScreen() {
 			}
 		}
 
-		(loginState as? LoginUiState.Error)?.let { error ->
+		val message = (loginState as? LoginUiState.Error)?.message?.asString() ?: logoutReason
+		message?.let { text ->
 			Spacer(Modifier.height(16.dp))
 			Card(
 				colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -123,7 +117,7 @@ fun LoginScreen() {
 				Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 					Icon(Icons.Outlined.ErrorOutline, contentDescription = null)
 					Spacer(Modifier.height(8.dp))
-					Text(error.message.asString(), textAlign = TextAlign.Center)
+					Text(text, textAlign = TextAlign.Center)
 				}
 			}
 		}
