@@ -3,6 +3,7 @@ package br.com.curriculostar.ai;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,19 @@ public class AnalysisController {
 	public AnalysisResponse requestImprovement(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID resumeId,
 			@PathVariable UUID experienceId) {
 		return analyses.requestStarImprovement(profileId(jwt), resumeId, experienceId);
+	}
+
+	@PostMapping("/resumes/{resumeId}/scores")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public AnalysisResponse requestScore(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID resumeId) {
+		return analyses.requestResumeScore(profileId(jwt), resumeId);
+	}
+
+	@GetMapping("/resumes/{resumeId}/scores/latest")
+	public ResponseEntity<AnalysisResponse> latestScore(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID resumeId) {
+		return analyses.latestResumeScore(profileId(jwt), resumeId)
+				.map(ResponseEntity::ok)
+				.orElseGet(() -> ResponseEntity.noContent().build());
 	}
 
 	@GetMapping("/analyses/{id}")
