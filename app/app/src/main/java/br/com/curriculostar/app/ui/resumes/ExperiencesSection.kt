@@ -98,7 +98,6 @@ fun ExperiencesSection(
 			text = { Text("\"${experience.data.organization}\" será apagada deste currículo. Isso não pode ser desfeito.") },
 			confirmButton = {
 				TextButton(onClick = {
-					viewModel.noticeShown()
 					viewModel.delete(experience.id)
 					toDelete = null
 				}) { Text("Excluir") }
