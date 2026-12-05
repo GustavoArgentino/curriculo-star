@@ -1,4 +1,4 @@
-# Currículo Star
+# Upply
 
 App Android que ajuda quem está começando a montar o currículo no formato **STAR**
 (Situação, Tarefa, Ação, Resultado), com uma IA local que dá nota, reescreve experiências

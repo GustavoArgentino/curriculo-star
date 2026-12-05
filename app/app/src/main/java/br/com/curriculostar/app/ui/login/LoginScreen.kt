@@ -76,7 +76,7 @@ fun LoginScreen(logoutReason: String?) {
 			modifier = Modifier.size(72.dp),
 		)
 		Spacer(Modifier.height(16.dp))
-		Text("Currículo Star", style = MaterialTheme.typography.headlineMedium)
+		Text("Upply", style = MaterialTheme.typography.headlineMedium)
 		Spacer(Modifier.height(8.dp))
 		Text(
 			"Monte seu currículo no formato STAR e descubra o quanto ele combina com cada vaga.",
