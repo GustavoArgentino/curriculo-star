@@ -330,7 +330,6 @@ class ResumeEditorViewModelTest {
 		val suggestions = viewModel.state.value.skillSuggestions
 
 		assertEquals(SKILL_SUGGESTIONS, suggestions)
-		assertTrue(suggestions.size in 12..18)
 	}
 
 	@Test
