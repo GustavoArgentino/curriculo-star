@@ -40,6 +40,9 @@ public class Analysis {
 	@Column(name = "experience_id", updatable = false)
 	private UUID experienceId;
 
+	@Column(name = "job_id", updatable = false)
+	private UUID jobId;
+
 	@JdbcTypeCode(SqlTypes.JSON)
 	@Column(columnDefinition = "jsonb")
 	private String result;
@@ -55,21 +58,26 @@ public class Analysis {
 	protected Analysis() {
 	}
 
-	private Analysis(UUID profileId, AnalysisType type, UUID resumeId, UUID experienceId) {
+	private Analysis(UUID profileId, AnalysisType type, UUID resumeId, UUID experienceId, UUID jobId) {
 		this.profileId = profileId;
 		this.type = type;
 		this.resumeId = resumeId;
 		this.experienceId = experienceId;
+		this.jobId = jobId;
 		this.status = AnalysisStatus.PENDING;
 		this.createdAt = Instant.now();
 	}
 
 	static Analysis starImprovement(UUID profileId, UUID resumeId, UUID experienceId) {
-		return new Analysis(profileId, AnalysisType.STAR_IMPROVEMENT, resumeId, experienceId);
+		return new Analysis(profileId, AnalysisType.STAR_IMPROVEMENT, resumeId, experienceId, null);
 	}
 
 	static Analysis resumeScore(UUID profileId, UUID resumeId) {
-		return new Analysis(profileId, AnalysisType.RESUME_SCORE, resumeId, null);
+		return new Analysis(profileId, AnalysisType.RESUME_SCORE, resumeId, null, null);
+	}
+
+	static Analysis compatibility(UUID profileId, UUID resumeId, UUID jobId) {
+		return new Analysis(profileId, AnalysisType.COMPATIBILITY, resumeId, null, jobId);
 	}
 
 	boolean start() {
@@ -118,6 +126,10 @@ public class Analysis {
 
 	public UUID getExperienceId() {
 		return experienceId;
+	}
+
+	public UUID getJobId() {
+		return jobId;
 	}
 
 	public String getResult() {

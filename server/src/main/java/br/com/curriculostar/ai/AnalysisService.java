@@ -1,5 +1,9 @@
 package br.com.curriculostar.ai;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -17,9 +21,12 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.curriculostar.jobs.JobService;
 import br.com.curriculostar.resume.ExperienceService;
 import br.com.curriculostar.resume.ResumeService;
 import br.com.curriculostar.shared.ResourceNotFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class AnalysisService {
@@ -37,17 +44,23 @@ public class AnalysisService {
 	private final ExperienceService experiences;
 	private final StarImprovementAi starImprovement;
 	private final AtsAnalysisAi atsAnalysis;
+	private final CompatibilityAi compatibility;
+	private final JobService jobs;
+	private final JsonMapper json;
 	private final TaskExecutor aiQueue;
 	private final TransactionTemplate transaction;
 
 	public AnalysisService(AnalysisRepository analyses, ResumeService resumes, ExperienceService experiences,
-			StarImprovementAi starImprovement, AtsAnalysisAi atsAnalysis, @Qualifier("aiQueue") TaskExecutor aiQueue,
-			TransactionTemplate transaction) {
+			StarImprovementAi starImprovement, AtsAnalysisAi atsAnalysis, CompatibilityAi compatibility, JobService jobs,
+			JsonMapper json, @Qualifier("aiQueue") TaskExecutor aiQueue, TransactionTemplate transaction) {
 		this.analyses = analyses;
 		this.resumes = resumes;
 		this.experiences = experiences;
 		this.starImprovement = starImprovement;
 		this.atsAnalysis = atsAnalysis;
+		this.compatibility = compatibility;
+		this.jobs = jobs;
+		this.json = json;
 		this.aiQueue = aiQueue;
 		this.transaction = transaction;
 	}
@@ -71,6 +84,48 @@ public class AnalysisService {
 				.map(AnalysisResponse::from);
 	}
 
+	public AnalysisResponse requestCompatibility(UUID profileId, UUID resumeId, UUID jobId) {
+		resumes.search(profileId, resumeId);
+		jobs.detail(profileId, jobId);
+		return request(profileId, () -> compatibilityInProgress(resumeId, jobId),
+				() -> Analysis.compatibility(profileId, resumeId, jobId));
+	}
+
+	public Optional<AnalysisResponse> latestCompatibility(UUID profileId, UUID resumeId, UUID jobId) {
+		resumes.search(profileId, resumeId);
+		return compatibilityInProgress(resumeId, jobId)
+				.or(() -> analyses.findFirstByProfileIdAndResumeIdAndJobIdAndTypeAndStatusOrderByCompletedAtDesc(
+						profileId, resumeId, jobId, AnalysisType.COMPATIBILITY, AnalysisStatus.COMPLETED))
+				.map(AnalysisResponse::from);
+	}
+
+	public List<CompatibilityScore> compatibilityScores(UUID profileId, UUID resumeId,
+			Collection<UUID> jobIds) {
+		resumes.search(profileId, resumeId);
+		if (jobIds.isEmpty()) {
+			return List.of();
+		}
+		Map<UUID, CompatibilityScore> latest = new LinkedHashMap<>();
+		analyses.findByProfileIdAndResumeIdAndTypeAndStatusAndJobIdInOrderByCompletedAtDesc(profileId,
+				resumeId, AnalysisType.COMPATIBILITY, AnalysisStatus.COMPLETED, jobIds)
+				.forEach(analysis -> {
+					if (!latest.containsKey(analysis.getJobId())) {
+						scoreOf(analysis).ifPresent(score -> latest.put(analysis.getJobId(), score));
+					}
+				});
+		return List.copyOf(latest.values());
+	}
+
+	private Optional<CompatibilityScore> scoreOf(Analysis analysis) {
+		try {
+			CompatibilityResult result = json.readValue(analysis.getResult(), CompatibilityResult.class);
+			return Optional.of(new CompatibilityScore(analysis.getJobId(), result.score()));
+		} catch (JacksonException e) {
+			log.warn("Resultado da compatibilidade {} fora do formato", analysis.getId());
+			return Optional.empty();
+		}
+	}
+
 	private AnalysisResponse request(UUID profileId, Supplier<Optional<Analysis>> inProgress,
 			Supplier<Analysis> fresh) {
 		try {
@@ -92,6 +147,11 @@ public class AnalysisService {
 	private Optional<Analysis> scoreInProgress(UUID resumeId) {
 		return analyses.findFirstByTypeAndResumeIdAndStatusIn(AnalysisType.RESUME_SCORE, resumeId,
 				AnalysisStatus.IN_PROGRESS);
+	}
+
+	private Optional<Analysis> compatibilityInProgress(UUID resumeId, UUID jobId) {
+		return analyses.findFirstByTypeAndResumeIdAndJobIdAndStatusIn(AnalysisType.COMPATIBILITY, resumeId,
+				jobId, AnalysisStatus.IN_PROGRESS);
 	}
 
 	public AnalysisResponse search(UUID profileId, UUID id) {
@@ -154,7 +214,10 @@ public class AnalysisService {
 			case RESUME_SCORE -> atsAnalysis.analyze(
 					resumes.search(profileId, analysis.getResumeId()).data(),
 					experiences.list(profileId, analysis.getResumeId()));
-			case COMPATIBILITY -> throw new IllegalStateException("Tipo de análise ainda não suportado");
+			case COMPATIBILITY -> compatibility.compare(
+					resumes.search(profileId, analysis.getResumeId()).data(),
+					experiences.list(profileId, analysis.getResumeId()),
+					jobs.detail(profileId, analysis.getJobId()));
 		};
 	}
 
