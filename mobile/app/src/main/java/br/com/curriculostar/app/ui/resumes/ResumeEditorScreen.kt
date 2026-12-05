@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -80,6 +81,7 @@ fun ResumeEditorScreen(
 	resumeId: String?,
 	onBack: () -> Unit,
 	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
+	onAnalyze: (resumeId: String) -> Unit,
 ) {
 	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
 	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
@@ -93,6 +95,7 @@ fun ResumeEditorScreen(
 		editing = viewModel.editing,
 		actions = viewModel,
 		onBack = onBack,
+		onAnalyze = resumeId?.let { id -> { onAnalyze(id) } },
 		onGeneratePdf = resumeId?.let { id -> { pdf.generate(id) } },
 		experiences = { ExperiencesSection(resumeId = resumeId, onOpenExperience = onOpenExperience) },
 	)
@@ -105,6 +108,7 @@ fun ResumeEditorContent(
 	editing: Boolean,
 	actions: ResumeEditorActions,
 	onBack: () -> Unit,
+	onAnalyze: (() -> Unit)?,
 	onGeneratePdf: (() -> Unit)?,
 	experiences: @Composable () -> Unit,
 ) {
@@ -120,6 +124,11 @@ fun ResumeEditorContent(
 					}
 				},
 				actions = {
+					if (onAnalyze != null) {
+						IconButton(onClick = onAnalyze) {
+							Icon(Icons.Outlined.AutoAwesome, contentDescription = "Analisar currículo")
+						}
+					}
 					if (onGeneratePdf != null) {
 						IconButton(onClick = onGeneratePdf) {
 							Icon(Icons.Outlined.PictureAsPdf, contentDescription = stringResource(R.string.resume_generate_pdf))
