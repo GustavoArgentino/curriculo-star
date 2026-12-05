@@ -15,14 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import br.com.curriculostar.app.ui.experience.ExperienceScreen
 import br.com.curriculostar.app.ui.jobs.JobsScreen
 import br.com.curriculostar.app.ui.resumes.MyResumesScreen
 import br.com.curriculostar.app.ui.resumes.ResumeEditorScreen
+import kotlin.reflect.KClass
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -33,6 +36,9 @@ data object JobsRoute
 
 @Serializable
 data class ResumeEditorRoute(val resumeId: String? = null)
+
+@Serializable
+data class ExperienceRoute(val resumeId: String, val experienceId: String? = null)
 
 private data class Tab(val route: Any, val label: String, val icon: ImageVector)
 
@@ -85,14 +91,25 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 			composable<ResumeEditorRoute> { input ->
 				ResumeEditorScreen(
 					resumeId = input.toRoute<ResumeEditorRoute>().resumeId,
-					onBack = {
-						if (navController.currentDestination?.hasRoute(ResumeEditorRoute::class) == true) {
-							navController.popBackStack()
-						}
+					onBack = { navController.goBackIfOn(ResumeEditorRoute::class) },
+					onOpenExperience = { resumeId, experienceId ->
+						navController.navigate(ExperienceRoute(resumeId, experienceId))
 					},
+				)
+			}
+			composable<ExperienceRoute> { input ->
+				val route = input.toRoute<ExperienceRoute>()
+				ExperienceScreen(
+					resumeId = route.resumeId,
+					experienceId = route.experienceId,
+					onBack = { navController.goBackIfOn(ExperienceRoute::class) },
 				)
 			}
 			composable<JobsRoute> { JobsScreen() }
 		}
 	}
+}
+
+private fun NavHostController.goBackIfOn(route: KClass<*>) {
+	if (currentDestination?.hasRoute(route) == true) popBackStack()
 }
