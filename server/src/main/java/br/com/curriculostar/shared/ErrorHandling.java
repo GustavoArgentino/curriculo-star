@@ -32,7 +32,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 
 	private static final Map<HttpStatus, ErrorMessage> MESSAGES = Map.of(
 			HttpStatus.BAD_REQUEST, new ErrorMessage("Dados inválidos", "A requisição tem dados inválidos."),
-			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Sua sessão expirou. Entre novamente."),
+			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Você precisa entrar novamente para continuar."),
 			HttpStatus.NOT_FOUND, new ErrorMessage("Não encontrado", "O recurso não foi encontrado."),
 			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."),
 			HttpStatus.SERVICE_UNAVAILABLE, new ErrorMessage("Serviço indisponível", "O serviço está indisponível no momento."),
@@ -42,6 +42,17 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 	ProblemDetail serviceUnavailable(ServiceUnavailableException e) {
 		log.warn("Serviço indisponível: {}", e.getMessage(), e.getCause());
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE), e.getMessage());
+	}
+
+	@ExceptionHandler(ResourceNotFoundException.class)
+	ProblemDetail resourceNotFound(ResourceNotFoundException e) {
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.NOT_FOUND), e.getMessage());
+	}
+
+	@ExceptionHandler(UnauthenticatedException.class)
+	ProblemDetail unauthenticated(UnauthenticatedException e) {
+		log.info("Autenticação recusada: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED), e.getMessage());
 	}
 
 	@ExceptionHandler(Exception.class)
@@ -69,7 +80,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 		return super.createResponseEntity(body, headers, status, request);
 	}
 
-	private static ProblemDetail inPortuguese(ProblemDetail problem, @Nullable String specificDetail) {
+	static ProblemDetail inPortuguese(ProblemDetail problem, @Nullable String specificDetail) {
 		HttpStatus status = HttpStatus.resolve(problem.getStatus());
 		ErrorMessage fallback = status != null && status.is4xxClientError()
 				? DEFAULT_CLIENT_MESSAGE
