@@ -21,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import br.com.curriculostar.app.ui.analysis.AtsAnalysisScreen
 import br.com.curriculostar.app.ui.experience.ExperienceScreen
 import br.com.curriculostar.app.ui.jobs.JobsScreen
 import br.com.curriculostar.app.ui.resumes.MyResumesScreen
@@ -36,6 +37,9 @@ data object JobsRoute
 
 @Serializable
 data class ResumeEditorRoute(val resumeId: String? = null)
+
+@Serializable
+data class AtsAnalysisRoute(val resumeId: String)
 
 @Serializable
 data class ExperienceRoute(val resumeId: String, val experienceId: String? = null)
@@ -98,6 +102,13 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 					onOpenExperience = { resumeId, experienceId ->
 						navController.navigate(ExperienceRoute(resumeId, experienceId))
 					},
+					onAnalyze = { resumeId -> navController.navigate(AtsAnalysisRoute(resumeId)) },
+				)
+			}
+			composable<AtsAnalysisRoute> { input ->
+				AtsAnalysisScreen(
+					resumeId = input.toRoute<AtsAnalysisRoute>().resumeId,
+					onBack = { navController.goBackIfOn(AtsAnalysisRoute::class) },
 				)
 			}
 			composable<ExperienceRoute> { input ->

@@ -3,6 +3,8 @@ package br.com.curriculostar.app.ui.experience
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.curriculostar.app.data.UNEXPECTED_ERROR
+import br.com.curriculostar.app.data.analysis.AI_BAD_FORMAT
+import br.com.curriculostar.app.data.analysis.AI_TIMED_OUT
 import br.com.curriculostar.app.data.analysis.AnalysisRepository
 import br.com.curriculostar.app.data.analysis.AnalysisStatus
 import br.com.curriculostar.app.data.analysis.StarSuggestion
@@ -118,8 +120,6 @@ fun StarSuggestion.value(field: ExperienceField): String = when (field) {
 	else -> error("$field não faz parte do STAR")
 }
 
-private const val AI_TIMED_OUT = "A IA demorou mais que o esperado. Tente de novo."
-private const val AI_BAD_FORMAT = "A IA respondeu de um jeito inesperado. Tente de novo."
 
 data class ExperienceEditorUiState(
 	val loading: Boolean = false,
