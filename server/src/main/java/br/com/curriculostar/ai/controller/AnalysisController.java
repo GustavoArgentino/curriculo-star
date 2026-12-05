@@ -1,5 +1,6 @@
 package br.com.curriculostar.ai.controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -9,10 +10,12 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.curriculostar.ai.dto.AnalysisResponse;
+import br.com.curriculostar.ai.dto.CompatibilityScore;
 import br.com.curriculostar.ai.service.AnalysisService;
 
 @RestController
@@ -42,6 +45,27 @@ public class AnalysisController {
 		return analyses.latestResumeScore(profileId(jwt), resumeId)
 				.map(ResponseEntity::ok)
 				.orElseGet(() -> ResponseEntity.noContent().build());
+	}
+
+	@PostMapping("/resumes/{resumeId}/jobs/{jobId}/compatibility")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public AnalysisResponse requestCompatibility(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID resumeId,
+			@PathVariable UUID jobId) {
+		return analyses.requestCompatibility(profileId(jwt), resumeId, jobId);
+	}
+
+	@GetMapping("/resumes/{resumeId}/jobs/{jobId}/compatibility/latest")
+	public ResponseEntity<AnalysisResponse> latestCompatibility(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable UUID resumeId, @PathVariable UUID jobId) {
+		return analyses.latestCompatibility(profileId(jwt), resumeId, jobId)
+				.map(ResponseEntity::ok)
+				.orElseGet(() -> ResponseEntity.noContent().build());
+	}
+
+	@GetMapping("/resumes/{resumeId}/compatibilities")
+	public List<CompatibilityScore> compatibilityScores(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable UUID resumeId, @RequestParam(defaultValue = "") List<UUID> jobIds) {
+		return analyses.compatibilityScores(profileId(jwt), resumeId, jobIds);
 	}
 
 	@GetMapping("/analyses/{id}")
