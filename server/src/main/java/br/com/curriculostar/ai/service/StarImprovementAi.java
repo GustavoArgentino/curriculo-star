@@ -45,8 +45,10 @@ public class StarImprovementAi {
 	}
 
 	public String improve(ExperienceData experience) {
-		String data = "<user_experience>\n" + json.writeValueAsString(fieldsOf(experience))
-				+ "\n</user_experience>";
+		String escapedData = json.writeValueAsString(fieldsOf(experience))
+				.replace("<", "\\u003c")
+				.replace(">", "\\u003e");
+		String data = "<user_experience>\n" + escapedData + "\n</user_experience>";
 		for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
 			String response = model.respondInJson(instructions, data, TEMPERATURE);
 			try {
