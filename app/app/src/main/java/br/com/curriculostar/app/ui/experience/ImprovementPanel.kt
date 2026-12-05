@@ -2,6 +2,8 @@ package br.com.curriculostar.app.ui.experience
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,7 @@ private val PARTS = listOf(
 	StarPart(ExperienceField.RESULT, "Resultado"),
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ImprovementPanel(
 	state: ExperienceEditorUiState,
@@ -94,7 +97,7 @@ fun ImprovementPanel(
 					)
 				}
 				HorizontalDivider()
-				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					FilledTonalButton(onClick = onAcceptAll) { Text("Aceitar tudo") }
 					OutlinedButton(onClick = onDiscard) { Text("Descartar") }
 					if (improvement.accepted.isNotEmpty()) {
