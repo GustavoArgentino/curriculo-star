@@ -68,7 +68,7 @@ private enum class DateBeingEdited { START, END }
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ExperienceScreen(resumeId: String, experienceId: String?, onBack: () -> Unit) {
-	val viewModel = appViewModel { ExperienceEditorViewModel(it.experienceRepository, resumeId, experienceId) }
+	val viewModel = appViewModel { ExperienceEditorViewModel(it.experienceRepository, it.analysisRepository, resumeId, experienceId) }
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	var dateBeingEdited by rememberSaveable { mutableStateOf<DateBeingEdited?>(null) }
 	val form = state.form
@@ -168,6 +168,14 @@ fun ExperienceScreen(resumeId: String, experienceId: String?, onBack: () -> Unit
 					"Conte a experiência em quatro partes. Você pode deixar alguma em branco e completar depois.",
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				ImprovementPanel(
+					state = state,
+					onImprove = viewModel::improveWithAi,
+					onAccept = viewModel::acceptSuggestion,
+					onAcceptAll = viewModel::acceptAll,
+					onDiscard = viewModel::discardSuggestion,
+					onComplete = viewModel::completeSuggestion,
 				)
 				STAR_FIELDS.forEach { star ->
 					val value = form.value(star.field)
