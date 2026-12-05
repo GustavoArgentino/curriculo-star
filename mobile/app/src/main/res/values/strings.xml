@@ -104,4 +104,6 @@
 	<string name="star_result_question">O que mudou? Use números sempre que puder.</string>
 	<string name="duplicate">Duplicar</string>
 	<string name="resume_duplicating">Criando uma cópia…</string>
+	<string name="error_ai_timed_out">A IA demorou mais que o esperado. Tente de novo.</string>
+	<string name="error_ai_bad_format">A IA respondeu de um jeito inesperado. Tente de novo.</string>
 </resources>

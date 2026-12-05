@@ -12,7 +12,16 @@ data class ExperienceEditorUiState(
 	val saving: Boolean = false,
 	val saveError: UiText? = null,
 	val saved: Boolean = false,
+	val savedForm: ExperienceForm? = null,
+	val improvement: ImprovementUiState = ImprovementUiState.Ready,
 ) {
+	val hasUnsavedChanges: Boolean
+		get() = savedForm != null && form != savedForm
+
+	val canImproveWithAi: Boolean
+		get() = savedForm != null && !hasUnsavedChanges && !saving &&
+			improvement !is ImprovementUiState.Processing
+
 	val visibleErrors: Map<ExperienceField, UiText>
 		get() = serverErrors.mapValues { UiText.Plain(it.value) } + form.errors().filterKeys { it in touchedFields }
 

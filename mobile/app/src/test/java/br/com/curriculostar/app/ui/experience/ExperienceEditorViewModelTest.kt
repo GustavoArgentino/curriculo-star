@@ -4,6 +4,7 @@ import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
+import br.com.curriculostar.app.testutil.FakeAnalysisRepository
 import br.com.curriculostar.app.testutil.FakeExperienceRepository
 import br.com.curriculostar.app.testutil.MainDispatcherRule
 import br.com.curriculostar.app.testutil.sampleExperience
@@ -27,7 +28,7 @@ class ExperienceEditorViewModelTest {
 
 	private val repository = FakeExperienceRepository()
 
-	private fun newViewModel() = ExperienceEditorViewModel(repository, resumeId = "c1", experienceId = null)
+	private fun newViewModel() = ExperienceEditorViewModel(repository, FakeAnalysisRepository(), resumeId = "c1", experienceId = null)
 
 	private fun ExperienceEditorViewModel.fillRequired() {
 		chooseType(ExperienceType.INTERNSHIP)
@@ -102,7 +103,7 @@ class ExperienceEditorViewModelTest {
 	@Test
 	fun `edit loads the experience and saves to the same id`() = runTest(mainRule.dispatcher) {
 		repository.experiences["e9"] = "c1" to sampleExperience("IFSP")
-		val viewModel = ExperienceEditorViewModel(repository, resumeId = "c1", experienceId = "e9")
+		val viewModel = ExperienceEditorViewModel(repository, FakeAnalysisRepository(), resumeId = "c1", experienceId = "e9")
 		advanceUntilIdle()
 
 		assertEquals("IFSP", viewModel.state.value.form.value(ExperienceField.ORGANIZATION))
