@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import br.com.curriculostar.pdf.exception.ResumeGapsException;
 
 @RestControllerAdvice
 public class ErrorHandling extends ResponseEntityExceptionHandler {
@@ -35,6 +38,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Você precisa entrar novamente para continuar."),
 			HttpStatus.NOT_FOUND, new ErrorMessage("Não encontrado", "O recurso não foi encontrado."),
 			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."),
+			HttpStatus.UNPROCESSABLE_CONTENT, new ErrorMessage("Não foi possível concluir", "Não foi possível concluir o pedido."),
 			HttpStatus.SERVICE_UNAVAILABLE, new ErrorMessage("Serviço indisponível", "O serviço está indisponível no momento."));
 
 	@ExceptionHandler(ServiceUnavailableException.class)
@@ -46,6 +50,13 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(ResourceNotFoundException.class)
 	public ProblemDetail resourceNotFound(ResourceNotFoundException e) {
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.NOT_FOUND), e.getMessage());
+	}
+
+	@ExceptionHandler(ResumeGapsException.class)
+	public ResponseEntity<ProblemDetail> resumeGaps(ResumeGapsException e) {
+		ProblemDetail problem = inPortuguese(ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT), e.getMessage());
+		problem.setProperty("gaps", e.gaps());
+		return ResponseEntity.unprocessableContent().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
 	}
 
 	@ExceptionHandler(UnauthenticatedException.class)
