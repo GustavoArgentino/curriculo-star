@@ -27,7 +27,7 @@ public class StarImprovementAi {
 
 	private static final double TEMPERATURE = 0.5;
 	private static final int ATTEMPTS = 2;
-	private static final int PER_FIELD_LIMIT = 1000;
+	private static final int DESCRIPTION_LIMIT = ExperienceData.DESCRIPTION_LIMIT;
 
 	private final LanguageModel model;
 	private final JsonMapper json;
@@ -69,23 +69,19 @@ public class StarImprovementAi {
 		fields.put("type", experience.type().name());
 		fields.put("organization", experience.organization());
 		fields.put("role", textOrEmpty(experience.role()));
-		fields.put("situation", textOrEmpty(experience.situation()));
-		fields.put("task", textOrEmpty(experience.task()));
-		fields.put("action", textOrEmpty(experience.action()));
-		fields.put("result", textOrEmpty(experience.result()));
+		fields.put("description", textOrEmpty(experience.description()));
 		return fields;
 	}
 
 	private static StarSuggestion limited(StarSuggestion suggestion) {
-		return new StarSuggestion(truncate(suggestion.situation()), truncate(suggestion.task()), truncate(suggestion.action()),
-				truncate(suggestion.result()));
+		return new StarSuggestion(truncate(suggestion.description()));
 	}
 
 	private static String truncate(String text) {
 		String clean = text.strip();
-		return clean.codePointCount(0, clean.length()) <= PER_FIELD_LIMIT
+		return clean.codePointCount(0, clean.length()) <= DESCRIPTION_LIMIT
 				? clean
-				: clean.substring(0, clean.offsetByCodePoints(0, PER_FIELD_LIMIT)).strip();
+				: clean.substring(0, clean.offsetByCodePoints(0, DESCRIPTION_LIMIT)).strip();
 	}
 
 	private static String textOrEmpty(String text) {

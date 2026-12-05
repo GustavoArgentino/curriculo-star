@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 
-import br.com.curriculostar.resume.dto.ResumeData;
+import br.com.curriculostar.resume.dto.ResumeRequest;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.dto.ResumeSummary;
 import br.com.curriculostar.resume.service.ResumeService;
@@ -45,14 +45,14 @@ public class ResumeController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public ResumeDetail create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ResumeData data) {
-		return resumes.create(profileId(jwt), data);
+	public ResumeDetail create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ResumeRequest request) {
+		return resumes.create(profileId(jwt), request);
 	}
 
 	@PutMapping("/{id}")
 	public ResumeDetail update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-			@Valid @RequestBody ResumeData data) {
-		return resumes.update(profileId(jwt), id, data);
+			@Valid @RequestBody ResumeRequest request) {
+		return resumes.update(profileId(jwt), id, request);
 	}
 
 	@PostMapping("/{id}/duplicate")

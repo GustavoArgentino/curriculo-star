@@ -25,17 +25,10 @@ public record ExperienceData(
 
 		LocalDate endDate,
 
-		@Size(max = 1000, message = "Use no máximo 1000 caracteres.")
-		String situation,
+		@Size(max = DESCRIPTION_LIMIT, message = "Use no máximo {max} caracteres.")
+		String description) {
 
-		@Size(max = 1000, message = "Use no máximo 1000 caracteres.")
-		String task,
-
-		@Size(max = 1000, message = "Use no máximo 1000 caracteres.")
-		String action,
-
-		@Size(max = 1000, message = "Use no máximo 1000 caracteres.")
-		String result) {
+	public static final int DESCRIPTION_LIMIT = 2000;
 
 	@AssertTrue(message = "A data de fim não pode ser anterior à de início.")
 	public boolean isPeriodValid() {
