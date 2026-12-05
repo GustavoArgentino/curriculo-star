@@ -1,6 +1,5 @@
 package br.com.curriculostar.app.data
 
-import android.util.Log
 import br.com.curriculostar.app.data.gap.dto.Gap
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -36,6 +35,5 @@ suspend fun <T> remoteCall(json: Json, call: suspend () -> T): T = try {
 		gaps = problem?.gaps.orEmpty(),
 	)
 } catch (e: Exception) {
-	Log.e("RemoteCall", "Unexpected failure in a server call", e)
 	throw NetworkError(ErrorReason.Unexpected, e)
 }

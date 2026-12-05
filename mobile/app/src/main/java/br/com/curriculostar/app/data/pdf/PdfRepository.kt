@@ -39,6 +39,6 @@ class RemotePdfRepository(private val api: PdfApi, private val json: Json) : Pdf
 
 	private fun fileName(disposition: String?): String {
 		val encoded = disposition?.substringAfter("filename*=UTF-8''", missingDelimiterValue = "")?.substringBefore(';')
-		return encoded?.takeIf { it.isNotBlank() }?.let { URLDecoder.decode(it, Charsets.UTF_8) } ?: DEFAULT_NAME
+		return encoded?.takeIf { it.isNotBlank() }?.let { URLDecoder.decode(it.replace("+", "%2B"), "UTF-8") } ?: DEFAULT_NAME
 	}
 }
