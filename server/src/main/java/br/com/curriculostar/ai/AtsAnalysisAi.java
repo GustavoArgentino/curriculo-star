@@ -1,15 +1,16 @@
 package br.com.curriculostar.ai;
 
+import static br.com.curriculostar.ai.ResumeForAi.ID_PREFIX;
+import static br.com.curriculostar.ai.ResumeForAi.texts;
+import static br.com.curriculostar.ai.ResumeForAi.truncate;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -21,7 +22,6 @@ import org.springframework.stereotype.Component;
 
 import br.com.curriculostar.pdf.DocumentBuilder;
 import br.com.curriculostar.pdf.Gap;
-import br.com.curriculostar.resume.ExperienceData;
 import br.com.curriculostar.resume.ExperienceResponse;
 import br.com.curriculostar.resume.ResumeData;
 import tools.jackson.core.JacksonException;
@@ -34,17 +34,10 @@ public class AtsAnalysisAi {
 
 	private static final double TEMPERATURE = 0.2;
 	private static final int ATTEMPTS = 2;
-	private static final int MAX_EXPERIENCES = 10;
 	private static final int MAX_STRENGTHS = 3;
 	private static final int MAX_ALERTS = 5;
 	private static final int MAX_ADJUSTMENTS = 5;
-	private static final int TEXT_LIMIT = 400;
 	private static final int MAX_GAPS_IN_ALERT = 3;
-	private static final String ID_PREFIX = "e";
-	private static final Comparator<ExperienceResponse> MOST_RECENT_FIRST = Comparator
-			.comparing((ExperienceResponse e) -> Objects.requireNonNullElse(e.data().endDate(), LocalDate.MAX))
-			.thenComparing(e -> e.data().startDate())
-			.reversed();
 
 	private final LanguageModel model;
 	private final JsonMapper json;
@@ -64,12 +57,9 @@ public class AtsAnalysisAi {
 	}
 
 	public String analyze(ResumeData resume, List<ExperienceResponse> experiences) {
-		List<ExperienceResponse> recent = experiences.stream()
-				.sorted(MOST_RECENT_FIRST)
-				.limit(MAX_EXPERIENCES)
-				.toList();
-		String data = "<user_resume>\n" + escaped(dataForAi(resume, recent))
-				+ "\n</user_resume>";
+		List<ExperienceResponse> recent = ResumeForAi.mostRecent(experiences);
+		String data = ResumeForAi.delimited(json, "user_resume",
+				ResumeForAi.data(resume, recent));
 		for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
 			String response = model.respondInJson(instructions, data, TEMPERATURE);
 			try {
@@ -141,61 +131,5 @@ public class AtsAnalysisAi {
 							experience.id(), DocumentBuilder.title(experience.data()), truncate(c.comment())));
 				});
 		return List.copyOf(comments.values());
-	}
-
-	private static Map<String, Object> dataForAi(ResumeData resume, List<ExperienceResponse> recent) {
-		Map<String, Object> data = new LinkedHashMap<>();
-		data.put("title", resume.title());
-		data.put("objective", textOrEmpty(resume.objective()));
-		data.put("education", textOrEmpty(resume.education()));
-		data.put("skills", resume.skills());
-		data.put("city", textOrEmpty(resume.city()));
-		data.put("phone_provided", filled(resume.phone()));
-		data.put("linkedin_provided", filled(resume.linkedin()));
-		List<Map<String, String>> experiences = new ArrayList<>();
-		for (int i = 0; i < recent.size(); i++) {
-			experiences.add(experience(ID_PREFIX + (i + 1), recent.get(i).data()));
-		}
-		data.put("experiences", experiences);
-		return data;
-	}
-
-	private static Map<String, String> experience(String id, ExperienceData data) {
-		Map<String, String> fields = new LinkedHashMap<>();
-		fields.put("id", id);
-		fields.put("type", data.type().name());
-		fields.put("organization", data.organization());
-		fields.put("role", textOrEmpty(data.role()));
-		fields.put("start", data.startDate().toString());
-		fields.put("end", data.endDate() == null ? "atual" : data.endDate().toString());
-		fields.put("situation", textOrEmpty(data.situation()));
-		fields.put("task", textOrEmpty(data.task()));
-		fields.put("action", textOrEmpty(data.action()));
-		fields.put("result", textOrEmpty(data.result()));
-		return fields;
-	}
-
-	private String escaped(Object data) {
-		return json.writeValueAsString(data).replace("<", "\\u003c").replace(">", "\\u003e");
-	}
-
-	private static List<String> texts(List<String> list) {
-		return list == null ? List.of()
-				: list.stream().filter(AtsAnalysisAi::filled).map(AtsAnalysisAi::truncate).toList();
-	}
-
-	private static String truncate(String text) {
-		String clean = text.strip();
-		return clean.codePointCount(0, clean.length()) <= TEXT_LIMIT
-				? clean
-				: clean.substring(0, clean.offsetByCodePoints(0, TEXT_LIMIT)).strip();
-	}
-
-	private static boolean filled(String text) {
-		return text != null && !text.isBlank();
-	}
-
-	private static String textOrEmpty(String text) {
-		return text == null ? "" : text;
 	}
 }
