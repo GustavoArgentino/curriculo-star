@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import br.com.curriculostar.ai.dto.AnalysisResponse;
@@ -101,8 +102,9 @@ public class AnalysisService {
 
 	public Optional<AnalysisResponse> latestCompatibility(UUID profileId, UUID resumeId, UUID jobId) {
 		resumes.search(profileId, resumeId);
-		return analyses.findFirstByProfileIdAndResumeIdAndJobIdAndTypeAndStatusOrderByCompletedAtDesc(profileId,
-				resumeId, jobId, AnalysisType.COMPATIBILITY, AnalysisStatus.COMPLETED)
+		return compatibilityInProgress(resumeId, jobId)
+				.or(() -> analyses.findFirstByProfileIdAndResumeIdAndJobIdAndTypeAndStatusOrderByCompletedAtDesc(
+						profileId, resumeId, jobId, AnalysisType.COMPATIBILITY, AnalysisStatus.COMPLETED))
 				.map(AnalysisResponse::from);
 	}
 
@@ -115,10 +117,22 @@ public class AnalysisService {
 		Map<UUID, CompatibilityScore> latest = new LinkedHashMap<>();
 		analyses.findByProfileIdAndResumeIdAndTypeAndStatusAndJobIdInOrderByCompletedAtDesc(profileId,
 				resumeId, AnalysisType.COMPATIBILITY, AnalysisStatus.COMPLETED, jobIds)
-				.forEach(analysis -> latest.computeIfAbsent(analysis.getJobId(),
-						jobId -> new CompatibilityScore(jobId,
-								json.readValue(analysis.getResult(), CompatibilityResult.class).score())));
+				.forEach(analysis -> {
+					if (!latest.containsKey(analysis.getJobId())) {
+						scoreOf(analysis).ifPresent(score -> latest.put(analysis.getJobId(), score));
+					}
+				});
 		return List.copyOf(latest.values());
+	}
+
+	private Optional<CompatibilityScore> scoreOf(Analysis analysis) {
+		try {
+			CompatibilityResult result = json.readValue(analysis.getResult(), CompatibilityResult.class);
+			return Optional.of(new CompatibilityScore(analysis.getJobId(), result.score()));
+		} catch (JacksonException e) {
+			log.warn("Malformed compatibility result {}", analysis.getId());
+			return Optional.empty();
+		}
 	}
 
 	private AnalysisResponse request(UUID profileId, Supplier<Optional<Analysis>> inProgress,
