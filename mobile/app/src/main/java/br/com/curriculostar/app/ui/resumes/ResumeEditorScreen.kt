@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -249,6 +250,23 @@ fun ResumeEditorContent(
 								Icon(Icons.Rounded.Close, contentDescription = "Remover $skill", Modifier.size(18.dp))
 							},
 						)
+					}
+				}
+				if (state.skillSuggestions.isNotEmpty()) {
+					Text(
+						"Sugestões para o primeiro emprego. Toque para adicionar:",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+					FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+						state.skillSuggestions.forEach { suggestion ->
+							SuggestionChip(
+								onClick = { actions.addSkill(suggestion) },
+								label = { Text(suggestion) },
+								icon = { Icon(Icons.Rounded.Add, contentDescription = null, Modifier.size(18.dp)) },
+								enabled = !state.saving,
+							)
+						}
 					}
 				}
 

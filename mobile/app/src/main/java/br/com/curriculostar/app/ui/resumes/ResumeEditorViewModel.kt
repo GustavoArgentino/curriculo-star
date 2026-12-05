@@ -88,6 +88,9 @@ data class ResumeEditorUiState(
 	val visibleErrors: Map<ResumeField, String>
 		get() = serverErrors + form.errors().filterKeys { it in touchedFields }
 
+	val skillSuggestions: List<String>
+		get() = skillSuggestionsFor(form.skills)
+
 	val canAddExperience: Boolean
 		get() = experiences.size < EXPERIENCES_LIMIT && !saving
 
