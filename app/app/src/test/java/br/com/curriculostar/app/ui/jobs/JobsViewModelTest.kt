@@ -29,7 +29,7 @@ class JobsViewModelTest {
 	private fun create() = JobsViewModel(resumes, jobs, preferences)
 
 	@Test
-	fun `uses the last chosen resume to fill and search`() = runTest(mainRule.dispatcher) {
+	fun `uses the last chosen resume to fill without searching on its own`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
 		resumes.resumes["c2"] = sampleData("Estágio em TI").copy(city = "Campinas")
 		preferences.selected = "c2"
@@ -41,12 +41,12 @@ class JobsViewModelTest {
 		assertEquals("c2", state.selectedResume)
 		assertEquals("Estágio em TI", state.keyword)
 		assertEquals("Campinas", state.city)
-		assertEquals(listOf("Estágio em TI" to "Campinas"), jobs.searches)
-		assertEquals(SearchUiState.Result(listOf(sampleJob("v1")), outdated = false), state.search)
+		assertEquals(emptyList<Pair<String, String>>(), jobs.searches)
+		assertEquals(SearchUiState.Idle, state.search)
 	}
 
 	@Test
-	fun `without a previous choice uses the first resume`() = runTest(mainRule.dispatcher) {
+	fun `without a previous choice uses the first resume and remembers it`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
 
 		val viewModel = create()
@@ -54,10 +54,11 @@ class JobsViewModelTest {
 
 		assertEquals("c1", viewModel.state.value.selectedResume)
 		assertEquals("Auxiliar administrativo", viewModel.state.value.keyword)
+		assertEquals("c1", preferences.selected)
 	}
 
 	@Test
-	fun `switching resume remembers the choice and searches again`() = runTest(mainRule.dispatcher) {
+	fun `switching resume remembers the choice and fills the fields`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
 		resumes.resumes["c2"] = sampleData("Estágio em TI").copy(city = null)
 		val viewModel = create()
@@ -67,8 +68,9 @@ class JobsViewModelTest {
 		advanceUntilIdle()
 
 		assertEquals("c2", preferences.selected)
+		assertEquals("Estágio em TI", viewModel.state.value.keyword)
 		assertEquals("", viewModel.state.value.city)
-		assertEquals("Estágio em TI" to "", jobs.searches.last())
+		assertEquals(emptyList<Pair<String, String>>(), jobs.searches)
 	}
 
 	@Test
@@ -122,6 +124,18 @@ class JobsViewModelTest {
 		advanceUntilIdle()
 
 		assertEquals(SearchUiState.Error("A busca de vagas não está respondendo."), viewModel.state.value.search)
+	}
+
+	@Test
+	fun `what was typed before the resume loads is not overwritten`() = runTest(mainRule.dispatcher) {
+		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
+		val viewModel = create()
+
+		viewModel.changeKeyword("Kotlin")
+		advanceUntilIdle()
+
+		assertEquals("c1", viewModel.state.value.selectedResume)
+		assertEquals("Kotlin", viewModel.state.value.keyword)
 	}
 
 	@Test
