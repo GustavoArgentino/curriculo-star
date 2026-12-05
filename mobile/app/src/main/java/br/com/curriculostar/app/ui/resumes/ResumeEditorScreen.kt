@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -99,9 +101,6 @@ fun ResumeEditorScreen(
 				},
 				actions = {
 					if (resumeId != null) {
-						IconButton(onClick = { onAnalyze(resumeId) }) {
-							Icon(Icons.Outlined.AutoAwesome, contentDescription = "Analisar currículo")
-						}
 						IconButton(onClick = { pdf.generate(resumeId) }) {
 							Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Gerar PDF")
 						}
@@ -132,6 +131,13 @@ fun ResumeEditorScreen(
 					.padding(16.dp),
 				verticalArrangement = Arrangement.spacedBy(8.dp),
 			) {
+				if (resumeId != null) {
+					FilledTonalButton(onClick = { onAnalyze(resumeId) }, modifier = Modifier.fillMaxWidth()) {
+						Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
+						Spacer(Modifier.width(8.dp))
+						Text("Analisar currículo")
+					}
+				}
 				FIELDS.forEach { configuration ->
 					val value = state.form.value(configuration.field)
 					val error = state.visibleErrors[configuration.field]

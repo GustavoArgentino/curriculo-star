@@ -74,7 +74,7 @@ fun AtsAnalysisScreen(resumeId: String, onBack: () -> Unit) {
 				"A IA está lendo o seu currículo como um sistema de triagem. Isso pode levar até um minuto.",
 				modifier,
 			)
-			is AtsAnalysisUiState.Failed -> ErrorMessage(current.message.asString(), onRetry = viewModel::analyze, modifier = modifier)
+			is AtsAnalysisUiState.Failed -> ErrorMessage(current.message.asString(), onRetry = viewModel::retry, modifier = modifier)
 			AtsAnalysisUiState.NoAnalysis -> Invite(viewModel::analyze, modifier)
 			is AtsAnalysisUiState.Ready -> Result(current.result, viewModel::analyze, modifier)
 		}
