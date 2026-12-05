@@ -15,7 +15,7 @@ interface AuthRepository {
 }
 
 @Serializable
-data class GoogleLoginRequest(@SerialName("id_token") val idToken: String)
+data class LoginGoogleRequest(@SerialName("id_token") val idToken: String)
 
 @Serializable
 data class LoginResponse(
@@ -25,7 +25,7 @@ data class LoginResponse(
 
 interface AuthApi {
 	@POST("auth/google")
-	suspend fun signInWithGoogle(@Body request: GoogleLoginRequest): LoginResponse
+	suspend fun signInWithGoogle(@Body request: LoginGoogleRequest): LoginResponse
 }
 
 class RemoteAuthRepository(
@@ -35,7 +35,7 @@ class RemoteAuthRepository(
 ) : AuthRepository {
 
 	override suspend fun signInWithGoogle(idToken: String) {
-		val response = remoteCall(json) { api.signInWithGoogle(GoogleLoginRequest(idToken)) }
+		val response = remoteCall(json) { api.signInWithGoogle(LoginGoogleRequest(idToken)) }
 		sessionStore.save(Session(response.accessToken, Instant.parse(response.expiresAt).epochSecond))
 	}
 }
