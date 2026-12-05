@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import br.com.curriculostar.auth.GoogleLoginRejectedException;
+
 @RestControllerAdvice
 public class ErrorHandling extends ResponseEntityExceptionHandler {
 
@@ -42,6 +44,17 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 	ProblemDetail serviceUnavailable(ServiceUnavailableException e) {
 		log.warn("Serviço indisponível: {}", e.getMessage(), e.getCause());
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE), e.getMessage());
+	}
+
+	@ExceptionHandler(ResourceNotFoundException.class)
+	ProblemDetail resourceNotFound(ResourceNotFoundException e) {
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.NOT_FOUND), e.getMessage());
+	}
+
+	@ExceptionHandler(GoogleLoginRejectedException.class)
+	ProblemDetail loginRejected(GoogleLoginRejectedException e) {
+		log.info("Login com Google recusado pelo Supabase: {}", e.getCause() == null ? "" : e.getCause().getMessage());
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED), e.getMessage());
 	}
 
 	@ExceptionHandler(Exception.class)
