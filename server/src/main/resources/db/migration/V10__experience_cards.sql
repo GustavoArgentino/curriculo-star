@@ -20,3 +20,14 @@ from (
 where e.id = ordered.id;
 
 alter table public.experiences alter column position set not null;
+
+alter table public.experiences add column description text;
+
+update public.experiences
+set description = nullif(concat_ws(E'\n\n', situation, task, action, result), '');
+
+alter table public.experiences
+	drop column situation,
+	drop column task,
+	drop column action,
+	drop column result;

@@ -8,7 +8,6 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -51,20 +50,16 @@ public class DocumentBuilder {
 			ExperienceData data = experience.data();
 			String where = title(data);
 			fields(new Field("Organização", data.organization()), new Field("Cargo", data.role()),
-					new Field("Situação", data.situation()), new Field("Tarefa", data.task()),
-					new Field("Ação", data.action()), new Field("Resultado", data.result()))
+					new Field("O que você fazia", data.description()))
 					.forEach(field -> search(gaps, where, experience.id(), field));
 		}
 		return gaps;
 	}
 
 	private static DocumentExperience experience(ExperienceData data) {
-		String context = joinSentences(text(data.situation()), text(data.task()));
-		List<String> topics = Stream.of(text(data.action()), text(data.result()))
-				.filter(t -> t != null)
-				.toList();
-		return new DocumentExperience(title(data), data.type().label() + " · " + period(data), context,
-				topics);
+		List<String> paragraphs = data.description() == null ? List.of()
+				: data.description().lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+		return new DocumentExperience(title(data), data.type().label() + " · " + period(data), paragraphs);
 	}
 
 	public static String title(ExperienceData data) {
@@ -79,20 +74,6 @@ public class DocumentBuilder {
 
 	private static String monthAndYear(LocalDate data) {
 		return data.format(MONTH).replace(".", "").toLowerCase(Locale.ROOT) + "/" + data.getYear();
-	}
-
-	private static String joinSentences(String first, String second) {
-		if (first == null) {
-			return second;
-		}
-		if (second == null) {
-			return first;
-		}
-		return withPeriod(first) + " " + second;
-	}
-
-	private static String withPeriod(String sentence) {
-		return sentence.matches(".*[.!?]$") ? sentence : sentence + ".";
 	}
 
 	private record Field(String label, String value) {

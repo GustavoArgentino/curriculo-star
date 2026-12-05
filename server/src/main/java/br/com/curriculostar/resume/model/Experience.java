@@ -42,13 +42,7 @@ public class Experience {
 	@Column(name = "end_date")
 	private LocalDate endDate;
 
-	private String situation;
-
-	private String task;
-
-	private String action;
-
-	private String result;
+	private String description;
 
 	@Column(nullable = false)
 	private int position;
@@ -81,10 +75,7 @@ public class Experience {
 		this.role = Texts.textOrNull(data.role());
 		this.startDate = data.startDate();
 		this.endDate = data.endDate();
-		this.situation = Texts.textOrNull(data.situation());
-		this.task = Texts.textOrNull(data.task());
-		this.action = Texts.textOrNull(data.action());
-		this.result = Texts.textOrNull(data.result());
+		this.description = Texts.textOrNull(data.description());
 		this.updatedAt = Instant.now();
 	}
 
@@ -93,6 +84,6 @@ public class Experience {
 	}
 
 	public ExperienceData data() {
-		return new ExperienceData(type, organization, role, startDate, endDate, situation, task, action, result);
+		return new ExperienceData(type, organization, role, startDate, endDate, description);
 	}
 }
