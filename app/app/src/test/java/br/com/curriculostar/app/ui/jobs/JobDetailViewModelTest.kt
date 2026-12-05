@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,5 +45,50 @@ class JobDetailViewModelTest {
 		advanceUntilIdle()
 
 		assertEquals(UiState.Success(sampleJob("v1")), viewModel.state.value)
+	}
+
+	@Test
+	fun `saving the job marks it as saved and notifies`() = runTest(mainRule.dispatcher) {
+		jobs.jobs["v1"] = sampleJob("v1")
+		val viewModel = JobDetailViewModel(jobs, "v1")
+		advanceUntilIdle()
+
+		viewModel.toggleSaved()
+		advanceUntilIdle()
+
+		assertEquals(listOf("v1"), jobs.savedIds)
+		assertEquals(UiState.Success(sampleJob("v1").copy(saved = true)), viewModel.state.value)
+		assertEquals("Vaga salva.", viewModel.notice.value)
+		assertFalse(viewModel.saving.value)
+	}
+
+	@Test
+	fun `removing a saved job unmarks it`() = runTest(mainRule.dispatcher) {
+		jobs.jobs["v1"] = sampleJob("v1").copy(saved = true)
+		jobs.savedIds += "v1"
+		val viewModel = JobDetailViewModel(jobs, "v1")
+		advanceUntilIdle()
+
+		viewModel.toggleSaved()
+		advanceUntilIdle()
+
+		assertTrue(jobs.savedIds.isEmpty())
+		assertEquals(UiState.Success(sampleJob("v1")), viewModel.state.value)
+		assertEquals("Vaga removida das salvas.", viewModel.notice.value)
+	}
+
+	@Test
+	fun `save failure keeps the job and shows the error`() = runTest(mainRule.dispatcher) {
+		jobs.jobs["v1"] = sampleJob("v1")
+		jobs.saveFailure = NetworkError("Não foi possível conectar ao servidor.")
+		val viewModel = JobDetailViewModel(jobs, "v1")
+		advanceUntilIdle()
+
+		viewModel.toggleSaved()
+		advanceUntilIdle()
+
+		assertEquals(UiState.Success(sampleJob("v1")), viewModel.state.value)
+		assertEquals("Não foi possível conectar ao servidor.", viewModel.notice.value)
+		assertFalse(viewModel.saving.value)
 	}
 }

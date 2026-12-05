@@ -13,16 +13,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -39,6 +45,16 @@ import br.com.curriculostar.app.ui.common.UiState
 fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 	val viewModel = appViewModel { JobDetailViewModel(it.jobRepository, jobId) }
 	val state by viewModel.state.collectAsStateWithLifecycle()
+	val saving by viewModel.saving.collectAsStateWithLifecycle()
+	val notice by viewModel.notice.collectAsStateWithLifecycle()
+	val snackbar = remember { SnackbarHostState() }
+
+	LaunchedEffect(notice) {
+		notice?.let {
+			snackbar.showSnackbar(it)
+			viewModel.noticeShown()
+		}
+	}
 
 	Scaffold(
 		topBar = {
@@ -49,8 +65,19 @@ fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
 					}
 				},
+				actions = {
+					(state as? UiState.Success)?.data?.let { job ->
+						IconButton(onClick = viewModel::toggleSaved, enabled = !saving) {
+							Icon(
+								if (job.saved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+								contentDescription = if (job.saved) "Remover das salvas" else "Salvar vaga",
+							)
+						}
+					}
+				},
 			)
 		},
+		snackbarHost = { SnackbarHost(snackbar) },
 	) { spacing ->
 		val modifier = Modifier.padding(spacing)
 		when (val current = state) {
@@ -69,8 +96,8 @@ private fun Detail(job: JobPosting, modifier: Modifier) {
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Text(job.title, style = MaterialTheme.typography.headlineSmall)
-		listOfNotNull(job.company, job.city).takeIf { it.isNotEmpty() }?.let {
-			Text(it.joinToString(" · "), style = MaterialTheme.typography.titleSmall)
+		job.companyAndCity()?.let {
+			Text(it, style = MaterialTheme.typography.titleSmall)
 		}
 		job.formattedSalary()?.let {
 			Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
