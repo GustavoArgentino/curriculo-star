@@ -41,6 +41,7 @@ fun ImprovementPanel(
 	onAccept: (ExperienceField) -> Unit,
 	onAcceptAll: () -> Unit,
 	onDiscard: () -> Unit,
+	onComplete: () -> Unit,
 ) {
 	when (val improvement = state.improvement) {
 		ImprovementUiState.Ready -> ImprovementButton(state, onImprove)
@@ -52,7 +53,7 @@ fun ImprovementPanel(
 			) {
 				CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
 				Text(
-					"A IA está reescrevendo sua experiência no formato STAR. Isso pode levar até 1 minuto.",
+					"A IA está reescrevendo sua experiência no formato STAR. Na primeira vez pode levar alguns minutos, enquanto o modelo é carregado.",
 					style = MaterialTheme.typography.bodyMedium,
 				)
 			}
@@ -95,7 +96,10 @@ fun ImprovementPanel(
 				HorizontalDivider()
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					FilledTonalButton(onClick = onAcceptAll) { Text("Aceitar tudo") }
-					OutlinedButton(onClick = onDiscard) { Text(if (improvement.accepted.isEmpty()) "Descartar" else "Fechar") }
+					OutlinedButton(onClick = onDiscard) { Text("Descartar") }
+					if (improvement.accepted.isNotEmpty()) {
+						TextButton(onClick = onComplete) { Text("Concluir") }
+					}
 				}
 				if (improvement.accepted.isNotEmpty()) {
 					Text(
