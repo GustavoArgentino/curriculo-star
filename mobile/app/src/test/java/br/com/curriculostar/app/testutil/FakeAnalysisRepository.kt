@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.testutil
 
+import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.analysis.AnalysisRepository
 import br.com.curriculostar.app.data.analysis.dto.Analysis
@@ -12,6 +13,7 @@ class FakeAnalysisRepository : AnalysisRepository {
 	val requests = mutableListOf<Pair<String, String>>()
 	var statusResponses: ArrayDeque<Analysis> = ArrayDeque()
 	var requestFailure: NetworkError? = null
+	var searchFailures = 0
 	private var latest: Analysis? = null
 
 	override suspend fun requestImprovement(resumeId: String, experienceId: String): Analysis {
@@ -21,6 +23,10 @@ class FakeAnalysisRepository : AnalysisRepository {
 	}
 
 	override suspend fun search(id: String): Analysis {
+		if (searchFailures > 0) {
+			searchFailures--
+			throw NetworkError(ErrorReason.NoConnection)
+		}
 		val next = statusResponses.removeFirstOrNull() ?: latest!!
 		latest = next
 		return next

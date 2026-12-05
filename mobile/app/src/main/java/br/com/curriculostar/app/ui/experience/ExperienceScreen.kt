@@ -176,6 +176,7 @@ fun ExperienceScreen(resumeId: String, experienceId: String?, onBack: () -> Unit
 					onAccept = viewModel::acceptSuggestion,
 					onAcceptAll = viewModel::acceptAll,
 					onDiscard = viewModel::discardSuggestion,
+					onComplete = viewModel::completeSuggestion,
 				)
 				STAR_FIELDS.forEach { star ->
 					val value = form.value(star.field)

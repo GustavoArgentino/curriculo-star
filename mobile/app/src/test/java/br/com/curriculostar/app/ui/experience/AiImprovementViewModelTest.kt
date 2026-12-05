@@ -140,4 +140,31 @@ class AiImprovementViewModelTest {
 			viewModel.state.value.improvement,
 		)
 	}
+
+	@Test
+	fun `discard undoes the fields already accepted`() = runTest(mainRule.dispatcher) {
+		val viewModel = savedExperience()
+		analyses.statusResponses = ArrayDeque(listOf(suggestion))
+		viewModel.improveWithAi()
+		advanceUntilIdle()
+		val before = viewModel.state.value.form
+
+		viewModel.acceptSuggestion(ExperienceField.ACTION)
+		viewModel.discardSuggestion()
+
+		assertEquals(before, viewModel.state.value.form)
+		assertEquals(ImprovementUiState.Ready, viewModel.state.value.improvement)
+	}
+
+	@Test
+	fun `a single network failure while polling the status does not stop the wait`() = runTest(mainRule.dispatcher) {
+		val viewModel = savedExperience()
+		analyses.searchFailures = 1
+		analyses.statusResponses = ArrayDeque(listOf(analysisInProgress(), suggestion))
+
+		viewModel.improveWithAi()
+		advanceUntilIdle()
+
+		assertTrue(viewModel.state.value.improvement is ImprovementUiState.Suggested)
+	}
 }
