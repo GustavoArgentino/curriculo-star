@@ -14,9 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.data.session.SessionState
-import br.com.curriculostar.app.ui.common.appContainer
+import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.login.LoginScreen
 import br.com.curriculostar.app.ui.navigation.CurriculoStarNavHost
+import br.com.curriculostar.app.ui.session.SessionViewModel
 import br.com.curriculostar.app.ui.theme.CurriculoStarTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,12 +36,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SessionAwareContent() {
-	val state by appContainer().sessionStore.state.collectAsStateWithLifecycle()
-	when (state) {
+	val sessionViewModel = appViewModel { SessionViewModel(it.sessionStore) }
+	val state by sessionViewModel.state.collectAsStateWithLifecycle()
+	when (val current = state) {
 		SessionState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 			CircularProgressIndicator()
 		}
-		SessionState.LoggedOut -> LoginScreen()
-		is SessionState.LoggedIn -> CurriculoStarNavHost()
+		is SessionState.LoggedOut -> LoginScreen(logoutReason = current.reason)
+		is SessionState.LoggedIn -> CurriculoStarNavHost(onSignOut = sessionViewModel::signOut)
 	}
 }
