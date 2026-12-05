@@ -110,6 +110,17 @@ class AtsAnalysisViewModelTest {
 		val viewModel = AtsAnalysisViewModel(analyses, resumeId = "c1")
 		advanceUntilIdle()
 
-		assertEquals(AtsAnalysisUiState.Failed("Não foi possível conectar ao servidor."), viewModel.state.value)
+		assertEquals(
+			AtsAnalysisUiState.Failed("Não foi possível conectar ao servidor.", onOpen = true),
+			viewModel.state.value,
+		)
+
+		analyses.latestFetchFailure = null
+		analyses.latestCompleted = completedScore()
+		viewModel.retry()
+		advanceUntilIdle()
+
+		assertTrue(viewModel.state.value is AtsAnalysisUiState.Ready)
+		assertTrue(analyses.scoreRequests.isEmpty())
 	}
 }
