@@ -1,26 +1,185 @@
 package br.com.curriculostar.app.ui.jobs
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.appViewModel
+import br.com.curriculostar.app.data.job.JobPosting
 import br.com.curriculostar.app.ui.common.EmptyState
+import br.com.curriculostar.app.ui.common.ErrorMessage
+import br.com.curriculostar.app.ui.common.Loading
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun JobsScreen() {
+fun JobsScreen(onOpenJob: (String) -> Unit) {
+	val viewModel = appViewModel {
+		JobsViewModel(it.resumeRepository, it.jobRepository, it.preferencesStore)
+	}
+	val state by viewModel.state.collectAsStateWithLifecycle()
+
 	Scaffold(topBar = { TopAppBar(title = { Text("Vagas") }) }) { spacing ->
-		EmptyState(
-			icon = Icons.Outlined.Work,
-			title = "As vagas vão aparecer aqui",
-			explanation = "Em breve você poderá buscar vagas e ver a compatibilidade com o seu currículo.",
-			modifier = Modifier.fillMaxSize().padding(spacing),
+		Column(modifier = Modifier.fillMaxSize().padding(spacing)) {
+			Column(
+				modifier = Modifier.padding(horizontal = 16.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				if (state.resumes.isNotEmpty()) {
+					ResumeSelector(state, viewModel::selectResume)
+				}
+				OutlinedTextField(
+					value = state.keyword,
+					onValueChange = viewModel::changeKeyword,
+					label = { Text("Cargo ou palavra-chave") },
+					singleLine = true,
+					modifier = Modifier.fillMaxWidth(),
+					keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+					keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
+				)
+				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					OutlinedTextField(
+						value = state.city,
+						onValueChange = viewModel::changeCity,
+						label = { Text("Cidade") },
+						singleLine = true,
+						modifier = Modifier.weight(1f),
+						keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+						keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
+					)
+					FilledTonalButton(onClick = viewModel::search, enabled = state.search != SearchUiState.Searching) {
+						Icon(Icons.Rounded.Search, contentDescription = null)
+						Text("Buscar", modifier = Modifier.padding(start = 4.dp))
+					}
+				}
+			}
+			when (val search = state.search) {
+				SearchUiState.Idle -> EmptyState(
+					icon = Icons.Outlined.Work,
+					title = "Busque vagas reais",
+					explanation = "Digite um cargo ou uma palavra-chave e a cidade, e toque em Buscar.",
+					modifier = Modifier.fillMaxSize(),
+				)
+				SearchUiState.Searching -> Loading("Buscando vagas…", Modifier.fillMaxSize())
+				SearchUiState.Empty -> EmptyState(
+					icon = Icons.Outlined.SearchOff,
+					title = "Nenhuma vaga encontrada",
+					explanation = "Tente outra palavra-chave, um cargo mais amplo ou deixe a cidade em branco.",
+					modifier = Modifier.fillMaxSize(),
+				)
+				is SearchUiState.Error -> ErrorMessage(search.message, onRetry = viewModel::search, modifier = Modifier.fillMaxSize())
+				is SearchUiState.Result -> JobList(search, onOpenJob)
+			}
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ResumeSelector(state: JobsUiState, onSelect: (String) -> Unit) {
+	var open by remember { mutableStateOf(false) }
+	val selected = state.resumes.firstOrNull { it.id == state.selectedResume }
+	ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+		OutlinedTextField(
+			value = selected?.title.orEmpty(),
+			onValueChange = {},
+			readOnly = true,
+			label = { Text("Currículo") },
+			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+			modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
 		)
+		ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+			state.resumes.forEach { resume ->
+				DropdownMenuItem(
+					text = { Text(resume.title) },
+					onClick = {
+						open = false
+						onSelect(resume.id)
+					},
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun JobList(search: SearchUiState.Result, onOpenJob: (String) -> Unit) {
+	LazyColumn(
+		contentPadding = PaddingValues(16.dp),
+		verticalArrangement = Arrangement.spacedBy(8.dp),
+	) {
+		if (search.outdated) {
+			item {
+				Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+					Icon(
+						Icons.Outlined.CloudOff,
+						contentDescription = null,
+						tint = MaterialTheme.colorScheme.error,
+						modifier = Modifier.size(18.dp),
+					)
+					Text(
+						"A busca externa falhou. Estas são vagas salvas antes e podem estar desatualizadas.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.error,
+					)
+				}
+			}
+		}
+		items(search.jobs, key = { it.id }) { job -> JobCard(job) { onOpenJob(job.id) } }
+	}
+}
+
+@Composable
+private fun JobCard(job: JobPosting, onOpen: () -> Unit) {
+	Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+		Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+			Text(job.title, style = MaterialTheme.typography.titleMedium)
+			listOfNotNull(job.company, job.city).takeIf { it.isNotEmpty() }?.let {
+				Text(
+					it.joinToString(" · "),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+			job.formattedSalary()?.let {
+				Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+			}
+		}
 	}
 }
