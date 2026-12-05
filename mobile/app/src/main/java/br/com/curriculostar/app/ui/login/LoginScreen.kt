@@ -1,6 +1,7 @@
 package br.com.curriculostar.app.ui.login
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -165,8 +166,10 @@ private suspend fun getGoogleIdToken(context: Context, webClientId: String): Goo
 	} catch (e: GetCredentialCancellationException) {
 		GoogleResult.Cancelled
 	} catch (e: NoCredentialException) {
+		Log.w("LoginGoogle", "No Google credential available", e)
 		GoogleResult.Failure("Nenhuma conta Google foi encontrada neste aparelho.")
 	} catch (e: GetCredentialException) {
+		Log.w("LoginGoogle", "Failed to get the Google credential: ${e.type}", e)
 		GoogleResult.Failure("Não foi possível falar com o Google. Tente de novo.")
 	}
 }
