@@ -140,7 +140,7 @@ public class JobService {
 	}
 
 	private static boolean matches(JobPosting job, List<String> words, String city) {
-		String text = normalized(job.getTitle() + " " + Objects.requireNonNullElse(job.getSummary(), ""));
+		String text = normalized(job.getTitle() + " " + Objects.requireNonNullElse(job.getDescription(), ""));
 		return words.stream().allMatch(text::contains)
 				&& normalized(Objects.requireNonNullElse(job.getCity(), "")).contains(city);
 	}
