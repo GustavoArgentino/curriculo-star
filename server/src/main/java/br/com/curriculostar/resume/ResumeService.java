@@ -1,0 +1,52 @@
+package br.com.curriculostar.resume;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import br.com.curriculostar.shared.ResourceNotFoundException;
+
+@Service
+public class ResumeService {
+
+	private final ResumeRepository resumes;
+
+	public ResumeService(ResumeRepository resumes) {
+		this.resumes = resumes;
+	}
+
+	@Transactional(readOnly = true)
+	public List<ResumeSummary> list(UUID profileId) {
+		return resumes.findByProfileIdOrderByUpdatedAtDesc(profileId).stream()
+				.map(ResumeSummary::from)
+				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public ResumeDetail search(UUID profileId, UUID id) {
+		return ResumeDetail.from(ofProfile(profileId, id));
+	}
+
+	@Transactional
+	public ResumeDetail create(UUID profileId, ResumeData data) {
+		return ResumeDetail.from(resumes.save(new Resume(profileId, data)));
+	}
+
+	@Transactional
+	public ResumeDetail update(UUID profileId, UUID id, ResumeData data) {
+		Resume resume = ofProfile(profileId, id);
+		resume.update(data);
+		return ResumeDetail.from(resume);
+	}
+
+	@Transactional
+	public void delete(UUID profileId, UUID id) {
+		resumes.delete(ofProfile(profileId, id));
+	}
+
+	private Resume ofProfile(UUID profileId, UUID id) {
+		return resumes.findByIdAndProfileId(id, profileId).orElseThrow(ResourceNotFoundException::new);
+	}
+}
