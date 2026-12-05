@@ -107,7 +107,7 @@ class AtsAnalysisAiTest {
 		model.responses.add(VALID_RESPONSE);
 		ExperienceResponse current = experience("Atual", LocalDate.of(2020, 1, 1), "Efeito.");
 		ExperienceResponse finished = new ExperienceResponse(UUID.randomUUID(), new ExperienceData(
-				ExperienceType.COURSE, "Encerrada", null, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 6, 1), null,
+				ExperienceType.VOLUNTEERING, "Encerrada", null, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 6, 1), null,
 				null, null, null));
 
 		ai.analyze(resume(), List.of(finished, current));
