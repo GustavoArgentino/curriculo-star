@@ -1,0 +1,98 @@
+package br.com.curriculostar.resume.model;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import br.com.curriculostar.resume.dto.ResumeData;
+
+@Entity
+@Table(name = "resumes")
+public class Resume {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.UUID)
+	private UUID id;
+
+	@Column(name = "profile_id", nullable = false, updatable = false)
+	private UUID profileId;
+
+	@Column(nullable = false)
+	private String title;
+
+	@Column(name = "full_name", nullable = false)
+	private String fullName;
+
+	private String city;
+
+	@Column(nullable = false)
+	private String email;
+
+	private String phone;
+
+	private String linkedin;
+
+	private String objective;
+
+	private String education;
+
+	@JdbcTypeCode(SqlTypes.ARRAY)
+	@Column(nullable = false, columnDefinition = "text[]")
+	private List<String> skills = new ArrayList<>();
+
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
+
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
+	protected Resume() {
+	}
+
+	public Resume(UUID profileId, ResumeData data) {
+		this.profileId = profileId;
+		this.createdAt = Instant.now();
+		update(data);
+	}
+
+	public void update(ResumeData data) {
+		this.title = data.title();
+		this.fullName = data.fullName();
+		this.city = data.city();
+		this.email = data.email();
+		this.phone = data.phone();
+		this.linkedin = data.linkedin();
+		this.objective = data.objective();
+		this.education = data.education();
+		this.skills = new ArrayList<>(data.skills());
+		this.updatedAt = Instant.now();
+	}
+
+	public UUID getId() {
+		return id;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public Instant getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public ResumeData data() {
+		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, education,
+				List.copyOf(skills));
+	}
+}
