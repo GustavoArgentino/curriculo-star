@@ -77,7 +77,7 @@ public class CompatibilityAi {
 	private static Map<String, String> jobData(JobResponse job) {
 		Map<String, String> data = new LinkedHashMap<>();
 		data.put("title", truncate(job.title()));
-		data.put("summary", textOrEmpty(job.summary()));
+		data.put("summary", textOrEmpty(job.description()));
 		return data;
 	}
 }

@@ -11,7 +11,7 @@ public record ExternalJob(
 		String city,
 		BigDecimal minSalary,
 		BigDecimal maxSalary,
-		String summary,
+		String description,
 		String url,
 		Instant publishedAt) {
 }
