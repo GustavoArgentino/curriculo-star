@@ -36,6 +36,17 @@ class JobDetailViewModelTest {
 	}
 
 	@Test
+	fun `the detail brings the full job description`() = runTest(mainRule.dispatcher) {
+		jobs.jobs["v1"] = sampleJob("v1")
+
+		val viewModel = JobDetailViewModel(jobs, "v1")
+		advanceUntilIdle()
+
+		val job = (viewModel.state.value as UiState.Success).data
+		assertEquals("Vaga para estudante de TI.\n\nRequisitos: Kotlin e Git.", job.description)
+	}
+
+	@Test
 	fun `load failure shows the error and allows retry`() = runTest(mainRule.dispatcher) {
 		jobs.failure = NetworkError(ErrorReason.NoConnection)
 		val viewModel = JobDetailViewModel(jobs, "v1")
