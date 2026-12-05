@@ -10,7 +10,7 @@ data class JobPosting(
 	val city: String? = null,
 	val minSalary: Double? = null,
 	val maxSalary: Double? = null,
-	val summary: String? = null,
+	val description: String? = null,
 	val url: String,
 	val publishedAt: String? = null,
 	val saved: Boolean = false,

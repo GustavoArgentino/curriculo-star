@@ -13,14 +13,14 @@ public record JobResponse(
 		String city,
 		BigDecimal minSalary,
 		BigDecimal maxSalary,
-		String summary,
+		String description,
 		String url,
 		Instant publishedAt,
 		boolean saved) {
 
 	public static JobResponse from(JobPosting job, boolean saved) {
 		return new JobResponse(job.getId(), job.getTitle(), job.getCompany(), job.getCity(),
-				job.getMinSalary(), job.getMaxSalary(), job.getSummary(), job.getUrl(),
+				job.getMinSalary(), job.getMaxSalary(), job.getDescription(), job.getUrl(),
 				job.getPublishedAt(), saved);
 	}
 }
