@@ -12,6 +12,7 @@ import br.com.curriculostar.app.data.resume.dto.ResumeRequest
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.toUiText
 import br.com.curriculostar.app.ui.experience.ExperienceCardState
+import br.com.curriculostar.app.ui.experience.ExperienceContent
 import br.com.curriculostar.app.ui.experience.ExperienceField
 import br.com.curriculostar.app.ui.experience.ExperienceForm
 import java.time.LocalDate
@@ -70,8 +71,6 @@ const val EXPERIENCES_LIMIT = 20
 
 private val EXPERIENCE_ERROR = Regex("""^experiences\[(\d+)]\.data\.(\w+)$""")
 
-data class SavedContent(val form: ResumeForm, val experiences: List<Pair<String?, ExperienceForm>>)
-
 data class ResumeEditorUiState(
 	val loading: Boolean = false,
 	val loadError: UiText? = null,
@@ -99,7 +98,7 @@ data class ResumeEditorUiState(
 		get() = !loading && loadError == null && !notFound && !saving &&
 			form.errors().isEmpty() && serverErrors.isEmpty() && experiences.all { it.valid }
 
-	fun content() = SavedContent(form, experiences.map { it.id to it.form })
+	fun content() = SavedContent(form, experiences.map { ExperienceContent(it.id, it.form) })
 }
 
 class ResumeEditorViewModel(
@@ -280,7 +279,7 @@ class ResumeEditorViewModel(
 
 	private fun showServerErrors(error: NetworkError) {
 		val byField = ResumeField.entries
-			.mapNotNull { field -> error.fields[field.apiName]?.let { field to it } }
+			.mapNotNull { field -> error.fields["data.${field.apiName}"]?.let { field to it } }
 			.toMap()
 		val byCard = error.fields.entries.mapNotNull { (name, message) ->
 			val match = EXPERIENCE_ERROR.matchEntire(name) ?: return@mapNotNull null

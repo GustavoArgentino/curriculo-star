@@ -1,4 +1,5 @@
 package br.com.curriculostar.app.ui.resumes
+
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement

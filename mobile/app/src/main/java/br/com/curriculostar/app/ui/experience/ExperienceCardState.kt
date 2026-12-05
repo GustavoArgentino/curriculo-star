@@ -11,7 +11,7 @@ data class ExperienceCardState(
 	val serverErrors: Map<ExperienceField, String> = emptyMap(),
 ) {
 	val visibleErrors: Map<ExperienceField, UiText>
-		get() = serverErrors.mapValues { UiText.Plain(it.value) } + form.errors().filterKeys { it in touchedFields }
+		get() = serverErrors.mapValues { UiText.Plain(it.value) } + if (touchedFields.isEmpty()) emptyMap() else form.errors()
 
 	val valid: Boolean
 		get() = form.errors().isEmpty() && serverErrors.isEmpty()

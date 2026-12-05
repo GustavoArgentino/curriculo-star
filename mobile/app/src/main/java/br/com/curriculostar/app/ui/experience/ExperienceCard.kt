@@ -43,16 +43,6 @@ import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.asString
 import java.time.LocalDate
 
-interface ExperienceCardActions {
-	fun toggleExperience(key: Int)
-	fun removeExperience(key: Int)
-	fun chooseExperienceType(key: Int, type: ExperienceType)
-	fun changeExperience(key: Int, field: ExperienceField, value: String)
-	fun chooseExperienceStart(key: Int, date: LocalDate)
-	fun chooseExperienceEnd(key: Int, date: LocalDate)
-	fun markExperienceAsCurrent(key: Int, current: Boolean)
-}
-
 private data class StarField(val field: ExperienceField, @StringRes val title: Int, @StringRes val help: Int)
 
 private val STAR_FIELDS = listOf(
