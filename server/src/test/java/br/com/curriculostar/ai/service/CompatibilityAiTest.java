@@ -39,7 +39,7 @@ class CompatibilityAiTest {
 
 	private static List<ExperienceResponse> experiences() {
 		return List.of(new ExperienceResponse(UUID.randomUUID(), new ExperienceData(ExperienceType.INTERNSHIP,
-				"Loja X", "Estagiária", LocalDate.of(2024, 1, 1), null, "Contexto", "Tarefa", "Ação", "Resultado")));
+				"Loja X", "Estagiária", LocalDate.of(2024, 1, 1), null, "Contexto. Tarefa. Ação. Resultado.")));
 	}
 
 	private static JobResponse job(String summary) {

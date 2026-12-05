@@ -84,10 +84,7 @@ public final class ResumeForAi {
 		fields.put("role", textOrEmpty(data.role()));
 		fields.put("start", data.startDate().toString());
 		fields.put("end", data.endDate() == null ? "atual" : data.endDate().toString());
-		fields.put("situation", textOrEmpty(data.situation()));
-		fields.put("task", textOrEmpty(data.task()));
-		fields.put("action", textOrEmpty(data.action()));
-		fields.put("result", textOrEmpty(data.result()));
+		fields.put("description", textOrEmpty(data.description()));
 		return fields;
 	}
 }

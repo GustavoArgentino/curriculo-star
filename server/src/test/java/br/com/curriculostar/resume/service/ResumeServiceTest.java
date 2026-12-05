@@ -54,7 +54,7 @@ class ResumeServiceTest {
 
 	private static ExperienceData experience(String organization) {
 		return new ExperienceData(ExperienceType.JOB, organization, "Atendente", LocalDate.of(2024, 1, 1), null,
-				null, null, null, null);
+				null);
 	}
 
 	private Experience saved(String organization, int position) {

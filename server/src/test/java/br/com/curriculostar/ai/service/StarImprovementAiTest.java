@@ -23,31 +23,31 @@ import br.com.curriculostar.resume.model.ExperienceType;
 class StarImprovementAiTest {
 
 	private static final ExperienceData EXPERIENCE = new ExperienceData(ExperienceType.JOB, "Mercado Central",
-			"Operadora de caixa", LocalDate.of(2023, 1, 1), null, "Fila grande", null, "Organizei as filas", null);
+			"Operadora de caixa", LocalDate.of(2023, 1, 1), null, "Atendia no caixa e organizei as filas.");
 
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	@Test
-	void validAnswerIsReturnedWithEachFieldCutAt1000Characters() {
-		String longText = "a".repeat(1200);
-		StarImprovementAi ai = ai(json.writeValueAsString(new StarSuggestion("Situação", "Tarefa", "Ação", longText)));
+	void validAnswerIsReturnedCutAtTheDescriptionLimit() {
+		String longText = "a".repeat(ExperienceData.DESCRIPTION_LIMIT + 200);
+		StarImprovementAi ai = ai(json.writeValueAsString(new StarSuggestion(longText)));
 
 		StarSuggestion suggestion = json.readValue(ai.improve(EXPERIENCE), StarSuggestion.class);
 
-		assertThat(suggestion.situation()).isEqualTo("Situação");
-		assertThat(suggestion.result()).hasSize(1000);
+		assertThat(suggestion.description()).hasSize(ExperienceData.DESCRIPTION_LIMIT);
 	}
 
 	@Test
 	void secondAttemptIsUsedWhenTheFirstIsInvalid() {
-		StarImprovementAi ai = ai("isso não é JSON", json.writeValueAsString(new StarSuggestion("S", "T", "A", "R")));
+		StarImprovementAi ai = ai("isso não é JSON", json.writeValueAsString(new StarSuggestion("Organizei as filas.")));
 
-		assertThat(json.readValue(ai.improve(EXPERIENCE), StarSuggestion.class).action()).isEqualTo("A");
+		assertThat(json.readValue(ai.improve(EXPERIENCE), StarSuggestion.class).description())
+				.isEqualTo("Organizei as filas.");
 	}
 
 	@Test
 	void twoInvalidAnswersFail() {
-		StarImprovementAi ai = ai("isso não é JSON", "{\"situation\":\"S\"}");
+		StarImprovementAi ai = ai("isso não é JSON", "{\"description\":\"\"}");
 
 		assertThatThrownBy(() -> ai.improve(EXPERIENCE)).isInstanceOf(AiFailureException.class);
 	}
