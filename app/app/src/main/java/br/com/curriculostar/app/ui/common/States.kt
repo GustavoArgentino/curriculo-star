@@ -48,11 +48,12 @@ fun ErrorMessage(
 	onRetry: () -> Unit,
 	modifier: Modifier = Modifier,
 	icon: ImageVector = Icons.Outlined.CloudOff,
+	buttonText: String = "Tentar de novo",
 ) {
 	CenteredColumn(modifier) {
 		Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.error)
 		Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-		FilledTonalButton(onClick = onRetry) { Text("Tentar de novo") }
+		FilledTonalButton(onClick = onRetry) { Text(buttonText) }
 	}
 }
 
