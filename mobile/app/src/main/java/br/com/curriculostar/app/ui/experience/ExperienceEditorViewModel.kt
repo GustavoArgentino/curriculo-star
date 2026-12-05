@@ -2,11 +2,17 @@ package br.com.curriculostar.app.ui.experience
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.curriculostar.app.data.ErrorReason
+import br.com.curriculostar.app.data.analysis.AnalysisRepository
+import br.com.curriculostar.app.data.analysis.awaitCompletion
+import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
+import br.com.curriculostar.app.data.analysis.dto.StarSuggestion
 import br.com.curriculostar.app.data.experience.ExperienceRepository
 import br.com.curriculostar.app.data.experience.dto.ExperienceData
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.runWithError
+import br.com.curriculostar.app.ui.common.serverErrorText
 import br.com.curriculostar.app.ui.common.toUiText
 import java.time.LocalDate
 import kotlinx.coroutines.Job
@@ -15,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 enum class ExperienceField(val apiNames: Set<String>, val limit: Int = 0) {
 	TYPE(setOf("type")),
@@ -93,6 +100,29 @@ data class ExperienceForm(
 	}
 }
 
+sealed interface ImprovementUiState {
+	data object Ready : ImprovementUiState
+	data object Processing : ImprovementUiState
+	data class Failed(val message: UiText) : ImprovementUiState
+	data class Suggested(val suggestion: StarSuggestion, val accepted: Set<ExperienceField> = emptySet()) : ImprovementUiState
+}
+
+private val STAR_FIELDS = listOf(
+	ExperienceField.SITUATION,
+	ExperienceField.TASK,
+	ExperienceField.ACTION,
+	ExperienceField.RESULT,
+)
+
+fun StarSuggestion.value(field: ExperienceField): String = when (field) {
+	ExperienceField.SITUATION -> situation
+	ExperienceField.TASK -> task
+	ExperienceField.ACTION -> action
+	ExperienceField.RESULT -> result
+	else -> error("$field não faz parte do STAR")
+}
+
+
 data class ExperienceEditorUiState(
 	val loading: Boolean = false,
 	val loadError: UiText? = null,
@@ -103,7 +133,16 @@ data class ExperienceEditorUiState(
 	val saving: Boolean = false,
 	val saveError: UiText? = null,
 	val saved: Boolean = false,
+	val savedForm: ExperienceForm? = null,
+	val improvement: ImprovementUiState = ImprovementUiState.Ready,
 ) {
+	val hasUnsavedChanges: Boolean
+		get() = savedForm != null && form != savedForm
+
+	val canImproveWithAi: Boolean
+		get() = savedForm != null && !hasUnsavedChanges && !saving &&
+			improvement !is ImprovementUiState.Processing
+
 	val visibleErrors: Map<ExperienceField, String>
 		get() = serverErrors + form.errors().filterKeys { it in touchedFields }
 
@@ -114,6 +153,7 @@ data class ExperienceEditorUiState(
 
 class ExperienceEditorViewModel(
 	private val repository: ExperienceRepository,
+	private val analyses: AnalysisRepository,
 	private val resumeId: String,
 	private val experienceId: String?,
 ) : ViewModel() {
@@ -141,7 +181,8 @@ class ExperienceEditorViewModel(
 				}
 			}) {
 				val experience = repository.search(resumeId, id)
-				_state.update { it.copy(loading = false, form = ExperienceForm.from(experience.data)) }
+				val form = ExperienceForm.from(experience.data)
+				_state.update { it.copy(loading = false, form = form, savedForm = form) }
 			}
 		}
 	}
@@ -158,6 +199,53 @@ class ExperienceEditorViewModel(
 
 	fun markAsCurrent(current: Boolean) = change(ExperienceField.END_DATE) {
 		it.copy(current = current, endDate = if (current) null else it.endDate)
+	}
+
+	fun improveWithAi() {
+		val id = experienceId ?: return
+		if (!_state.value.canImproveWithAi) return
+		_state.update { it.copy(improvement = ImprovementUiState.Processing) }
+		viewModelScope.launch {
+			runWithError(onFail = { error ->
+				_state.update { it.copy(improvement = ImprovementUiState.Failed(error.toUiText())) }
+			}) {
+				val request = analyses.requestImprovement(resumeId, id)
+				val completed = analyses.awaitCompletion(request)
+				val improvement = when {
+					completed == null -> ImprovementUiState.Failed(ErrorReason.AiTimedOut.toUiText())
+					completed.status == AnalysisStatus.ERROR -> ImprovementUiState.Failed(serverErrorText(completed.error))
+					else -> completed.result
+						?.let { runCatching { Json.decodeFromJsonElement(StarSuggestion.serializer(), it) }.getOrNull() }
+						?.let { ImprovementUiState.Suggested(it) }
+						?: ImprovementUiState.Failed(ErrorReason.AiBadFormat.toUiText())
+				}
+				_state.update { it.copy(improvement = improvement) }
+			}
+		}
+	}
+
+	fun acceptSuggestion(field: ExperienceField) {
+		val suggested = _state.value.improvement as? ImprovementUiState.Suggested ?: return
+		change(field, suggested.suggestion.value(field))
+		_state.update { it.copy(improvement = suggested.copy(accepted = suggested.accepted + field)) }
+	}
+
+	fun acceptAll() {
+		STAR_FIELDS.forEach(::acceptSuggestion)
+	}
+
+	fun discardSuggestion() {
+		val current = _state.value
+		val suggested = current.improvement as? ImprovementUiState.Suggested
+		val saved = current.savedForm
+		if (suggested != null && saved != null) {
+			suggested.accepted.forEach { field -> change(field, saved.value(field)) }
+		}
+		_state.update { it.copy(improvement = ImprovementUiState.Ready) }
+	}
+
+	fun completeSuggestion() {
+		_state.update { it.copy(improvement = ImprovementUiState.Ready) }
 	}
 
 	private fun change(vararg fields: ExperienceField, change: (ExperienceForm) -> ExperienceForm) {
@@ -191,7 +279,7 @@ class ExperienceEditorViewModel(
 				val data = current.form.toData()
 				if (experienceId == null) repository.create(resumeId, data)
 				else repository.update(resumeId, experienceId, data)
-				_state.update { it.copy(saving = false, saved = true) }
+				_state.update { it.copy(saving = false, saved = true, savedForm = current.form) }
 			}
 		}
 	}
