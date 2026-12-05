@@ -42,22 +42,28 @@ class JobsViewModel(
 	val state: StateFlow<JobsUiState> = _state.asStateFlow()
 
 	private var currentSearch: Job? = null
+	private var currentPrefill: Job? = null
 
 	init {
-		viewModelScope.launch {
-			val list = runCatching { resumes.list() }.getOrDefault(emptyList())
+		currentPrefill = viewModelScope.launch {
+			var list = emptyList<ResumeSummary>()
+			runWithError(onFail = {}) { list = resumes.list() }
 			val remembered = preferences.selectedResume()
 			val chosen = list.firstOrNull { it.id == remembered } ?: list.firstOrNull()
 			_state.update { it.copy(resumes = list) }
-			if (chosen != null) prefillAndSearch(chosen.id)
+			if (chosen != null) {
+				if (chosen.id != remembered) preferences.selectResume(chosen.id)
+				prefill(chosen.id, keepWhatWasTyped = true)
+			}
 		}
 	}
 
 	fun selectResume(id: String) {
 		if (id == _state.value.selectedResume) return
-		viewModelScope.launch {
+		currentPrefill?.cancel()
+		currentPrefill = viewModelScope.launch {
 			preferences.selectResume(id)
-			prefillAndSearch(id)
+			prefill(id, keepWhatWasTyped = false)
 		}
 	}
 
@@ -81,12 +87,14 @@ class JobsViewModel(
 		}
 	}
 
-	private suspend fun prefillAndSearch(id: String) {
+	private suspend fun prefill(id: String, keepWhatWasTyped: Boolean) {
 		_state.update { it.copy(selectedResume = id) }
-		val data = runCatching { resumes.search(id).data }.getOrNull()
-		if (data != null) {
-			_state.update { it.copy(keyword = data.title, city = data.city.orEmpty()) }
+		runWithError(onFail = {}) {
+			val data = resumes.search(id).data
+			_state.update {
+				if (keepWhatWasTyped && (it.keyword.isNotEmpty() || it.city.isNotEmpty())) it
+				else it.copy(keyword = data.title, city = data.city.orEmpty())
+			}
 		}
-		search()
 	}
 }
