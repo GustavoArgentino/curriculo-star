@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.data.analysis
 
+import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.remoteCall
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
@@ -33,15 +34,22 @@ interface AnalysisRepository {
 
 const val POLL_INTERVAL_MS = 2_000L
 const val WAIT_LIMIT_MS = 180_000L
+private const val TOLERATED_CONSECUTIVE_FAILURES = 3
 
 suspend fun AnalysisRepository.awaitCompletion(initial: Analysis): Analysis? {
 	var current = initial
 	var expected = 0L
+	var consecutiveFailures = 0
 	while (!current.finished) {
 		if (expected >= WAIT_LIMIT_MS) return null
 		delay(POLL_INTERVAL_MS)
 		expected += POLL_INTERVAL_MS
-		current = search(current.id)
+		try {
+			current = search(current.id)
+			consecutiveFailures = 0
+		} catch (e: NetworkError) {
+			if (++consecutiveFailures >= TOLERATED_CONSECUTIVE_FAILURES) throw e
+		}
 	}
 	return current
 }

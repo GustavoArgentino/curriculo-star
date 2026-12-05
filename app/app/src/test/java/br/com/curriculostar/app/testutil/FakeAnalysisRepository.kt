@@ -12,6 +12,7 @@ class FakeAnalysisRepository : AnalysisRepository {
 	val requests = mutableListOf<Pair<String, String>>()
 	var statusResponses: ArrayDeque<Analysis> = ArrayDeque()
 	var requestFailure: NetworkError? = null
+	var searchFailures = 0
 	private var latest: Analysis? = null
 
 	override suspend fun requestImprovement(resumeId: String, experienceId: String): Analysis {
@@ -21,6 +22,10 @@ class FakeAnalysisRepository : AnalysisRepository {
 	}
 
 	override suspend fun search(id: String): Analysis {
+		if (searchFailures > 0) {
+			searchFailures--
+			throw NetworkError("Não foi possível conectar ao servidor.")
+		}
 		val next = statusResponses.removeFirstOrNull() ?: latest!!
 		latest = next
 		return next

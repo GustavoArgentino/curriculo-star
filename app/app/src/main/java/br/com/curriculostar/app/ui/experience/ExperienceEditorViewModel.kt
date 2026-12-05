@@ -205,11 +205,11 @@ class ExperienceEditorViewModel(
 				_state.update { it.copy(improvement = ImprovementUiState.Failed(error.message ?: UNEXPECTED_ERROR)) }
 			}) {
 				val request = analyses.requestImprovement(resumeId, id)
-				val final = analyses.awaitCompletion(request)
+				val completed = analyses.awaitCompletion(request)
 				val improvement = when {
-					final == null -> ImprovementUiState.Failed(AI_TIMED_OUT)
-					final.status == AnalysisStatus.ERROR -> ImprovementUiState.Failed(final.error ?: UNEXPECTED_ERROR)
-					else -> final.result
+					completed == null -> ImprovementUiState.Failed(AI_TIMED_OUT)
+					completed.status == AnalysisStatus.ERROR -> ImprovementUiState.Failed(completed.error ?: UNEXPECTED_ERROR)
+					else -> completed.result
 						?.let { runCatching { Json.decodeFromJsonElement(StarSuggestion.serializer(), it) }.getOrNull() }
 						?.let { ImprovementUiState.Suggested(it) }
 						?: ImprovementUiState.Failed(AI_BAD_FORMAT)
@@ -230,6 +230,16 @@ class ExperienceEditorViewModel(
 	}
 
 	fun discardSuggestion() {
+		val current = _state.value
+		val suggested = current.improvement as? ImprovementUiState.Suggested
+		val saved = current.savedForm
+		if (suggested != null && saved != null) {
+			suggested.accepted.forEach { field -> change(field, saved.value(field)) }
+		}
+		_state.update { it.copy(improvement = ImprovementUiState.Ready) }
+	}
+
+	fun completeSuggestion() {
 		_state.update { it.copy(improvement = ImprovementUiState.Ready) }
 	}
 
