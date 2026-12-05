@@ -1,5 +1,6 @@
 package br.com.curriculostar.ai.service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -8,6 +9,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -30,6 +33,8 @@ public class AnalysisService {
 
 	public static final String RESTART_MESSAGE = "O servidor reiniciou durante a análise. Tente de novo.";
 	public static final String UNEXPECTED_MESSAGE = "Não foi possível concluir a análise. Tente de novo.";
+	public static final String EXPERIENCE_DELETED_MESSAGE = "A experiência foi excluída durante a análise.";
+	public static final String QUEUE_FULL_MESSAGE = "A fila da IA não aceitou o pedido. Tente de novo.";
 
 	private final AnalysisRepository analyses;
 	private final ExperienceService experiences;
@@ -48,15 +53,20 @@ public class AnalysisService {
 
 	public AnalysisResponse requestStarImprovement(UUID profileId, UUID resumeId, UUID experienceId) {
 		experiences.search(profileId, resumeId, experienceId);
-		Analysis analysis = transaction.execute(status -> analyses
-				.findFirstByTypeAndExperienceIdAndStatusIn(AnalysisType.STAR_IMPROVEMENT, experienceId,
-						AnalysisStatus.IN_PROGRESS)
-				.orElseGet(() -> {
-					Analysis fresh = analyses.save(Analysis.starImprovement(profileId, resumeId, experienceId));
-					scheduleAfterCommit(fresh.getId(), profileId);
-					return fresh;
-				}));
-		return AnalysisResponse.from(analysis);
+		try {
+			return AnalysisResponse.from(transaction.execute(status -> inProgress(experienceId).orElseGet(() -> {
+				Analysis fresh = analyses.saveAndFlush(Analysis.starImprovement(profileId, resumeId, experienceId));
+				scheduleAfterCommit(fresh.getId(), profileId);
+				return fresh;
+			})));
+		} catch (DataIntegrityViolationException concurrentRequest) {
+			return AnalysisResponse.from(inProgress(experienceId).orElseThrow(() -> concurrentRequest));
+		}
+	}
+
+	private Optional<Analysis> inProgress(UUID experienceId) {
+		return analyses.findFirstByTypeAndExperienceIdAndStatusIn(AnalysisType.STAR_IMPROVEMENT, experienceId,
+				AnalysisStatus.IN_PROGRESS);
 	}
 
 	public AnalysisResponse search(UUID profileId, UUID id) {
@@ -77,20 +87,21 @@ public class AnalysisService {
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
 			public void afterCommit() {
-				aiQueue.execute(() -> process(analysisId, profileId));
+				try {
+					aiQueue.execute(() -> process(analysisId, profileId));
+				} catch (TaskRejectedException e) {
+					log.error("The AI queue rejected analysis {}", analysisId, e);
+					finish(analysisId, null, QUEUE_FULL_MESSAGE);
+				}
 			}
 		});
 	}
 
 	public void process(UUID analysisId, UUID profileId) {
-		Analysis analysis = transaction.execute(status -> {
-			Analysis found = analyses.findById(analysisId).orElse(null);
-			if (found != null && found.getStatus() == AnalysisStatus.PENDING) {
-				found.start();
-			}
-			return found;
-		});
-		if (analysis == null || analysis.getStatus() != AnalysisStatus.PROCESSING) {
+		Analysis analysis = transaction.execute(status -> analyses.findById(analysisId)
+				.filter(Analysis::start)
+				.orElse(null));
+		if (analysis == null) {
 			return;
 		}
 		String result = null;
@@ -104,18 +115,20 @@ public class AnalysisService {
 			log.warn("AI failure in analysis {}: {}", analysisId, e.getMessage(), e.getCause());
 			error = e.getMessage();
 		} catch (ResourceNotFoundException e) {
-			error = "A experiência foi excluída durante a análise.";
+			error = EXPERIENCE_DELETED_MESSAGE;
 		} catch (RuntimeException e) {
 			log.error("Unexpected error in analysis {}", analysisId, e);
 			error = UNEXPECTED_MESSAGE;
 		}
-		String finalResult = result;
-		String finalError = error;
+		finish(analysisId, result, error);
+	}
+
+	private void finish(UUID analysisId, String result, String error) {
 		transaction.executeWithoutResult(status -> analyses.findById(analysisId).ifPresent(current -> {
-			if (finalError == null) {
-				current.complete(finalResult);
-			} else {
-				current.fail(finalError);
+			if (error == null && current.processing()) {
+				current.complete(result);
+			} else if (error != null && !current.finished()) {
+				current.fail(error);
 			}
 		}));
 	}
