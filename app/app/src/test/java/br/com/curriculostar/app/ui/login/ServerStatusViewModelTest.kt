@@ -1,4 +1,4 @@
-package br.com.curriculostar.app.ui.resumes
+package br.com.curriculostar.app.ui.login
 
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.status.ServerStatus

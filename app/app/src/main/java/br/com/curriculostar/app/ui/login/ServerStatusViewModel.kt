@@ -1,4 +1,4 @@
-package br.com.curriculostar.app.ui.resumes
+package br.com.curriculostar.app.ui.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
