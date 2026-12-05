@@ -23,7 +23,7 @@ sealed interface AtsAnalysisUiState {
 	data object NoAnalysis : AtsAnalysisUiState
 	data object Analyzing : AtsAnalysisUiState
 	data class Ready(val result: AtsResult) : AtsAnalysisUiState
-	data class Failed(val message: UiText) : AtsAnalysisUiState
+	data class Failed(val message: UiText, val onOpen: Boolean = false) : AtsAnalysisUiState
 }
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -37,20 +37,30 @@ class AtsAnalysisViewModel(
 	val state: StateFlow<AtsAnalysisUiState> = _state.asStateFlow()
 
 	init {
-		viewModelScope.launch {
-			runWithError(onFail = ::fail) {
-				_state.value = analyses.latestScore(resumeId)?.let(::stateOf) ?: AtsAnalysisUiState.NoAnalysis
-			}
-		}
+		open()
+	}
+
+	fun retry() {
+		val current = _state.value
+		if (current is AtsAnalysisUiState.Failed && current.onOpen) open() else analyze()
 	}
 
 	fun analyze() {
-		if (_state.value == AtsAnalysisUiState.Analyzing) return
+		if (_state.value == AtsAnalysisUiState.Analyzing || _state.value == AtsAnalysisUiState.Opening) return
 		_state.value = AtsAnalysisUiState.Analyzing
 		viewModelScope.launch {
 			runWithError(onFail = ::fail) {
 				val completed = analyses.awaitCompletion(analyses.requestScore(resumeId))
 				_state.value = completed?.let(::stateOf) ?: AtsAnalysisUiState.Failed(ErrorReason.AiTimedOut.toUiText())
+			}
+		}
+	}
+
+	private fun open() {
+		_state.value = AtsAnalysisUiState.Opening
+		viewModelScope.launch {
+			runWithError(onFail = { _state.value = AtsAnalysisUiState.Failed(it.toUiText(), onOpen = true) }) {
+				_state.value = analyses.latestScore(resumeId)?.let(::stateOf) ?: AtsAnalysisUiState.NoAnalysis
 			}
 		}
 	}
