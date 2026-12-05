@@ -67,16 +67,20 @@ public class Resume {
 	}
 
 	public void update(ResumeData data) {
-		this.title = data.title();
-		this.fullName = data.fullName();
-		this.city = data.city();
-		this.email = data.email();
-		this.phone = data.phone();
-		this.linkedin = data.linkedin();
-		this.objective = data.objective();
-		this.education = data.education();
-		this.skills = new ArrayList<>(data.skills());
+		this.title = data.title().trim();
+		this.fullName = data.fullName().trim();
+		this.city = textOrNull(data.city());
+		this.email = data.email().trim();
+		this.phone = textOrNull(data.phone());
+		this.linkedin = textOrNull(data.linkedin());
+		this.objective = textOrNull(data.objective());
+		this.education = textOrNull(data.education());
+		this.skills = new ArrayList<>(data.skills().stream().map(String::trim).toList());
 		this.updatedAt = Instant.now();
+	}
+
+	private static String textOrNull(String text) {
+		return text == null || text.isBlank() ? null : text.trim();
 	}
 
 	public UUID getId() {
