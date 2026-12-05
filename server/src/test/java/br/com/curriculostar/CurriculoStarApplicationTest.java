@@ -11,7 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import br.com.curriculostar.ai.repository.AnalysisRepository;
 
 @SpringBootTest(properties = {
 		"spring.datasource.url=jdbc:h2:mem:curriculostar;DB_CLOSE_DELAY=-1",
@@ -22,6 +25,9 @@ import org.springframework.test.web.servlet.MockMvc;
 })
 @AutoConfigureMockMvc
 class CurriculoStarApplicationTest {
+
+	@MockitoBean
+	private AnalysisRepository analyses;
 
 	@Autowired
 	private MockMvc mvc;
