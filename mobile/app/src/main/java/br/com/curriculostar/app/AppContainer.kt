@@ -1,6 +1,9 @@
 package br.com.curriculostar.app
 
 import android.content.Context
+import br.com.curriculostar.app.data.analysis.AnalysisApi
+import br.com.curriculostar.app.data.analysis.AnalysisRepository
+import br.com.curriculostar.app.data.analysis.RemoteAnalysisRepository
 import br.com.curriculostar.app.data.auth.AuthApi
 import br.com.curriculostar.app.data.auth.AuthRepository
 import br.com.curriculostar.app.data.auth.RemoteAuthRepository
@@ -64,4 +67,7 @@ class AppContainer(context: Context, serverUrl: String = BuildConfig.SERVER_URL)
 
 	val experienceRepository: ExperienceRepository =
 		RemoteExperienceRepository(retrofit.create(ExperienceApi::class.java), json)
+
+	val analysisRepository: AnalysisRepository =
+		RemoteAnalysisRepository(retrofit.create(AnalysisApi::class.java), json)
 }
