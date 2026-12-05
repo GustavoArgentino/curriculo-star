@@ -26,7 +26,7 @@ public class ResumeService {
 
 	@Transactional(readOnly = true)
 	public ResumeDetail search(UUID profileId, UUID id) {
-		return ResumeDetail.from(ofProfile(profileId, id));
+		return ResumeDetail.from(findForProfile(profileId, id));
 	}
 
 	@Transactional
@@ -36,17 +36,17 @@ public class ResumeService {
 
 	@Transactional
 	public ResumeDetail update(UUID profileId, UUID id, ResumeData data) {
-		Resume resume = ofProfile(profileId, id);
+		Resume resume = findForProfile(profileId, id);
 		resume.update(data);
 		return ResumeDetail.from(resume);
 	}
 
 	@Transactional
 	public void delete(UUID profileId, UUID id) {
-		resumes.delete(ofProfile(profileId, id));
+		resumes.delete(findForProfile(profileId, id));
 	}
 
-	private Resume ofProfile(UUID profileId, UUID id) {
+	private Resume findForProfile(UUID profileId, UUID id) {
 		return resumes.findByIdAndProfileId(id, profileId).orElseThrow(ResourceNotFoundException::new);
 	}
 }
