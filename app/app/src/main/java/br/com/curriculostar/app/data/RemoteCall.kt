@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.data
 
+import br.com.curriculostar.app.data.gap.Gap
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
@@ -10,7 +11,11 @@ import retrofit2.HttpException
 private data class InvalidField(val field: String, val message: String)
 
 @Serializable
-private data class ProblemDetail(val detail: String? = null, val fields: List<InvalidField> = emptyList())
+private data class ProblemDetail(
+	val detail: String? = null,
+	val fields: List<InvalidField> = emptyList(),
+	val gaps: List<Gap> = emptyList(),
+)
 
 private const val NO_CONNECTION = "Não foi possível conectar ao servidor."
 const val UNEXPECTED_ERROR = "Ocorreu um erro inesperado. Tente de novo."
@@ -30,6 +35,7 @@ suspend fun <T> remoteCall(json: Json, call: suspend () -> T): T = try {
 		cause = e,
 		status = e.code(),
 		fields = problem?.fields.orEmpty().associate { it.field to it.message },
+		gaps = problem?.gaps.orEmpty(),
 	)
 } catch (e: Exception) {
 	throw NetworkError(UNEXPECTED_ERROR, e)

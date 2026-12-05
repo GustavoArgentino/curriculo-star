@@ -86,6 +86,9 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 					onSignOut = onSignOut,
 					onCreate = { navController.navigate(ResumeEditorRoute()) },
 					onEdit = { id -> navController.navigate(ResumeEditorRoute(id)) },
+					onOpenExperience = { resumeId, experienceId ->
+						navController.navigate(ExperienceRoute(resumeId, experienceId))
+					},
 				)
 			}
 			composable<ResumeEditorRoute> { input ->
