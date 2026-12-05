@@ -91,6 +91,28 @@ class AtsAnalysisAiTest {
 	}
 
 	@Test
+	void adjustmentWithoutTargetCountsAsInvalidFormat() {
+		String withoutTarget = VALID_RESPONSE.replace("\"target\":\"Objetivo\",", "");
+		model.responses.add(withoutTarget);
+		model.responses.add(withoutTarget);
+
+		assertThatThrownBy(() -> ai.analyze(resume(), List.of())).isInstanceOf(AiFailureException.class);
+	}
+
+	@Test
+	void currentExperienceComesBeforeAFinishedOneThatStartedLater() {
+		model.responses.add(VALID_RESPONSE);
+		ExperienceResponse current = experience("Atual", LocalDate.of(2020, 1, 1), "Efeito.");
+		ExperienceResponse finished = new ExperienceResponse(UUID.randomUUID(), new ExperienceData(
+				ExperienceType.COURSE, "Encerrada", null, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 6, 1), null,
+				null, null, null));
+
+		ai.analyze(resume(), List.of(finished, current));
+
+		assertThat(model.latestData.indexOf("Atual")).isLessThan(model.latestData.indexOf("Encerrada"));
+	}
+
+	@Test
 	void gapsBecomeAutomaticAlert() {
 		model.responses.add(VALID_RESPONSE);
 		ExperienceResponse withGap = experience("Loja X", LocalDate.of(2024, 1, 1), "[qual foi o efeito?]");

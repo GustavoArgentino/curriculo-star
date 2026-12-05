@@ -3,6 +3,7 @@ package br.com.curriculostar.ai;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,7 +39,12 @@ public class AtsAnalysisAi {
 	private static final int MAX_ALERTS = 5;
 	private static final int MAX_ADJUSTMENTS = 5;
 	private static final int TEXT_LIMIT = 400;
+	private static final int MAX_GAPS_IN_ALERT = 3;
 	private static final String ID_PREFIX = "e";
+	private static final Comparator<ExperienceResponse> MOST_RECENT_FIRST = Comparator
+			.comparing((ExperienceResponse e) -> Objects.requireNonNullElse(e.data().endDate(), LocalDate.MAX))
+			.thenComparing(e -> e.data().startDate())
+			.reversed();
 
 	private final LanguageModel model;
 	private final JsonMapper json;
@@ -58,7 +65,7 @@ public class AtsAnalysisAi {
 
 	public String analyze(ResumeData resume, List<ExperienceResponse> experiences) {
 		List<ExperienceResponse> recent = experiences.stream()
-				.sorted(Comparator.comparing((ExperienceResponse e) -> e.data().startDate()).reversed())
+				.sorted(MOST_RECENT_FIRST)
 				.limit(MAX_EXPERIENCES)
 				.toList();
 		String data = "<user_resume>\n" + escaped(dataForAi(resume, recent))
@@ -85,10 +92,7 @@ public class AtsAnalysisAi {
 				.limit(Math.max(0, MAX_ALERTS - alerts.size()))
 				.forEach(alerts::add);
 		List<AtsResponse.Adjustment> adjustments = response.adjustments().stream()
-				.filter(Objects::nonNull)
-				.filter(adjustment -> filled(adjustment.text()))
-				.map(adjustment -> new AtsResponse.Adjustment(truncate(Objects.requireNonNullElse(adjustment.target(), "Currículo")),
-						truncate(adjustment.text())))
+				.map(adjustment -> new AtsResponse.Adjustment(truncate(adjustment.target()), truncate(adjustment.text())))
 				.limit(MAX_ADJUSTMENTS)
 				.toList();
 		AtsResponse.Extracted extracted = new AtsResponse.Extracted(truncate(response.extracted().targetRole()),
@@ -107,10 +111,14 @@ public class AtsAnalysisAi {
 		List<String> alerts = new ArrayList<>();
 		List<Gap> gaps = builder.gaps(resume, experiences);
 		if (!gaps.isEmpty()) {
-			Gap first = gaps.getFirst();
 			String amount = gaps.size() == 1 ? "1 lacuna" : gaps.size() + " lacunas";
-			alerts.add("Há " + amount + " [entre colchetes] para completar, por exemplo em " + first.where()
-					+ " → " + first.field() + ".");
+			String where = gaps.stream()
+					.map(gap -> gap.where() + " → " + gap.field())
+					.distinct()
+					.limit(MAX_GAPS_IN_ALERT)
+					.collect(Collectors.joining("; "));
+			String remaining = gaps.size() > MAX_GAPS_IN_ALERT ? "; e outras" : "";
+			alerts.add("Há " + amount + " [entre colchetes] para completar: " + where + remaining + ".");
 		}
 		if (experiences.isEmpty()) {
 			alerts.add("Nenhuma experiência cadastrada: inclua estágios, projetos acadêmicos, cursos ou voluntariado.");
@@ -126,8 +134,7 @@ public class AtsAnalysisAi {
 		}
 		Map<UUID, AtsResult.ExperienceComment> comments = new LinkedHashMap<>();
 		fromAi.stream()
-				.filter(Objects::nonNull)
-				.filter(c -> byId.containsKey(c.experience()) && filled(c.comment()))
+				.filter(c -> byId.containsKey(c.experience()))
 				.forEach(c -> {
 					ExperienceResponse experience = byId.get(c.experience());
 					comments.putIfAbsent(experience.id(), new AtsResult.ExperienceComment(
