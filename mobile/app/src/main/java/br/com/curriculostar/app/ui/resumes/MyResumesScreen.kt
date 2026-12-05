@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -59,6 +60,8 @@ import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
+import br.com.curriculostar.app.ui.pdf.PdfControls
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -66,9 +69,18 @@ import java.time.format.DateTimeFormatter
 private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @Composable
-fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String) -> Unit) {
+fun MyResumesScreen(
+	onSignOut: () -> Unit,
+	onCreate: () -> Unit,
+	onEdit: (String) -> Unit,
+	onOpenExperience: (resumeId: String, experienceId: String) -> Unit,
+) {
 	val profileViewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
 	val resumesViewModel = appViewModel { ResumesViewModel(it.resumeRepository) }
+	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
+	PdfControls(pdf, onOpenGap = { id, gap ->
+		gap.experienceId?.let { onOpenExperience(id, it) } ?: onEdit(id)
+	})
 	val profile by profileViewModel.state.collectAsStateWithLifecycle()
 	val resumes by resumesViewModel.state.collectAsStateWithLifecycle()
 	val notice by resumesViewModel.notice.collectAsStateWithLifecycle()
@@ -85,6 +97,7 @@ fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String
 		onRetryResumes = resumesViewModel::load,
 		onDelete = resumesViewModel::delete,
 		onDuplicate = resumesViewModel::duplicate,
+		onGeneratePdf = pdf::generate,
 		onNoticeShown = resumesViewModel::noticeShown,
 		onSignOut = onSignOut,
 		onCreate = onCreate,
@@ -103,6 +116,7 @@ fun MyResumesContent(
 	onRetryResumes: () -> Unit,
 	onDelete: (String) -> Unit,
 	onDuplicate: (String) -> Unit,
+	onGeneratePdf: (String) -> Unit,
 	onNoticeShown: () -> Unit,
 	onSignOut: () -> Unit,
 	onCreate: () -> Unit,
@@ -165,6 +179,7 @@ fun MyResumesContent(
 						duplicatingThis = duplicating == resume.id,
 						onEdit = { onEdit(resume.id) },
 						onDuplicate = { onDuplicate(resume.id) },
+						onGeneratePdf = { onGeneratePdf(resume.id) },
 						onDelete = { toDelete = resume },
 					)
 				}
@@ -195,6 +210,7 @@ private fun ResumeCard(
 	duplicatingThis: Boolean,
 	onEdit: () -> Unit,
 	onDuplicate: () -> Unit,
+	onGeneratePdf: () -> Unit,
 	onDelete: () -> Unit,
 ) {
 	var menuOpen by remember { mutableStateOf(false) }
@@ -232,6 +248,14 @@ private fun ResumeCard(
 						onClick = {
 							menuOpen = false
 							onEdit()
+						},
+					)
+					DropdownMenuItem(
+						text = { Text(stringResource(R.string.resume_generate_pdf)) },
+						leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, contentDescription = null) },
+						onClick = {
+							menuOpen = false
+							onGeneratePdf()
 						},
 					)
 					DropdownMenuItem(
