@@ -1,3 +1,6 @@
 <resources>
 	<string name="app_name">Currículo Star</string>
+	<string name="error_no_connection">Não foi possível conectar ao servidor.</string>
+	<string name="error_database_down">O servidor está no ar, mas o banco de dados não está respondendo.</string>
+	<string name="error_unexpected">Ocorreu um erro inesperado. Tente de novo.</string>
 </resources>
