@@ -16,6 +16,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import br.com.curriculostar.resume.dto.ResumeData;
+import br.com.curriculostar.resume.util.Texts;
 
 @Entity
 @Table(name = "resumes")
@@ -69,18 +70,18 @@ public class Resume {
 	public void update(ResumeData data) {
 		this.title = data.title().trim();
 		this.fullName = data.fullName().trim();
-		this.city = textOrNull(data.city());
+		this.city = Texts.textOrNull(data.city());
 		this.email = data.email().trim();
-		this.phone = textOrNull(data.phone());
-		this.linkedin = textOrNull(data.linkedin());
-		this.objective = textOrNull(data.objective());
-		this.education = textOrNull(data.education());
+		this.phone = Texts.textOrNull(data.phone());
+		this.linkedin = Texts.textOrNull(data.linkedin());
+		this.objective = Texts.textOrNull(data.objective());
+		this.education = Texts.textOrNull(data.education());
 		this.skills = new ArrayList<>(data.skills().stream().map(String::trim).toList());
 		this.updatedAt = Instant.now();
 	}
 
-	private static String textOrNull(String text) {
-		return text == null || text.isBlank() ? null : text.trim();
+	public void markAsUpdated() {
+		this.updatedAt = Instant.now();
 	}
 
 	public UUID getId() {
