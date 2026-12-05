@@ -16,6 +16,12 @@ public interface AnalysisRepository extends JpaRepository<Analysis, UUID> {
 	Optional<Analysis> findFirstByTypeAndExperienceIdAndStatusIn(AnalysisType type, UUID experienceId,
 			Collection<AnalysisStatus> status);
 
+	Optional<Analysis> findFirstByTypeAndResumeIdAndStatusIn(AnalysisType type, UUID resumeId,
+			Collection<AnalysisStatus> status);
+
+	Optional<Analysis> findFirstByProfileIdAndResumeIdAndTypeAndStatusOrderByCompletedAtDesc(UUID profileId,
+			UUID resumeId, AnalysisType type, AnalysisStatus status);
+
 	@Modifying
 	@Query("""
 			update Analysis a set a.status = br.com.curriculostar.ai.AnalysisStatus.ERROR, a.error = :message,

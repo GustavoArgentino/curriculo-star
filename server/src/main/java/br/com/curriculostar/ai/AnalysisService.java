@@ -2,6 +2,7 @@ package br.com.curriculostar.ai;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,8 +17,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.curriculostar.resume.ExperienceData;
 import br.com.curriculostar.resume.ExperienceService;
+import br.com.curriculostar.resume.ResumeService;
 import br.com.curriculostar.shared.ResourceNotFoundException;
 
 @Service
@@ -28,38 +29,68 @@ public class AnalysisService {
 	static final String RESTART_MESSAGE = "O servidor reiniciou durante a análise. Tente de novo.";
 	static final String UNEXPECTED_MESSAGE = "Não foi possível concluir a análise. Tente de novo.";
 	static final String EXPERIENCE_DELETED_MESSAGE = "A experiência foi excluída durante a análise.";
+	static final String RESUME_DELETED_MESSAGE = "O currículo foi excluído durante a análise.";
 	static final String QUEUE_FULL_MESSAGE = "A fila da IA não aceitou o pedido. Tente de novo.";
 
 	private final AnalysisRepository analyses;
+	private final ResumeService resumes;
 	private final ExperienceService experiences;
 	private final StarImprovementAi starImprovement;
+	private final AtsAnalysisAi atsAnalysis;
 	private final TaskExecutor aiQueue;
 	private final TransactionTemplate transaction;
 
-	public AnalysisService(AnalysisRepository analyses, ExperienceService experiences, StarImprovementAi starImprovement,
-			@Qualifier("aiQueue") TaskExecutor aiQueue, TransactionTemplate transaction) {
+	public AnalysisService(AnalysisRepository analyses, ResumeService resumes, ExperienceService experiences,
+			StarImprovementAi starImprovement, AtsAnalysisAi atsAnalysis, @Qualifier("aiQueue") TaskExecutor aiQueue,
+			TransactionTemplate transaction) {
 		this.analyses = analyses;
+		this.resumes = resumes;
 		this.experiences = experiences;
 		this.starImprovement = starImprovement;
+		this.atsAnalysis = atsAnalysis;
 		this.aiQueue = aiQueue;
 		this.transaction = transaction;
 	}
 
 	public AnalysisResponse requestStarImprovement(UUID profileId, UUID resumeId, UUID experienceId) {
 		experiences.search(profileId, resumeId, experienceId);
+		return request(profileId, () -> improvementInProgress(experienceId),
+				() -> Analysis.starImprovement(profileId, resumeId, experienceId));
+	}
+
+	public AnalysisResponse requestResumeScore(UUID profileId, UUID resumeId) {
+		resumes.search(profileId, resumeId);
+		return request(profileId, () -> scoreInProgress(resumeId),
+				() -> Analysis.resumeScore(profileId, resumeId));
+	}
+
+	public Optional<AnalysisResponse> latestResumeScore(UUID profileId, UUID resumeId) {
+		resumes.search(profileId, resumeId);
+		return analyses.findFirstByProfileIdAndResumeIdAndTypeAndStatusOrderByCompletedAtDesc(profileId,
+				resumeId, AnalysisType.RESUME_SCORE, AnalysisStatus.COMPLETED)
+				.map(AnalysisResponse::from);
+	}
+
+	private AnalysisResponse request(UUID profileId, Supplier<Optional<Analysis>> inProgress,
+			Supplier<Analysis> fresh) {
 		try {
-			return AnalysisResponse.from(transaction.execute(status -> inProgress(experienceId).orElseGet(() -> {
-				Analysis fresh = analyses.saveAndFlush(Analysis.starImprovement(profileId, resumeId, experienceId));
-				scheduleAfterCommit(fresh.getId(), profileId);
-				return fresh;
+			return AnalysisResponse.from(transaction.execute(status -> inProgress.get().orElseGet(() -> {
+				Analysis created = analyses.saveAndFlush(fresh.get());
+				scheduleAfterCommit(created.getId(), profileId);
+				return created;
 			})));
 		} catch (DataIntegrityViolationException concurrentRequest) {
-			return AnalysisResponse.from(inProgress(experienceId).orElseThrow(() -> concurrentRequest));
+			return AnalysisResponse.from(inProgress.get().orElseThrow(() -> concurrentRequest));
 		}
 	}
 
-	private Optional<Analysis> inProgress(UUID experienceId) {
+	private Optional<Analysis> improvementInProgress(UUID experienceId) {
 		return analyses.findFirstByTypeAndExperienceIdAndStatusIn(AnalysisType.STAR_IMPROVEMENT, experienceId,
+				AnalysisStatus.IN_PROGRESS);
+	}
+
+	private Optional<Analysis> scoreInProgress(UUID resumeId) {
+		return analyses.findFirstByTypeAndResumeIdAndStatusIn(AnalysisType.RESUME_SCORE, resumeId,
 				AnalysisStatus.IN_PROGRESS);
 	}
 
@@ -101,20 +132,30 @@ public class AnalysisService {
 		String result = null;
 		String error = null;
 		try {
-			ExperienceData data = experiences
-					.search(profileId, analysis.getResumeId(), analysis.getExperienceId())
-					.data();
-			result = starImprovement.improve(data);
+			result = run(analysis, profileId);
 		} catch (AiFailureException e) {
 			log.warn("Falha da IA na análise {}: {}", analysisId, e.getMessage(), e.getCause());
 			error = e.getMessage();
 		} catch (ResourceNotFoundException e) {
-			error = EXPERIENCE_DELETED_MESSAGE;
+			error = analysis.getType() == AnalysisType.STAR_IMPROVEMENT ? EXPERIENCE_DELETED_MESSAGE
+					: RESUME_DELETED_MESSAGE;
 		} catch (RuntimeException e) {
 			log.error("Erro inesperado na análise {}", analysisId, e);
 			error = UNEXPECTED_MESSAGE;
 		}
 		finish(analysisId, result, error);
+	}
+
+	private String run(Analysis analysis, UUID profileId) {
+		return switch (analysis.getType()) {
+			case STAR_IMPROVEMENT -> starImprovement.improve(experiences
+					.search(profileId, analysis.getResumeId(), analysis.getExperienceId())
+					.data());
+			case RESUME_SCORE -> atsAnalysis.analyze(
+					resumes.search(profileId, analysis.getResumeId()).data(),
+					experiences.list(profileId, analysis.getResumeId()));
+			case COMPATIBILITY -> throw new IllegalStateException("Tipo de análise ainda não suportado");
+		};
 	}
 
 	private void finish(UUID analysisId, String result, String error) {

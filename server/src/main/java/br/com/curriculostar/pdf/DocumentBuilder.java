@@ -64,7 +64,7 @@ public class DocumentBuilder {
 				topics);
 	}
 
-	private static String title(ExperienceData data) {
+	public static String title(ExperienceData data) {
 		String role = text(data.role());
 		String organization = data.organization().trim();
 		return role == null ? organization : role + " — " + organization;

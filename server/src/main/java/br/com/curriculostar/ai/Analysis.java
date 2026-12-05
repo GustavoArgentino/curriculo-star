@@ -68,6 +68,10 @@ public class Analysis {
 		return new Analysis(profileId, AnalysisType.STAR_IMPROVEMENT, resumeId, experienceId);
 	}
 
+	static Analysis resumeScore(UUID profileId, UUID resumeId) {
+		return new Analysis(profileId, AnalysisType.RESUME_SCORE, resumeId, null);
+	}
+
 	boolean start() {
 		if (status != AnalysisStatus.PENDING) {
 			return false;
