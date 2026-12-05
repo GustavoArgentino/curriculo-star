@@ -59,11 +59,15 @@ class CompatibilityViewModel(
 		_state.value = CompatibilityUiState.Calculating(chosen)
 		viewModelScope.launch {
 			runWithError(onFail = { fail(chosen, it) }) {
-				val completed = analyses.awaitCompletion(analyses.requestCompatibility(chosen.id, jobId))
-				_state.value = completed?.let { stateOf(chosen, it) }
-					?: CompatibilityUiState.Failed(chosen, ErrorReason.AiTimedOut.toUiText())
+				follow(chosen, analyses.requestCompatibility(chosen.id, jobId))
 			}
 		}
+	}
+
+	private suspend fun follow(chosen: ResumeSummary, analysis: Analysis) {
+		_state.value = CompatibilityUiState.Calculating(chosen)
+		val completed = analyses.awaitCompletion(analysis)
+		_state.value = completed?.let { stateOf(chosen, it) } ?: CompatibilityUiState.Failed(chosen, ErrorReason.AiTimedOut.toUiText())
 	}
 
 	private fun open() {
@@ -74,10 +78,15 @@ class CompatibilityViewModel(
 				val remembered = preferences.selectedResume()
 				val chosen = list.firstOrNull { it.id == remembered } ?: list.firstOrNull()
 				resume = chosen
-				_state.value = when (chosen) {
-					null -> CompatibilityUiState.NoResume
-					else -> analyses.latestCompatibility(chosen.id, jobId)?.let { stateOf(chosen, it) }
-						?: CompatibilityUiState.NoCalculation(chosen)
+				if (chosen == null) {
+					_state.value = CompatibilityUiState.NoResume
+					return@runWithError
+				}
+				val latest = analyses.latestCompatibility(chosen.id, jobId)
+				when {
+					latest == null -> _state.value = CompatibilityUiState.NoCalculation(chosen)
+					latest.finished -> _state.value = stateOf(chosen, latest)
+					else -> follow(chosen, latest)
 				}
 			}
 		}
