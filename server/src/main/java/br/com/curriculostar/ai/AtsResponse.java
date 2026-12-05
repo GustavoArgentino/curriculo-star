@@ -29,6 +29,14 @@ record AtsResponse(
 		return criteria != null && criteria.valid()
 				&& extracted != null && extracted.targetRole() != null && extracted.skills() != null
 				&& extracted.experienceDuration() != null
-				&& Stream.of(strengths, alerts, adjustments, byExperience).allMatch(list -> list != null);
+				&& Stream.of(strengths, alerts, adjustments, byExperience).allMatch(list -> list != null)
+				&& adjustments.stream().allMatch(adjustment -> adjustment != null && filled(adjustment.target())
+						&& filled(adjustment.text()))
+				&& byExperience.stream().allMatch(comment -> comment != null
+						&& filled(comment.experience()) && filled(comment.comment()));
+	}
+
+	private static boolean filled(String text) {
+		return text != null && !text.isBlank();
 	}
 }
