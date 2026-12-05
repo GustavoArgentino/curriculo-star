@@ -10,10 +10,13 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import br.com.curriculostar.auth.exception.GoogleLoginRejectedException;
 
 @RestControllerAdvice
 public class ErrorHandling extends ResponseEntityExceptionHandler {
@@ -30,13 +33,43 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 			new ErrorMessage("Erro no servidor", "Ocorreu um erro inesperado no servidor.");
 
 	private static final Map<HttpStatus, ErrorMessage> MESSAGES = Map.of(
+			HttpStatus.BAD_REQUEST, new ErrorMessage("Dados inválidos", "A requisição tem dados inválidos."),
+			HttpStatus.UNAUTHORIZED, new ErrorMessage("Não autenticado", "Sua sessão expirou. Entre novamente."),
 			HttpStatus.NOT_FOUND, new ErrorMessage("Não encontrado", "O recurso não foi encontrado."),
-			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."));
+			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."),
+			HttpStatus.SERVICE_UNAVAILABLE, new ErrorMessage("Serviço indisponível", "O serviço está indisponível no momento."));
+
+	@ExceptionHandler(ServiceUnavailableException.class)
+	public ProblemDetail serviceUnavailable(ServiceUnavailableException e) {
+		log.warn("Service unavailable: {}", e.getMessage(), e.getCause());
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE), e.getMessage());
+	}
+
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ProblemDetail resourceNotFound(ResourceNotFoundException e) {
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.NOT_FOUND), e.getMessage());
+	}
+
+	@ExceptionHandler(GoogleLoginRejectedException.class)
+	public ProblemDetail loginRejected(GoogleLoginRejectedException e) {
+		log.info("Supabase rejected the Google sign-in: {}", e.getCause() == null ? "" : e.getCause().getMessage());
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED), e.getMessage());
+	}
 
 	@ExceptionHandler(Exception.class)
 	public ProblemDetail unexpectedError(Exception e) {
 		log.error("Unexpected error", e);
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR), null);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		ProblemDetail body = inPortuguese(ProblemDetail.forStatus(HttpStatus.BAD_REQUEST), null);
+		body.setProperty("fields", e.getBindingResult().getFieldErrors().stream()
+				.map(error -> Map.of("field", error.getField(), "message", String.valueOf(error.getDefaultMessage())))
+				.toList());
+		return ResponseEntity.badRequest().body(body);
 	}
 
 	@Override
