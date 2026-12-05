@@ -2,6 +2,7 @@ package br.com.curriculostar.pdf;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 
 import org.springframework.stereotype.Component;
@@ -48,40 +49,43 @@ public class PdfRenderer {
 		}
 	}
 
-	private static java.io.InputStream source(String file) {
+	private static InputStream source(String file) {
 		return PdfRenderer.class.getClassLoader().getResourceAsStream("liberation/" + file);
 	}
 
 	static String html(ResumeDocument document) {
 		StringBuilder html = new StringBuilder();
 		html.append("<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"UTF-8\"/><title>")
-				.append(e(document.name())).append("</title><style>").append(STYLE).append("</style></head><body>");
-		html.append("<h1>").append(e(document.name())).append("</h1>");
-		html.append("<p class=\"contato\">").append(contact(document)).append("</p>");
+				.append(escape(document.name())).append("</title><style>").append(STYLE).append("</style></head><body>");
+		html.append("<h1>").append(escape(document.name())).append("</h1>");
+		String contact = contact(document);
+		if (!contact.isEmpty()) {
+			html.append("<p class=\"contato\">").append(contact).append("</p>");
+		}
 		if (document.objective() != null) {
-			html.append("<h2>Objetivo</h2><p>").append(e(document.objective())).append("</p>");
+			html.append("<h2>Objetivo</h2><p>").append(escape(document.objective())).append("</p>");
 		}
 		if (!document.experiences().isEmpty()) {
 			html.append("<h2>Experiências</h2>");
 			for (DocumentExperience experience : document.experiences()) {
-				html.append("<div class=\"experiencia\"><p class=\"titulo\">").append(e(experience.title()))
-						.append("</p><p class=\"subtitulo\">").append(e(experience.subtitle())).append("</p>");
+				html.append("<div class=\"experiencia\"><p class=\"titulo\">").append(escape(experience.title()))
+						.append("</p><p class=\"subtitulo\">").append(escape(experience.subtitle())).append("</p>");
 				if (experience.context() != null) {
-					html.append("<p class=\"contexto\">").append(e(experience.context())).append("</p>");
+					html.append("<p class=\"contexto\">").append(escape(experience.context())).append("</p>");
 				}
 				if (!experience.topics().isEmpty()) {
 					html.append("<ul>");
-					experience.topics().forEach(t -> html.append("<li>").append(e(t)).append("</li>"));
+					experience.topics().forEach(t -> html.append("<li>").append(escape(t)).append("</li>"));
 					html.append("</ul>");
 				}
 				html.append("</div>");
 			}
 		}
 		if (document.education() != null) {
-			html.append("<h2>Formação</h2><p>").append(e(document.education())).append("</p>");
+			html.append("<h2>Formação</h2><p>").append(escape(document.education())).append("</p>");
 		}
 		if (!document.skills().isEmpty()) {
-			html.append("<h2>Habilidades</h2><p>").append(e(String.join(" · ", document.skills())))
+			html.append("<h2>Habilidades</h2><p>").append(escape(String.join(" · ", document.skills())))
 					.append("</p>");
 		}
 		return html.append("</body></html>").toString();
@@ -89,15 +93,15 @@ public class PdfRenderer {
 
 	private static String contact(ResumeDocument document) {
 		StringBuilder contact = new StringBuilder();
-		split(contact, document.city() == null ? null : e(document.city()));
-		split(contact, document.phone() == null ? null : e(document.phone()));
+		split(contact, document.city() == null ? null : escape(document.city()));
+		split(contact, document.phone() == null ? null : escape(document.phone()));
 		if (document.email() != null) {
-			split(contact, "<a href=\"mailto:" + e(document.email()) + "\">" + e(document.email()) + "</a>");
+			split(contact, "<a href=\"mailto:" + escape(document.email()) + "\">" + escape(document.email()) + "</a>");
 		}
 		if (document.linkedin() != null) {
 			String address = document.linkedin().startsWith("http") ? document.linkedin()
 					: "https://" + document.linkedin();
-			split(contact, "<a href=\"" + e(address) + "\">" + e(document.linkedin()) + "</a>");
+			split(contact, "<a href=\"" + escape(address) + "\">" + escape(document.linkedin()) + "</a>");
 		}
 		return contact.toString();
 	}
@@ -112,7 +116,7 @@ public class PdfRenderer {
 		destination.append(excerpt);
 	}
 
-	private static String e(String text) {
+	private static String escape(String text) {
 		return HtmlUtils.htmlEscape(text, "UTF-8");
 	}
 }
