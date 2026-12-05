@@ -32,17 +32,17 @@ import br.com.curriculostar.resume.model.Resume;
 import br.com.curriculostar.resume.repository.ResumeRepository;
 
 @SpringBootTest(properties = {
-		"spring.datasource.url=jdbc:h2:mem:curriculostar;DB_CLOSE_DELAY=-1",
+		"spring.datasource.url=jdbc:h2:mem:resumes;DB_CLOSE_DELAY=-1",
 		"spring.datasource.username=sa",
 		"spring.datasource.password=",
 		"spring.flyway.enabled=false",
-		"spring.jpa.hibernate.ddl-auto=none"
+		"spring.jpa.hibernate.ddl-auto=create-drop"
 })
 @AutoConfigureMockMvc
 class ResumeControllerTest {
 
 	private static final String VALID_RESUME = """
-			{"title":"Estágio em TI","fullName":"Ana Souza","email":"ana@email.com","skills":["Excel"]}
+			{"data":{"title":"Estágio em TI","fullName":"Ana Souza","email":"ana@email.com","skills":["Excel"]},"experiences":[],"educations":[],"languages":[],"courses":[]}
 			""";
 
 	private final UUID profile = UUID.randomUUID();
@@ -90,10 +90,12 @@ class ResumeControllerTest {
 	void invalidResumeReturnsBadRequestWithTheFields() throws Exception {
 		mvc.perform(post("/resumes").with(jwt().jwt(token -> token.subject(profile.toString())))
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"title\":\"\",\"fullName\":\"Ana Souza\",\"email\":\"sem-arroba\",\"skills\":[]}"))
+						.content("""
+								{"data":{"title":"","fullName":"Ana Souza","email":"sem-arroba","skills":[]},"experiences":[],"educations":[],"languages":[],"courses":[]}
+								"""))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.fields[*].field").value(hasItem("title")))
-				.andExpect(jsonPath("$.fields[*].field").value(hasItem("email")));
+				.andExpect(jsonPath("$.fields[*].field").value(hasItem("data.title")))
+				.andExpect(jsonPath("$.fields[*].field").value(hasItem("data.email")));
 
 		verify(resumes, never()).save(any(Resume.class));
 	}

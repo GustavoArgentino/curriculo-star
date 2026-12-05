@@ -50,6 +50,9 @@ public class Experience {
 
 	private String result;
 
+	@Column(nullable = false)
+	private int position;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -59,19 +62,20 @@ public class Experience {
 	protected Experience() {
 	}
 
-	public Experience(UUID resumeId, ExperienceData data) {
+	public Experience(UUID resumeId, ExperienceData data, int position) {
 		this.resumeId = resumeId;
 		this.createdAt = Instant.now();
-		update(data);
+		update(data, position);
 	}
 
 	public Experience copyFor(UUID otherResumeId) {
-		Experience copy = new Experience(otherResumeId, data());
+		Experience copy = new Experience(otherResumeId, data(), position);
 		copy.createdAt = createdAt;
 		return copy;
 	}
 
-	public void update(ExperienceData data) {
+	public void update(ExperienceData data, int position) {
+		this.position = position;
 		this.type = data.type();
 		this.organization = data.organization().trim();
 		this.role = Texts.textOrNull(data.role());
