@@ -116,8 +116,7 @@ private fun Detail(job: JobPosting, modifier: Modifier, compatibility: @Composab
 		}
 		compatibility()
 		Text("Descrição da vaga", style = MaterialTheme.typography.titleMedium)
-		job.description?.takeIf { it.isNotBlank() }?.let { JobDescription(it) }
-			?: Text("A fonte não enviou a descrição desta vaga.", style = MaterialTheme.typography.bodyMedium)
+		JobDescription(job.description)
 		Button(
 			onClick = {
 				try {
