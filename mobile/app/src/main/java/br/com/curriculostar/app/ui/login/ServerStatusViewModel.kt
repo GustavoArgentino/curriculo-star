@@ -1,12 +1,11 @@
-package br.com.curriculostar.app.ui.resumes
+package br.com.curriculostar.app.ui.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.curriculostar.app.data.status.StatusRepository
 import br.com.curriculostar.app.data.status.dto.ServerStatus
 import br.com.curriculostar.app.ui.common.UiState
-import br.com.curriculostar.app.ui.common.toUiText
-import kotlinx.coroutines.CancellationException
+import br.com.curriculostar.app.ui.common.asUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,13 +27,7 @@ class ServerStatusViewModel(private val repository: StatusRepository) : ViewMode
 		loadJob?.cancel()
 		_state.value = UiState.Loading
 		loadJob = viewModelScope.launch {
-			_state.value = try {
-				UiState.Success(repository.getStatus())
-			} catch (e: CancellationException) {
-				throw e
-			} catch (e: Exception) {
-				UiState.Error(e.toUiText())
-			}
+			_state.value = asUiState { repository.getStatus() }
 		}
 	}
 }
