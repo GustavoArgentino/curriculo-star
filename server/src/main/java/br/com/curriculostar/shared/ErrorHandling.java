@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import br.com.curriculostar.pdf.ResumeGapsException;
 
 @RestControllerAdvice
 public class ErrorHandling extends ResponseEntityExceptionHandler {
@@ -50,6 +53,13 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 		return inPortuguese(ProblemDetail.forStatus(HttpStatus.NOT_FOUND), e.getMessage());
 	}
 
+	@ExceptionHandler(ResumeGapsException.class)
+	ResponseEntity<ProblemDetail> resumeGaps(ResumeGapsException e) {
+		ProblemDetail problem = inPortuguese(ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT), e.getMessage());
+		problem.setProperty("gaps", e.gaps());
+		return ResponseEntity.unprocessableContent().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+	}
+
 	@ExceptionHandler(UnauthenticatedException.class)
 	ProblemDetail unauthenticated(UnauthenticatedException e) {
 		log.info("Autenticação recusada: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
@@ -81,7 +91,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 		return super.createResponseEntity(body, headers, status, request);
 	}
 
-	public static ProblemDetail inPortuguese(ProblemDetail problem, @Nullable String specificDetail) {
+	static ProblemDetail inPortuguese(ProblemDetail problem, @Nullable String specificDetail) {
 		HttpStatus status = HttpStatus.resolve(problem.getStatus());
 		ErrorMessage fallback = status != null && status.is4xxClientError()
 				? DEFAULT_CLIENT_MESSAGE
