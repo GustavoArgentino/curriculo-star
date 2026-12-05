@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import br.com.curriculostar.jobs.JobSourceUnavailableException;
 import br.com.curriculostar.pdf.ResumeGapsException;
 
 @RestControllerAdvice
@@ -39,6 +40,7 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 			HttpStatus.NOT_FOUND, new ErrorMessage("Não encontrado", "O recurso não foi encontrado."),
 			HttpStatus.METHOD_NOT_ALLOWED, new ErrorMessage("Operação não permitida", "Operação não permitida."),
 			HttpStatus.UNPROCESSABLE_CONTENT, new ErrorMessage("Não foi possível concluir", "Não foi possível concluir o pedido."),
+			HttpStatus.BAD_GATEWAY, new ErrorMessage("Serviço externo indisponível", "Um serviço externo não respondeu."),
 			HttpStatus.SERVICE_UNAVAILABLE, new ErrorMessage("Serviço indisponível", "O serviço está indisponível no momento."),
 			HttpStatus.INTERNAL_SERVER_ERROR, DEFAULT_SERVER_MESSAGE);
 
@@ -58,6 +60,11 @@ public class ErrorHandling extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = inPortuguese(ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_CONTENT), e.getMessage());
 		problem.setProperty("gaps", e.gaps());
 		return ResponseEntity.unprocessableContent().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+	}
+
+	@ExceptionHandler(JobSourceUnavailableException.class)
+	ProblemDetail jobSourceUnavailable(JobSourceUnavailableException e) {
+		return inPortuguese(ProblemDetail.forStatus(HttpStatus.BAD_GATEWAY), e.getMessage());
 	}
 
 	@ExceptionHandler(UnauthenticatedException.class)
