@@ -13,6 +13,10 @@ import br.com.curriculostar.app.data.analysis.ExperienceComment
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 class FakeAnalysisRepository : AnalysisRepository {
 
@@ -51,7 +55,39 @@ class FakeAnalysisRepository : AnalysisRepository {
 		latest = next
 		return next
 	}
+
+	val compatibilityRequests = mutableListOf<Pair<String, String>>()
+	val completedCompatibilities = mutableMapOf<Pair<String, String>, Analysis>()
+	val scores = mutableMapOf<String, MutableMap<String, Int>>()
+	val scoreQueries = mutableListOf<Pair<String, List<String>>>()
+
+	override suspend fun requestCompatibility(resumeId: String, jobId: String): Analysis {
+		requestFailure?.let { throw it }
+		compatibilityRequests += resumeId to jobId
+		return Analysis(id = "c1", type = "COMPATIBILITY", status = AnalysisStatus.PENDING).also { latest = it }
+	}
+
+	override suspend fun latestCompatibility(resumeId: String, jobId: String): Analysis? {
+		latestFetchFailure?.let { throw it }
+		return completedCompatibilities[resumeId to jobId]
+	}
+
+	override suspend fun compatibilityScores(resumeId: String, jobIds: List<String>): Map<String, Int> {
+		scoreQueries += resumeId to jobIds
+		return scores[resumeId].orEmpty().filterKeys { it in jobIds }
+	}
 }
+
+fun completedCompatibility(score: Int) = Analysis(
+	id = "c1",
+	type = "COMPATIBILITY",
+	status = AnalysisStatus.COMPLETED,
+	result = buildJsonObject {
+		put("score", score)
+		putJsonArray("strengths") { add("Mesma área") }
+		putJsonArray("gaps") { add("Falta React") }
+	},
+)
 
 fun completedAnalysis(situation: String, task: String, action: String, result: String) = Analysis(
 	id = "a1",

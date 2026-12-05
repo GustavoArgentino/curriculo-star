@@ -2,6 +2,7 @@ package br.com.curriculostar.app.ui.jobs
 
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.job.JobSearch
+import br.com.curriculostar.app.testutil.FakeAnalysisRepository
 import br.com.curriculostar.app.testutil.FakeJobRepository
 import br.com.curriculostar.app.testutil.FakePreferences
 import br.com.curriculostar.app.testutil.FakeResumeRepository
@@ -25,8 +26,9 @@ class JobsViewModelTest {
 	private val resumes = FakeResumeRepository()
 	private val jobs = FakeJobRepository()
 	private val preferences = FakePreferences()
+	private val analyses = FakeAnalysisRepository()
 
-	private fun create() = JobsViewModel(resumes, jobs, preferences)
+	private fun create() = JobsViewModel(resumes, jobs, preferences, analyses)
 
 	@Test
 	fun `uses the last chosen resume to fill without searching on its own`() = runTest(mainRule.dispatcher) {
@@ -219,5 +221,52 @@ class JobsViewModelTest {
 		advanceUntilIdle()
 
 		assertEquals(SearchUiState.Empty, viewModel.state.value.saved)
+	}
+
+	@Test
+	fun `the list shows the scores already calculated for the selected resume`() = runTest(mainRule.dispatcher) {
+		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
+		analyses.scores["c1"] = mutableMapOf("v1" to 72)
+		val viewModel = create()
+		advanceUntilIdle()
+
+		viewModel.search()
+		advanceUntilIdle()
+
+		assertEquals(mapOf("v1" to 72), viewModel.state.value.scores)
+		assertEquals("c1" to listOf("v1"), analyses.scoreQueries.last())
+	}
+
+	@Test
+	fun `switching resume switches the shown scores`() = runTest(mainRule.dispatcher) {
+		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
+		resumes.resumes["c2"] = sampleData("Estágio em TI")
+		analyses.scores["c1"] = mutableMapOf("v1" to 72)
+		analyses.scores["c2"] = mutableMapOf("v1" to 35)
+		val viewModel = create()
+		advanceUntilIdle()
+		viewModel.search()
+		advanceUntilIdle()
+
+		viewModel.selectResume("c2")
+		advanceUntilIdle()
+
+		assertEquals(mapOf("v1" to 35), viewModel.state.value.scores)
+	}
+
+	@Test
+	fun `returning to the screen fetches the scores calculated in the detail`() = runTest(mainRule.dispatcher) {
+		resumes.resumes["c1"] = sampleData("Auxiliar administrativo")
+		val viewModel = create()
+		advanceUntilIdle()
+		viewModel.search()
+		advanceUntilIdle()
+		assertEquals(emptyMap<String, Int>(), viewModel.state.value.scores)
+
+		analyses.scores["c1"] = mutableMapOf("v1" to 80)
+		viewModel.updateScores()
+		advanceUntilIdle()
+
+		assertEquals(mapOf("v1" to 80), viewModel.state.value.scores)
 	}
 }
