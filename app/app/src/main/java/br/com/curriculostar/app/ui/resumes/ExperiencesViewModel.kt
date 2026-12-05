@@ -25,12 +25,14 @@ class ExperiencesViewModel(
 	val notice: StateFlow<String?> = _notice.asStateFlow()
 
 	fun load() {
+		_notice.value = null
 		if (_state.value !is UiState.Success) _state.value = UiState.Loading
 		viewModelScope.launch { _state.value = fetchList() }
 	}
 
 	fun delete(id: String) {
 		viewModelScope.launch {
+			_notice.value = null
 			runWithError(onFail = { _notice.value = it.message ?: UNEXPECTED_ERROR }) {
 				repository.delete(resumeId, id)
 				_state.value = fetchList()
