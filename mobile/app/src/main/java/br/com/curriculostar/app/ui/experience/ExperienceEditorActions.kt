@@ -15,4 +15,5 @@ interface ExperienceEditorActions {
 	fun acceptSuggestion(field: ExperienceField)
 	fun acceptAll()
 	fun discardSuggestion()
+	fun completeSuggestion()
 }

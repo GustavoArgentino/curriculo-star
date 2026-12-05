@@ -193,6 +193,7 @@ fun ExperienceContent(
 					onAccept = actions::acceptSuggestion,
 					onAcceptAll = actions::acceptAll,
 					onDiscard = actions::discardSuggestion,
+					onComplete = actions::completeSuggestion,
 				)
 				STAR_FIELDS.forEach { star ->
 					val value = form.value(star.field)
