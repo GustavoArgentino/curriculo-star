@@ -45,6 +45,10 @@ import br.com.curriculostar.app.ui.common.asString
 @Composable
 fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 	val viewModel = appViewModel { JobDetailViewModel(it.jobRepository, jobId) }
+	val compatibility = appViewModel {
+		CompatibilityViewModel(it.analysisRepository, it.resumeRepository, it.preferencesStore, jobId)
+	}
+	val compatibilityState by compatibility.state.collectAsStateWithLifecycle()
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	val saving by viewModel.saving.collectAsStateWithLifecycle()
 	val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -85,13 +89,19 @@ fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 		when (val current = state) {
 			UiState.Loading, UiState.Empty -> Loading("Carregando a vaga…", modifier)
 			is UiState.Error -> ErrorMessage(current.message.asString(), onRetry = viewModel::load, modifier = modifier)
-			is UiState.Success -> Detail(current.data, modifier)
+			is UiState.Success -> Detail(current.data, modifier) {
+				CompatibilityCard(
+					state = compatibilityState,
+					onCalculate = compatibility::calculate,
+					onRetry = compatibility::retry,
+				)
+			}
 		}
 	}
 }
 
 @Composable
-private fun Detail(job: JobPosting, modifier: Modifier) {
+private fun Detail(job: JobPosting, modifier: Modifier, compatibility: @Composable () -> Unit) {
 	val context = LocalContext.current
 	Column(
 		modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -104,6 +114,7 @@ private fun Detail(job: JobPosting, modifier: Modifier) {
 		job.formattedSalary()?.let {
 			Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 		}
+		compatibility()
 		Text("Resumo da descrição", style = MaterialTheme.typography.titleMedium)
 		Text(
 			job.summary ?: "A fonte não enviou o resumo desta vaga.",
