@@ -1,0 +1,17 @@
+package br.com.curriculostar.jobs;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public record ExternalJob(
+		String source,
+		String externalId,
+		String title,
+		String company,
+		String city,
+		BigDecimal minSalary,
+		BigDecimal maxSalary,
+		String summary,
+		String url,
+		Instant publishedAt) {
+}
