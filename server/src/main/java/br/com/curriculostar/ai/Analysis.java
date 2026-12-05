@@ -68,8 +68,20 @@ public class Analysis {
 		return new Analysis(profileId, AnalysisType.STAR_IMPROVEMENT, resumeId, experienceId);
 	}
 
-	void start() {
+	boolean start() {
+		if (status != AnalysisStatus.PENDING) {
+			return false;
+		}
 		this.status = AnalysisStatus.PROCESSING;
+		return true;
+	}
+
+	boolean finished() {
+		return status == AnalysisStatus.COMPLETED || status == AnalysisStatus.ERROR;
+	}
+
+	boolean processing() {
+		return status == AnalysisStatus.PROCESSING;
 	}
 
 	void complete(String resultAsJson) {
