@@ -1,0 +1,46 @@
+package br.com.curriculostar.app.data.resume
+
+import br.com.curriculostar.app.data.remoteCall
+import br.com.curriculostar.app.data.resume.dto.ResumeData
+import br.com.curriculostar.app.data.resume.dto.ResumeDetail
+import br.com.curriculostar.app.data.resume.dto.ResumeSummary
+import kotlinx.serialization.json.Json
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface ResumeRepository {
+	suspend fun list(): List<ResumeSummary>
+	suspend fun search(id: String): ResumeDetail
+	suspend fun create(data: ResumeData): ResumeDetail
+	suspend fun update(id: String, data: ResumeData): ResumeDetail
+	suspend fun delete(id: String)
+}
+
+interface ResumeApi {
+	@GET("resumes")
+	suspend fun list(): List<ResumeSummary>
+
+	@GET("resumes/{id}")
+	suspend fun search(@Path("id") id: String): ResumeDetail
+
+	@POST("resumes")
+	suspend fun create(@Body data: ResumeData): ResumeDetail
+
+	@PUT("resumes/{id}")
+	suspend fun update(@Path("id") id: String, @Body data: ResumeData): ResumeDetail
+
+	@DELETE("resumes/{id}")
+	suspend fun delete(@Path("id") id: String)
+}
+
+class RemoteResumeRepository(private val api: ResumeApi, private val json: Json) : ResumeRepository {
+	override suspend fun list() = remoteCall(json) { api.list() }
+	override suspend fun search(id: String) = remoteCall(json) { api.search(id) }
+	override suspend fun create(data: ResumeData) = remoteCall(json) { api.create(data) }
+	override suspend fun update(id: String, data: ResumeData) = remoteCall(json) { api.update(id, data) }
+	override suspend fun delete(id: String) = remoteCall(json) { api.delete(id) }
+}
