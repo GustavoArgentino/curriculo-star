@@ -163,7 +163,7 @@ class ResumeEditorViewModelTest {
 		repository.errorWithFields = NetworkError(
 			ErrorReason.Server("A requisição tem dados inválidos."),
 			status = 400,
-			fields = mapOf("email" to "Informe um e-mail válido."),
+			fields = mapOf("data.email" to "Informe um e-mail válido."),
 		)
 
 		viewModel.save()
@@ -237,17 +237,18 @@ class ResumeEditorViewModelTest {
 	}
 
 	@Test
-	fun `a new card shows its errors only after a save attempt`() {
+	fun `a new card shows all its errors once it is edited`() {
 		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
 		viewModel.fillRequired()
 		viewModel.addExperience()
+		val key = viewModel.state.value.experiences.single().key
 		assertEquals(emptyMap<ExperienceField, String>(), viewModel.state.value.experiences.single().visibleErrors)
 
-		viewModel.save()
+		viewModel.chooseExperienceType(key, ExperienceType.JOB)
 
 		val card = viewModel.state.value.experiences.single()
 		assertEquals("Informe a organização.", card.visibleErrors[ExperienceField.ORGANIZATION])
-		assertTrue(card.expanded)
+		assertEquals("Informe a data de início.", card.visibleErrors[ExperienceField.START_DATE])
 	}
 
 	@Test
