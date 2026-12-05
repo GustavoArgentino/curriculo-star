@@ -1,0 +1,204 @@
+package br.com.curriculostar.app.ui.resumes
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.ui.common.ErrorMessage
+import br.com.curriculostar.app.ui.common.Loading
+import br.com.curriculostar.app.ui.common.appViewModel
+import br.com.curriculostar.app.ui.common.asString
+
+private data class FieldConfiguration(
+	val field: ResumeField,
+	val label: String,
+	val keyboard: KeyboardType = KeyboardType.Text,
+	val lines: Int = 1,
+	val capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+)
+
+private val FIELDS = listOf(
+	FieldConfiguration(ResumeField.TITLE, "Título do currículo *"),
+	FieldConfiguration(ResumeField.FULL_NAME, "Nome completo *", capitalization = KeyboardCapitalization.Words),
+	FieldConfiguration(ResumeField.EMAIL, "E-mail *", KeyboardType.Email, capitalization = KeyboardCapitalization.None),
+	FieldConfiguration(ResumeField.PHONE, "Telefone", KeyboardType.Phone),
+	FieldConfiguration(ResumeField.CITY, "Cidade", capitalization = KeyboardCapitalization.Words),
+	FieldConfiguration(ResumeField.LINKEDIN, "LinkedIn (opcional)", KeyboardType.Uri, capitalization = KeyboardCapitalization.None),
+	FieldConfiguration(ResumeField.OBJECTIVE, "Objetivo", lines = 3),
+	FieldConfiguration(ResumeField.EDUCATION, "Formação", lines = 4),
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
+	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
+	val state by viewModel.state.collectAsStateWithLifecycle()
+	var newSkill by rememberSaveable { mutableStateOf("") }
+
+	LaunchedEffect(state.saved) { if (state.saved) onBack() }
+
+	Scaffold(
+		topBar = {
+			TopAppBar(
+				title = { Text(if (viewModel.editing) "Editar currículo" else "Novo currículo") },
+				navigationIcon = {
+					IconButton(onClick = onBack) {
+						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
+					}
+				},
+			)
+		},
+	) { spacing ->
+		when {
+			state.loading -> Loading("Carregando o currículo…", Modifier.padding(spacing))
+			state.loadError != null -> ErrorMessage(
+				state.loadError?.asString().orEmpty(),
+				onRetry = viewModel::load,
+				modifier = Modifier.padding(spacing),
+			)
+			else -> Column(
+				modifier = Modifier
+					.fillMaxSize()
+					.padding(spacing)
+					.imePadding()
+					.verticalScroll(rememberScrollState())
+					.padding(16.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				FIELDS.forEach { configuration ->
+					val value = state.form.value(configuration.field)
+					val error = state.visibleErrors[configuration.field]
+					OutlinedTextField(
+						value = value,
+						onValueChange = { viewModel.change(configuration.field, it) },
+						label = { Text(configuration.label) },
+						isError = error != null,
+						supportingText = {
+							Row(Modifier.fillMaxWidth()) {
+								Text(error.orEmpty(), modifier = Modifier.weight(1f))
+								if (configuration.field.limit >= 200) {
+									Text("${value.length}/${configuration.field.limit}")
+								}
+							}
+						},
+						singleLine = configuration.lines == 1,
+						minLines = configuration.lines,
+						keyboardOptions = KeyboardOptions(
+							keyboardType = configuration.keyboard,
+							capitalization = configuration.capitalization,
+							imeAction = if (configuration.lines == 1) ImeAction.Next else ImeAction.Default,
+						),
+						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+
+				Text("Habilidades", style = MaterialTheme.typography.titleMedium)
+				Text(
+					"Adicione uma por vez, como \"Excel\" ou \"Inglês intermediário\". Elas ajudam na compatibilidade com as vagas.",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				val add = {
+					if (viewModel.addSkill(newSkill)) newSkill = ""
+				}
+				OutlinedTextField(
+					value = newSkill,
+					onValueChange = { newSkill = it },
+					label = { Text("Nova habilidade") },
+					isError = state.skillError != null,
+					supportingText = {
+						Row(Modifier.fillMaxWidth()) {
+							Text(state.skillError.orEmpty(), modifier = Modifier.weight(1f))
+							Text("${state.form.skills.size}/$SKILLS_LIMIT")
+						}
+					},
+					singleLine = true,
+					trailingIcon = {
+						IconButton(onClick = add) { Icon(Icons.Rounded.Add, contentDescription = "Adicionar habilidade") }
+					},
+					keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+					keyboardActions = KeyboardActions(onDone = { add() }),
+					modifier = Modifier.fillMaxWidth(),
+				)
+				FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					state.form.skills.forEach { skill ->
+						InputChip(
+							selected = false,
+							onClick = { viewModel.removeSkill(skill) },
+							label = { Text(skill) },
+							trailingIcon = {
+								Icon(Icons.Rounded.Close, contentDescription = "Remover $skill", Modifier.size(18.dp))
+							},
+						)
+					}
+				}
+
+				state.saveError?.asString()?.let {
+					Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+				}
+				Spacer(Modifier.height(8.dp))
+				Button(
+					onClick = viewModel::save,
+					enabled = state.canSave,
+					modifier = Modifier.fillMaxWidth().height(52.dp),
+				) {
+					if (state.saving) {
+						CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+						Spacer(Modifier.size(12.dp))
+						Text("Salvando…")
+					} else {
+						Text("Salvar")
+					}
+				}
+				if (!state.canSave && !state.saving) {
+					Text(
+						"Preencha título, nome completo e um e-mail válido para salvar.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier.align(Alignment.CenterHorizontally),
+					)
+				}
+			}
+		}
+	}
+}
