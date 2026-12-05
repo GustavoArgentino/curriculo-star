@@ -2,9 +2,13 @@ package br.com.curriculostar.resume;
 
 import java.util.List;
 
-import jakarta.validation.constraints.Email;
+import java.util.Locale;
+import java.util.Objects;
+
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ResumeData(
@@ -20,7 +24,7 @@ public record ResumeData(
 		String city,
 
 		@NotBlank(message = "Informe o e-mail.")
-		@Email(message = "Informe um e-mail válido.")
+		@Pattern(regexp = ResumeData.EMAIL_FORMAT, message = "Informe um e-mail válido.")
 		@Size(max = 120, message = "Use no máximo 120 caracteres.")
 		String email,
 
@@ -39,4 +43,18 @@ public record ResumeData(
 		@NotNull(message = "Informe a lista de habilidades.")
 		@Size(max = 30, message = "Use no máximo 30 habilidades.")
 		List<@NotBlank(message = "A habilidade não pode ficar vazia.") @Size(max = 40, message = "Cada habilidade pode ter no máximo 40 caracteres.") String> skills) {
+
+	static final String EMAIL_FORMAT = "^[^@\\s.]+(\\.[^@\\s.]+)*@[^@\\s.]+(\\.[^@\\s.]+)+$";
+
+	@AssertTrue(message = "Essa habilidade já está na lista.")
+	boolean isSkillsWithoutDuplicates() {
+		if (skills == null) {
+			return true;
+		}
+		List<String> normalized = skills.stream()
+				.filter(Objects::nonNull)
+				.map(skill -> skill.trim().toLowerCase(Locale.ROOT))
+				.toList();
+		return normalized.stream().distinct().count() == normalized.size();
+	}
 }
