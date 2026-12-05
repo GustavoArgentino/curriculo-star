@@ -14,7 +14,11 @@ import androidx.compose.ui.text.style.TextOverflow
 private const val COLLAPSED_LINES = 8
 
 @Composable
-fun JobDescription(description: String) {
+fun JobDescription(description: String?) {
+	if (description.isNullOrBlank()) {
+		Text("A fonte não enviou a descrição desta vaga.", style = MaterialTheme.typography.bodyMedium)
+		return
+	}
 	var expanded by rememberSaveable { mutableStateOf(false) }
 	var overflows by rememberSaveable { mutableStateOf(false) }
 	Column {
