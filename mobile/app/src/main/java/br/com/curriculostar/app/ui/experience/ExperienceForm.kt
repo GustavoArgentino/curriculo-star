@@ -7,10 +7,7 @@ import java.time.LocalDate
 private val TEXT_FIELDS = listOf(
 	ExperienceField.ORGANIZATION,
 	ExperienceField.ROLE,
-	ExperienceField.SITUATION,
-	ExperienceField.TASK,
-	ExperienceField.ACTION,
-	ExperienceField.RESULT,
+	ExperienceField.DESCRIPTION,
 )
 
 data class ExperienceForm(
@@ -50,10 +47,7 @@ data class ExperienceForm(
 			role = optional(ExperienceField.ROLE),
 			startDate = requireNotNull(startDate).toString(),
 			endDate = if (current) null else endDate?.toString(),
-			situation = optional(ExperienceField.SITUATION),
-			task = optional(ExperienceField.TASK),
-			action = optional(ExperienceField.ACTION),
-			result = optional(ExperienceField.RESULT),
+			description = optional(ExperienceField.DESCRIPTION),
 		)
 	}
 
@@ -63,10 +57,7 @@ data class ExperienceForm(
 			texts = mapOf(
 				ExperienceField.ORGANIZATION to data.organization,
 				ExperienceField.ROLE to data.role.orEmpty(),
-				ExperienceField.SITUATION to data.situation.orEmpty(),
-				ExperienceField.TASK to data.task.orEmpty(),
-				ExperienceField.ACTION to data.action.orEmpty(),
-				ExperienceField.RESULT to data.result.orEmpty(),
+				ExperienceField.DESCRIPTION to data.description.orEmpty(),
 			),
 			startDate = LocalDate.parse(data.startDate),
 			endDate = data.endDate?.let(LocalDate::parse),

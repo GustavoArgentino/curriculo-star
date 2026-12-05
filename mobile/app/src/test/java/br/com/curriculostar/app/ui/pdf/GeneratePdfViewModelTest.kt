@@ -46,7 +46,7 @@ class GeneratePdfViewModelTest {
 	@Test
 	fun `gaps block the pdf and say where to complete`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Estágio em TI").copy(objective = "Atuar em [qual área?]")
-		resumes.experiences["c1"] = listOf(Experience("e1", sampleExperience("IFSP").copy(result = "Com isso, [qual foi o efeito?]")))
+		resumes.experiences["c1"] = listOf(Experience("e1", sampleExperience("IFSP").copy(description = "Com isso, [qual foi o efeito?]")))
 
 		viewModel.generate("c1")
 		advanceUntilIdle()
@@ -55,7 +55,7 @@ class GeneratePdfViewModelTest {
 		assertEquals(
 			listOf(
 				Gap(where = "Currículo", experienceId = null, field = "Objetivo", excerpt = "[qual área?]"),
-				Gap(where = "Desenvolvedor — IFSP", experienceId = "e1", field = "Resultado", excerpt = "[qual foi o efeito?]"),
+				Gap(where = "Desenvolvedor — IFSP", experienceId = "e1", field = "O que você fazia", excerpt = "[qual foi o efeito?]"),
 			),
 			withGaps.gaps,
 		)

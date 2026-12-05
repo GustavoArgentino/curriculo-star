@@ -36,16 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
+import br.com.curriculostar.app.data.gap.countGaps
 import java.time.LocalDate
-
-private data class StarField(val field: ExperienceField, val title: String, val help: String)
-
-private val STAR_FIELDS = listOf(
-	StarField(ExperienceField.SITUATION, "Situação", "Qual era o contexto? Onde e quando aconteceu?"),
-	StarField(ExperienceField.TASK, "Tarefa", "Qual era o seu desafio ou responsabilidade?"),
-	StarField(ExperienceField.ACTION, "Ação", "O que você fez, passo a passo?"),
-	StarField(ExperienceField.RESULT, "Resultado", "O que mudou? Use números sempre que puder."),
-)
 
 private enum class DateBeingEdited { START, END }
 
@@ -77,6 +69,14 @@ fun ExperienceCard(
 							color = MaterialTheme.colorScheme.onSurfaceVariant,
 						)
 						if (errors.isNotEmpty()) FieldMessage("Revise esta experiência.")
+						val gaps = if (form.errors().isEmpty()) countGaps(form.toData()) else 0
+						if (gaps > 0) {
+							Text(
+								if (gaps == 1) "1 lacuna para completar" else "$gaps lacunas para completar",
+								style = MaterialTheme.typography.bodySmall,
+								color = MaterialTheme.colorScheme.tertiary,
+							)
+						}
 					}
 				}
 				Icon(
@@ -121,8 +121,8 @@ fun ExperienceCard(
 						dateBeingEdited = DateBeingEdited.END
 					}
 				}
-				STAR_FIELDS.forEach { star ->
-					StarTextField(form, errors, star, enabled) { actions.changeExperience(card.key, star.field, it) }
+				DescriptionField(form, errors[ExperienceField.DESCRIPTION], enabled) {
+					actions.changeExperience(card.key, ExperienceField.DESCRIPTION, it)
 				}
 				TextButton(
 					onClick = { actions.removeExperience(card.key) },
@@ -171,26 +171,20 @@ private fun LineField(
 }
 
 @Composable
-private fun StarTextField(
-	form: ExperienceForm,
-	errors: Map<ExperienceField, String>,
-	star: StarField,
-	enabled: Boolean,
-	onChange: (String) -> Unit,
-) {
-	val value = form.value(star.field)
-	val error = errors[star.field]
+private fun DescriptionField(form: ExperienceForm, error: String?, enabled: Boolean, onChange: (String) -> Unit) {
+	val value = form.value(ExperienceField.DESCRIPTION)
 	OutlinedTextField(
 		value = value,
 		onValueChange = onChange,
-		label = { Text(star.title) },
+		label = { Text("O que você fazia lá") },
+		placeholder = { Text("Conte com suas palavras o que você fazia e o que conseguiu.") },
 		isError = error != null,
 		enabled = enabled,
-		minLines = 3,
+		minLines = 5,
 		supportingText = {
 			Row(Modifier.fillMaxWidth()) {
-				Text(error ?: star.help, modifier = Modifier.weight(1f))
-				Text("${value.trim().length}/${star.field.limit}")
+				Text(error ?: "Exemplo: atendia clientes no caixa e organizei as filas.", modifier = Modifier.weight(1f))
+				Text("${value.trim().length}/${ExperienceField.DESCRIPTION.limit}")
 			}
 		},
 		keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

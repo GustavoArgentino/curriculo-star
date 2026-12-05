@@ -95,8 +95,5 @@ fun sampleExperience(organization: String = "IFSP") = ExperienceData(
 	role = "Desenvolvedor",
 	startDate = "2025-02-01",
 	endDate = null,
-	situation = "A biblioteca do campus controlava empréstimos em papel.",
-	task = null,
-	action = null,
-	result = null,
+	description = "A biblioteca do campus controlava empréstimos em papel.",
 )
