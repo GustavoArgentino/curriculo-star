@@ -2,6 +2,7 @@ package br.com.curriculostar.app.ui.resumes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.UNEXPECTED_ERROR
 import br.com.curriculostar.app.data.resume.ResumeData
 import br.com.curriculostar.app.data.resume.ResumeRepository
@@ -60,16 +61,19 @@ data class ResumeEditorUiState(
 	val loadError: String? = null,
 	val form: ResumeForm = ResumeForm(),
 	val touchedFields: Set<ResumeField> = emptySet(),
+	val serverErrors: Map<ResumeField, String> = emptyMap(),
+	val notFound: Boolean = false,
 	val skillError: String? = null,
 	val saving: Boolean = false,
 	val saveError: String? = null,
 	val saved: Boolean = false,
 ) {
 	val visibleErrors: Map<ResumeField, String>
-		get() = form.errors().filterKeys { it in touchedFields }
+		get() = serverErrors + form.errors().filterKeys { it in touchedFields }
 
 	val canSave: Boolean
-		get() = !loading && loadError == null && !saving && form.errors().isEmpty()
+		get() = !loading && loadError == null && !notFound && !saving &&
+			form.errors().isEmpty() && serverErrors.isEmpty()
 }
 
 class ResumeEditorViewModel(
@@ -95,6 +99,11 @@ class ResumeEditorViewModel(
 				_state.update { it.copy(loading = false, form = ResumeForm.from(resume.data)) }
 			} catch (e: CancellationException) {
 				throw e
+			} catch (e: NetworkError) {
+				_state.update {
+					if (e.notFound) it.copy(loading = false, notFound = true)
+					else it.copy(loading = false, loadError = e.message ?: UNEXPECTED_ERROR)
+				}
 			} catch (e: Exception) {
 				_state.update { it.copy(loading = false, loadError = e.message ?: UNEXPECTED_ERROR) }
 			}
@@ -106,6 +115,7 @@ class ResumeEditorViewModel(
 			it.copy(
 				form = it.form.copy(values = it.form.values + (field to value)),
 				touchedFields = it.touchedFields + field,
+				serverErrors = it.serverErrors - field,
 				saveError = null,
 			)
 		}
@@ -150,6 +160,17 @@ class ResumeEditorViewModel(
 				_state.update { it.copy(saving = false, saved = true) }
 			} catch (e: CancellationException) {
 				throw e
+			} catch (e: NetworkError) {
+				val byField = ResumeField.entries
+					.mapNotNull { field -> e.fields[field.apiName]?.let { field to it } }
+					.toMap()
+				_state.update {
+					it.copy(
+						saving = false,
+						serverErrors = byField,
+						saveError = if (byField.isEmpty()) e.message ?: UNEXPECTED_ERROR else null,
+					)
+				}
 			} catch (e: Exception) {
 				_state.update { it.copy(saving = false, saveError = e.message ?: UNEXPECTED_ERROR) }
 			}

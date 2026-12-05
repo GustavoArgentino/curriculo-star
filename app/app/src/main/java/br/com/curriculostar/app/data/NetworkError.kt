@@ -1,3 +1,10 @@
 package br.com.curriculostar.app.data
 
-class NetworkError(message: String, cause: Throwable? = null) : Exception(message, cause)
+class NetworkError(
+	message: String,
+	cause: Throwable? = null,
+	val status: Int? = null,
+	val fields: Map<String, String> = emptyMap(),
+) : Exception(message, cause) {
+	val notFound: Boolean get() = status == 404
+}

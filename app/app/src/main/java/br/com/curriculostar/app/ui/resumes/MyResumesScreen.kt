@@ -133,7 +133,7 @@ fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String
 			onDismissRequest = { toDelete = null },
 			icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
 			title = { Text("Excluir currículo?") },
-			text = { Text("\"${resume.title}\" e todas as experiências dele serão apagados. Isso não pode ser desfeito.") },
+			text = { Text("\"${resume.title}\" será apagado. Isso não pode ser desfeito.") },
 			confirmButton = {
 				TextButton(onClick = {
 					resumesViewModel.delete(resume.id)

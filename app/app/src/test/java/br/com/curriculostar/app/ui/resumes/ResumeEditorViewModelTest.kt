@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.ui.resumes
 
+import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.testutil.FakeResumeRepository
 import br.com.curriculostar.app.testutil.MainDispatcherRule
 import br.com.curriculostar.app.testutil.sampleData
@@ -128,5 +129,31 @@ class ResumeEditorViewModelTest {
 		assertFalse(viewModel.state.value.saved)
 		assertFalse(viewModel.state.value.saving)
 		assertEquals("A requisição tem dados inválidos.", viewModel.state.value.saveError)
+	}
+
+	@Test
+	fun `shows the server reported error below the field`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		viewModel.fillRequired()
+		repository.errorWithFields = NetworkError(
+			"A requisição tem dados inválidos.",
+			status = 400,
+			fields = mapOf("email" to "Informe um e-mail válido."),
+		)
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertEquals("Informe um e-mail válido.", viewModel.state.value.visibleErrors[ResumeField.EMAIL])
+		assertFalse(viewModel.state.value.saved)
+	}
+
+	@Test
+	fun `nonexistent resume or one from another user shows not found`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = "from-another-user")
+		advanceUntilIdle()
+
+		assertTrue(viewModel.state.value.notFound)
+		assertFalse(viewModel.state.value.canSave)
 	}
 }
