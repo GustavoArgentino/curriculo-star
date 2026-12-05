@@ -9,8 +9,7 @@ class GapsTest {
 	@Test
 	fun `counts the gaps of an experience for the card notice`() {
 		val experience = sampleExperience("IFSP").copy(
-			action = "Criei o app [para quem?]",
-			result = "Com isso, [qual foi o efeito?] e [em quanto tempo?]",
+			description = "Criei o app [para quem?]. Com isso, [qual foi o efeito?] e [em quanto tempo?]",
 		)
 
 		assertEquals(3, countGaps(experience))

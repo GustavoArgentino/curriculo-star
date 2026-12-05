@@ -229,11 +229,11 @@ class ResumeEditorViewModelTest {
 		val key = viewModel.addFilledExperience("IFSP")
 
 		viewModel.chooseExperienceEnd(key, LocalDate.of(2025, 2, 1))
-		viewModel.changeExperience(key, ExperienceField.RESULT, "a".repeat(1001))
+		viewModel.changeExperience(key, ExperienceField.DESCRIPTION, "a".repeat(2001))
 
 		val card = viewModel.state.value.experiences.single()
 		assertEquals(UiText.Resource(R.string.experience_end_before_start), card.visibleErrors[ExperienceField.END_DATE])
-		assertEquals(UiText.Resource(R.string.field_too_long, listOf(1000)), card.visibleErrors[ExperienceField.RESULT])
+		assertEquals(UiText.Resource(R.string.field_too_long, listOf(2000)), card.visibleErrors[ExperienceField.DESCRIPTION])
 		assertFalse(viewModel.state.value.canSave)
 	}
 

@@ -76,14 +76,6 @@
 	<string name="experience_start_required">Informe a data de início.</string>
 	<string name="experience_end_required">Informe a data de fim ou marque como atual.</string>
 	<string name="experience_end_before_start">A data de fim não pode ser anterior à de início.</string>
-	<string name="star_situation">Situação</string>
-	<string name="star_situation_question">Qual era o contexto? Onde e quando aconteceu?</string>
-	<string name="star_task">Tarefa</string>
-	<string name="star_task_question">Qual era o seu desafio ou responsabilidade?</string>
-	<string name="star_action">Ação</string>
-	<string name="star_action_question">O que você fez, passo a passo?</string>
-	<string name="star_result">Resultado</string>
-	<string name="star_result_question">O que mudou? Use números sempre que puder.</string>
 	<string name="duplicate">Duplicar</string>
 	<string name="resume_duplicating">Criando uma cópia…</string>
 	<string name="error_ai_timed_out">A IA demorou mais que o esperado. Tente de novo.</string>

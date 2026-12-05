@@ -9,8 +9,5 @@ data class ExperienceData(
 	val role: String?,
 	val startDate: String,
 	val endDate: String?,
-	val situation: String?,
-	val task: String?,
-	val action: String?,
-	val result: String?,
+	val description: String?,
 )

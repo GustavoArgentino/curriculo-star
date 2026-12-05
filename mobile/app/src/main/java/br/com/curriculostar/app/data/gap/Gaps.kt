@@ -14,10 +14,7 @@ fun experienceTitle(data: ExperienceData): String =
 private fun experienceFields(data: ExperienceData) = listOf(
 	"Organização" to data.organization,
 	"Cargo" to data.role,
-	"Situação" to data.situation,
-	"Tarefa" to data.task,
-	"Ação" to data.action,
-	"Resultado" to data.result,
+	"O que você fazia" to data.description,
 )
 
 private fun search(where: String, experienceId: String?, fields: List<Pair<String, String?>>): List<Gap> =

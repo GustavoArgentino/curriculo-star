@@ -257,7 +257,7 @@ fun ResumeEditorContent(
 
 				Text(stringResource(R.string.experiences_title), style = MaterialTheme.typography.titleMedium)
 				Text(
-					"Conte cada experiência no formato STAR: situação, tarefa, ação e resultado.",
+					"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
