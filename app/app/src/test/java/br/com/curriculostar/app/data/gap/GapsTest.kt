@@ -1,6 +1,5 @@
-package br.com.curriculostar.app.ui.pdf
+package br.com.curriculostar.app.data.gap
 
-import br.com.curriculostar.app.data.gap.countGaps
 import br.com.curriculostar.app.testutil.sampleExperience
 import org.junit.Assert.assertEquals
 import org.junit.Test

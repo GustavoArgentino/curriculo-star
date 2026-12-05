@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.data.gap.Gap
 import br.com.curriculostar.app.data.pdf.PdfFile
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PdfControls(viewModel: GeneratePdfViewModel, onOpenGap: (resumeId: String, gap: Gap) -> Unit) {
@@ -109,9 +111,12 @@ private fun GapsDialog(gaps: List<Gap>, onOpen: (Gap) -> Unit, onClose: () -> Un
 	)
 }
 
-private fun share(context: Context, file: PdfFile) {
-	val folder = File(context.cacheDir, "pdfs").apply { mkdirs() }
-	val destination = File(folder, file.name).apply { writeBytes(file.content) }
+private suspend fun share(context: Context, file: PdfFile) {
+	val destination = withContext(Dispatchers.IO) {
+		val folder = File(context.cacheDir, "pdfs").apply { mkdirs() }
+		folder.listFiles()?.forEach { it.delete() }
+		File(folder, File(file.name).name).apply { writeBytes(file.content) }
+	}
 	val address = FileProvider.getUriForFile(context, "${context.packageName}.files", destination)
 	val sending = Intent(Intent.ACTION_SEND).apply {
 		type = "application/pdf"
