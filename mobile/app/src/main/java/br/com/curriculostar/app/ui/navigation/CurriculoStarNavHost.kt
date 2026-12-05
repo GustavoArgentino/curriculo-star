@@ -22,7 +22,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import br.com.curriculostar.app.ui.analysis.AtsAnalysisScreen
-import br.com.curriculostar.app.ui.experience.ExperienceScreen
 import br.com.curriculostar.app.ui.jobs.JobDetailScreen
 import br.com.curriculostar.app.ui.jobs.JobsScreen
 import br.com.curriculostar.app.ui.resumes.MyResumesScreen
@@ -39,16 +38,13 @@ data object ResumesRoute : Route
 data object JobsRoute : Route
 
 @Serializable
-data class ResumeEditorRoute(val resumeId: String? = null) : Route
+data class ResumeEditorRoute(val resumeId: String? = null, val experienceId: String? = null) : Route
 
 @Serializable
 data class JobDetailRoute(val jobId: String) : Route
 
 @Serializable
 data class AtsAnalysisRoute(val resumeId: String) : Route
-
-@Serializable
-data class ExperienceRoute(val resumeId: String, val experienceId: String? = null) : Route
 
 private data class Tab(val route: Route, val label: String, val icon: ImageVector)
 
@@ -95,19 +91,15 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 				MyResumesScreen(
 					onSignOut = onSignOut,
 					onCreate = { navController.navigate(ResumeEditorRoute()) },
-					onEdit = { id -> navController.navigate(ResumeEditorRoute(id)) },
-					onOpenExperience = { resumeId, experienceId ->
-						navController.navigate(ExperienceRoute(resumeId, experienceId))
-					},
+					onEdit = { resumeId, experienceId -> navController.navigate(ResumeEditorRoute(resumeId, experienceId)) },
 				)
 			}
 			composable<ResumeEditorRoute> { entry ->
+				val route = entry.toRoute<ResumeEditorRoute>()
 				ResumeEditorScreen(
-					resumeId = entry.toRoute<ResumeEditorRoute>().resumeId,
+					resumeId = route.resumeId,
+					focusedExperienceId = route.experienceId,
 					onBack = { navController.goBackIfOn(ResumeEditorRoute::class) },
-					onOpenExperience = { resumeId, experienceId ->
-						navController.navigate(ExperienceRoute(resumeId, experienceId))
-					},
 					onAnalyze = { resumeId -> navController.navigate(AtsAnalysisRoute(resumeId)) },
 				)
 			}
@@ -115,14 +107,6 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 				AtsAnalysisScreen(
 					resumeId = entry.toRoute<AtsAnalysisRoute>().resumeId,
 					onBack = { navController.goBackIfOn(AtsAnalysisRoute::class) },
-				)
-			}
-			composable<ExperienceRoute> { entry ->
-				val route = entry.toRoute<ExperienceRoute>()
-				ExperienceScreen(
-					resumeId = route.resumeId,
-					experienceId = route.experienceId,
-					onBack = { navController.goBackIfOn(ExperienceRoute::class) },
 				)
 			}
 			composable<JobsRoute> {

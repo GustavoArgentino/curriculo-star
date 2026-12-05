@@ -2,9 +2,9 @@ package br.com.curriculostar.app.ui.pdf
 
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.ErrorReason
+import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.gap.dto.Gap
-import br.com.curriculostar.app.testutil.FakeExperienceRepository
 import br.com.curriculostar.app.testutil.FakePdfRepository
 import br.com.curriculostar.app.testutil.FakeResumeRepository
 import br.com.curriculostar.app.testutil.MainDispatcherRule
@@ -26,14 +26,13 @@ class GeneratePdfViewModelTest {
 	val mainRule = MainDispatcherRule()
 
 	private val resumes = FakeResumeRepository()
-	private val experiences = FakeExperienceRepository()
 	private val pdfs = FakePdfRepository()
-	private val viewModel = GeneratePdfViewModel(resumes, experiences, pdfs)
+	private val viewModel = GeneratePdfViewModel(resumes, pdfs)
 
 	@Test
 	fun `generates the pdf when there are no gaps`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Estágio em TI")
-		experiences.experiences["e1"] = "c1" to sampleExperience("IFSP")
+		resumes.experiences["c1"] = listOf(Experience("e1", sampleExperience("IFSP")))
 
 		viewModel.generate("c1")
 		assertEquals(GeneratePdfUiState.Generating, viewModel.state.value)
@@ -47,7 +46,7 @@ class GeneratePdfViewModelTest {
 	@Test
 	fun `gaps block the pdf and say where to complete`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Estágio em TI").copy(objective = "Atuar em [qual área?]")
-		experiences.experiences["e1"] = "c1" to sampleExperience("IFSP").copy(result = "Com isso, [qual foi o efeito?]")
+		resumes.experiences["c1"] = listOf(Experience("e1", sampleExperience("IFSP").copy(result = "Com isso, [qual foi o efeito?]")))
 
 		viewModel.generate("c1")
 		advanceUntilIdle()
