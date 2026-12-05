@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.ui.jobs
 
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.job.dto.JobSearch
@@ -151,5 +152,75 @@ class JobsViewModelTest {
 		advanceUntilIdle()
 
 		assertEquals(listOf("" to "Campinas"), jobs.searches)
+	}
+
+	@Test
+	fun `saved filter without jobs shows the empty state`() = runTest(mainRule.dispatcher) {
+		val viewModel = create()
+		advanceUntilIdle()
+
+		viewModel.show(JobFilter.Saved)
+		assertEquals(SearchUiState.Searching, viewModel.state.value.saved)
+		advanceUntilIdle()
+
+		assertEquals(JobFilter.Saved, viewModel.state.value.filter)
+		assertEquals(SearchUiState.Empty, viewModel.state.value.saved)
+	}
+
+	@Test
+	fun `saved filter lists the saved jobs`() = runTest(mainRule.dispatcher) {
+		jobs.savedIds += "v3"
+		val viewModel = create()
+		advanceUntilIdle()
+
+		viewModel.show(JobFilter.Saved)
+		advanceUntilIdle()
+
+		assertEquals(
+			SearchUiState.Result(listOf(sampleJob("v3").copy(saved = true)), outdated = false),
+			viewModel.state.value.saved,
+		)
+	}
+
+	@Test
+	fun `failure loading saved jobs shows the error`() = runTest(mainRule.dispatcher) {
+		val viewModel = create()
+		advanceUntilIdle()
+		jobs.failure = NetworkError(ErrorReason.NoConnection)
+
+		viewModel.show(JobFilter.Saved)
+		advanceUntilIdle()
+
+		assertEquals(SearchUiState.Error(UiText.Resource(R.string.error_no_connection)), viewModel.state.value.saved)
+	}
+
+	@Test
+	fun `saving in the detail marks the job in the search list`() = runTest(mainRule.dispatcher) {
+		val viewModel = create()
+		advanceUntilIdle()
+		viewModel.search()
+		advanceUntilIdle()
+
+		jobs.save("v1")
+		advanceUntilIdle()
+
+		assertEquals(
+			SearchUiState.Result(listOf(sampleJob("v1").copy(saved = true)), outdated = false),
+			viewModel.state.value.search,
+		)
+	}
+
+	@Test
+	fun `removing in the detail refreshes the open saved filter`() = runTest(mainRule.dispatcher) {
+		jobs.savedIds += "v3"
+		val viewModel = create()
+		advanceUntilIdle()
+		viewModel.show(JobFilter.Saved)
+		advanceUntilIdle()
+
+		jobs.removeSaved("v3")
+		advanceUntilIdle()
+
+		assertEquals(SearchUiState.Empty, viewModel.state.value.saved)
 	}
 }
