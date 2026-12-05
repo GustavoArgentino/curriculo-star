@@ -3,6 +3,7 @@ package br.com.curriculostar.app.ui.jobs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.curriculostar.app.data.UNEXPECTED_ERROR
+import br.com.curriculostar.app.data.analysis.AnalysisRepository
 import br.com.curriculostar.app.data.job.JobPosting
 import br.com.curriculostar.app.data.job.JobRepository
 import br.com.curriculostar.app.data.preferences.PreferencesStore
@@ -37,12 +38,14 @@ data class JobsUiState(
 	val search: SearchUiState = SearchUiState.Idle,
 	val filter: JobFilter = JobFilter.Search,
 	val saved: SearchUiState = SearchUiState.Idle,
+	val scores: Map<String, Int> = emptyMap(),
 )
 
 class JobsViewModel(
 	private val resumes: ResumeRepository,
 	private val jobs: JobRepository,
 	private val preferences: PreferencesStore,
+	private val analyses: AnalysisRepository,
 ) : ViewModel() {
 
 	private val _state = MutableStateFlow(JobsUiState())
@@ -51,6 +54,7 @@ class JobsViewModel(
 	private var currentSearch: Job? = null
 	private var currentPrefill: Job? = null
 	private var currentSaved: Job? = null
+	private var currentScores: Job? = null
 
 	init {
 		viewModelScope.launch {
@@ -68,6 +72,7 @@ class JobsViewModel(
 			if (chosen != null) {
 				if (chosen.id != remembered) preferences.selectResume(chosen.id)
 				prefill(chosen.id, keepWhatWasTyped = true)
+				updateScores()
 			}
 		}
 	}
@@ -75,9 +80,11 @@ class JobsViewModel(
 	fun selectResume(id: String) {
 		if (id == _state.value.selectedResume) return
 		currentPrefill?.cancel()
+		_state.update { it.copy(scores = emptyMap()) }
 		currentPrefill = viewModelScope.launch {
 			preferences.selectResume(id)
 			prefill(id, keepWhatWasTyped = false)
+			updateScores()
 		}
 	}
 
@@ -98,6 +105,21 @@ class JobsViewModel(
 				val list = jobs.saved()
 				val saved = if (list.isEmpty()) SearchUiState.Empty else SearchUiState.Result(list, outdated = false)
 				_state.update { it.copy(saved = saved) }
+				updateScores()
+			}
+		}
+	}
+
+	fun updateScores() {
+		val current = _state.value
+		val resumeId = current.selectedResume ?: return
+		val ids = (current.search.shownJobs() + current.saved.shownJobs()).map { it.id }.distinct()
+		if (ids.isEmpty()) return
+		currentScores?.cancel()
+		currentScores = viewModelScope.launch {
+			runWithError(onFail = {}) {
+				val scores = analyses.compatibilityScores(resumeId, ids)
+				_state.update { if (it.selectedResume == resumeId) it.copy(scores = it.scores + scores) else it }
 			}
 		}
 	}
@@ -118,6 +140,7 @@ class JobsViewModel(
 				val search = if (result.jobs.isEmpty()) SearchUiState.Empty
 				else SearchUiState.Result(result.jobs, result.outdated)
 				_state.update { it.copy(search = search) }
+				updateScores()
 			}
 		}
 	}
@@ -133,6 +156,9 @@ class JobsViewModel(
 		}
 	}
 }
+
+private fun SearchUiState.shownJobs(): List<JobPosting> =
+	if (this is SearchUiState.Result) jobs else emptyList()
 
 private fun SearchUiState.withSaved(id: String, saved: Boolean): SearchUiState =
 	if (this is SearchUiState.Result) copy(jobs = jobs.map { if (it.id == id) it.copy(saved = saved) else it })
