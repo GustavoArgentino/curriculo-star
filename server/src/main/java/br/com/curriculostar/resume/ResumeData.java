@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Size;
 
 public record ResumeData(
 		@NotBlank(message = "Informe um título.")
-		@Size(max = 80, message = "Use no máximo 80 caracteres.")
+		@Size(max = TITLE_LIMIT, message = "Use no máximo {max} caracteres.")
 		String title,
 
 		@NotBlank(message = "Informe o nome completo.")
@@ -45,6 +45,23 @@ public record ResumeData(
 		List<@NotBlank(message = "A habilidade não pode ficar vazia.") @Size(max = 40, message = "Cada habilidade pode ter no máximo 40 caracteres.") String> skills) {
 
 	static final String EMAIL_FORMAT = "^[^@\\s.]+(\\.[^@\\s.]+)*@[^@\\s.]+(\\.[^@\\s.]+)+$";
+
+	static final int TITLE_LIMIT = 80;
+
+	private static final String COPY_SUFFIX = " (cópia)";
+
+	ResumeData asCopy() {
+		int space = TITLE_LIMIT - COPY_SUFFIX.length();
+		String base = title.codePointCount(0, title.length()) > space
+				? title.substring(0, title.offsetByCodePoints(0, space)).trim()
+				: title;
+		return withTitle(base + COPY_SUFFIX);
+	}
+
+	ResumeData withTitle(String newTitle) {
+		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, education,
+				skills);
+	}
 
 	@AssertTrue(message = "Essa habilidade já está na lista.")
 	boolean isSkillsWithoutDuplicates() {

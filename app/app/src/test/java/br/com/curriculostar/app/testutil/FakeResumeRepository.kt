@@ -31,7 +31,7 @@ class FakeResumeRepository : ResumeRepository {
 
 	override suspend fun create(data: ResumeData): ResumeDetail {
 		failIfNeeded()
-		val id = "c${nextId++}"
+		val id = "new${nextId++}"
 		resumes[id] = data
 		return ResumeDetail(id, data, "2026-12-01T12:00:00Z")
 	}
@@ -40,6 +40,12 @@ class FakeResumeRepository : ResumeRepository {
 		failIfNeeded()
 		resumes[id] = data
 		return ResumeDetail(id, data, "2026-12-01T12:00:00Z")
+	}
+
+	override suspend fun duplicate(id: String): ResumeDetail {
+		failIfNeeded()
+		val original = resumes[id] ?: throw NetworkError("O recurso não foi encontrado.", status = 404)
+		return create(original.copy(title = "${original.title} (cópia)"))
 	}
 
 	override suspend fun delete(id: String) {
