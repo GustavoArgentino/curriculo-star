@@ -4,12 +4,22 @@ import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.analysis.Analysis
 import br.com.curriculostar.app.data.analysis.AnalysisRepository
 import br.com.curriculostar.app.data.analysis.AnalysisStatus
+import br.com.curriculostar.app.data.analysis.AtsAdjustment
+import br.com.curriculostar.app.data.analysis.AtsCriteria
+import br.com.curriculostar.app.data.analysis.AtsExtraction
+import br.com.curriculostar.app.data.analysis.AtsResult
+import br.com.curriculostar.app.data.analysis.AtsScores
+import br.com.curriculostar.app.data.analysis.ExperienceComment
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 class FakeAnalysisRepository : AnalysisRepository {
 
 	val requests = mutableListOf<Pair<String, String>>()
+	val scoreRequests = mutableListOf<String>()
+	var latestCompleted: Analysis? = null
+	var latestFetchFailure: NetworkError? = null
 	var statusResponses: ArrayDeque<Analysis> = ArrayDeque()
 	var requestFailure: NetworkError? = null
 	var searchFailures = 0
@@ -19,6 +29,17 @@ class FakeAnalysisRepository : AnalysisRepository {
 		requestFailure?.let { throw it }
 		requests += resumeId to experienceId
 		return Analysis(id = "a1", type = "STAR_IMPROVEMENT", status = AnalysisStatus.PENDING).also { latest = it }
+	}
+
+	override suspend fun requestScore(resumeId: String): Analysis {
+		requestFailure?.let { throw it }
+		scoreRequests += resumeId
+		return Analysis(id = "n1", type = "RESUME_SCORE", status = AnalysisStatus.PENDING).also { latest = it }
+	}
+
+	override suspend fun latestScore(resumeId: String): Analysis? {
+		latestFetchFailure?.let { throw it }
+		return latestCompleted
 	}
 
 	override suspend fun search(id: String): Analysis {
@@ -50,3 +71,25 @@ fun analysisInProgress() = Analysis(id = "a1", type = "STAR_IMPROVEMENT", status
 
 fun failedAnalysis(message: String) =
 	Analysis(id = "a1", type = "STAR_IMPROVEMENT", status = AnalysisStatus.ERROR, error = message)
+
+fun atsResult(finalScore: Int = 65) = AtsResult(
+	scores = AtsScores(ats = 50, completeness = 100, finalScore = finalScore),
+	criteria = AtsCriteria(starClarity = 20, measurableResults = 10, keywords = 15, objectiveCoherence = 5),
+	extracted = AtsExtraction(targetRole = "Estagiária de TI", skills = listOf("Kotlin", "SQL"), experienceDuration = "6 meses"),
+	strengths = listOf("Ação clara"),
+	alerts = listOf("Nenhum resultado com número"),
+	adjustments = listOf(AtsAdjustment(target = "Objetivo", text = "Cite a área.")),
+	byExperience = listOf(ExperienceComment(experienceId = "e1", title = "Estagiária — Loja X", comment = "Falta o efeito.")),
+)
+
+fun completedScore(result: AtsResult = atsResult()) = Analysis(
+	id = "n1",
+	type = "RESUME_SCORE",
+	status = AnalysisStatus.COMPLETED,
+	result = Json.encodeToJsonElement(AtsResult.serializer(), result),
+)
+
+fun scoreInProgress() = Analysis(id = "n1", type = "RESUME_SCORE", status = AnalysisStatus.PROCESSING)
+
+fun failedScore(message: String) =
+	Analysis(id = "n1", type = "RESUME_SCORE", status = AnalysisStatus.ERROR, error = message)
