@@ -87,7 +87,11 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 			composable<ResumeEditorRoute> { entry ->
 				ResumeEditorScreen(
 					resumeId = entry.toRoute<ResumeEditorRoute>().resumeId,
-					onBack = { navController.popBackStack() },
+					onBack = {
+						if (navController.currentDestination?.hasRoute(ResumeEditorRoute::class) == true) {
+							navController.popBackStack()
+						}
+					},
 				)
 			}
 			composable<JobsRoute> { JobsScreen() }
