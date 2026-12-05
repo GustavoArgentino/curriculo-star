@@ -44,7 +44,32 @@ emulador ou num celular na mesma rede Wi-Fi.
 Os erros da API seguem o formato `ProblemDetail` (RFC 7807), com a mensagem em português
 no campo `detail`.
 
-## 2. App
+## 2. Login com Google
+
+O app entra com a conta Google. O servidor troca o token do Google no Supabase Auth e
+valida o JWT do Supabase em todas as rotas, exceto `/actuator/health` e `/auth/google`.
+
+1. No [Google Cloud Console](https://console.cloud.google.com), configure a tela de
+   consentimento OAuth (tipo *Externo*, com o seu e-mail como usuário de teste) e crie dois
+   IDs de cliente OAuth:
+   - **Aplicativo da Web**: guarde o *Client ID* e o *Client secret*.
+   - **Android**: pacote `br.com.curriculostar.app` e o SHA-1 da sua chave de debug
+     (`keytool -J-Duser.language=en -list -v -keystore %USERPROFILE%\.android\debug.keystore -storepass android`).
+2. No Supabase, em **Authentication → Sign In / Providers → Google**, ative o provedor e cole
+   o *Client ID* e o *Client secret* do cliente Web. Em **Authentication → JWT**, use
+   `604800` (1 semana) como validade do access token.
+3. No `server/.env`, preencha `SUPABASE_URL` (`https://<id do projeto>.supabase.co`) e
+   `SUPABASE_PUBLISHABLE_KEY` (Project Settings → API Keys).
+4. No `mobile/local.properties`, informe o Client ID **Web** (não é segredo, mas fica fora do Git):
+
+   ```properties
+   google.webClientId=<client id web>.apps.googleusercontent.com
+   ```
+
+O login precisa de um Google Play Services atualizado. Emuladores antigos (ex.: Android 10
+sem atualizações) não funcionam; use um celular ou um emulador recente com Google Play.
+
+## 3. App
 
 Abra a pasta `mobile/` no Android Studio e rode no emulador ou no celular.
 
@@ -58,6 +83,8 @@ Abra a pasta `mobile/` no Android Studio e rode no emulador ou no celular.
 
   Para descobrir o IP do PC, rode `ipconfig` e procure o "Endereço IPv4" do Wi-Fi. O
   Firewall do Windows precisa permitir conexões na porta 8080.
+- **Celular pelo cabo USB:** sem depender da rede, rode `adb reverse tcp:8080 tcp:8080` e use
+  `server.url=http://localhost:8080/`.
 
 O app só aceita HTTP sem criptografia para o emulador, `localhost` e o endereço configurado
 em `server.url`.
