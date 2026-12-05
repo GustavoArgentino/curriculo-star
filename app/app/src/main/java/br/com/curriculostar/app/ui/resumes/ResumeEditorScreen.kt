@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -47,6 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.appViewModel
 import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
+import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
+import br.com.curriculostar.app.ui.pdf.PdfControls
 
 private data class FieldConfiguration(
 	val field: ResumeField,
@@ -75,6 +78,8 @@ fun ResumeEditorScreen(
 	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
 ) {
 	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
+	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
+	PdfControls(pdf, onOpenGap = { id, gap -> gap.experienceId?.let { onOpenExperience(id, it) } })
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	var newSkill by rememberSaveable { mutableStateOf("") }
 
@@ -87,6 +92,13 @@ fun ResumeEditorScreen(
 				navigationIcon = {
 					IconButton(onClick = onBack) {
 						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
+					}
+				},
+				actions = {
+					if (resumeId != null) {
+						IconButton(onClick = { pdf.generate(resumeId) }) {
+							Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Gerar PDF")
+						}
 					}
 				},
 			)
