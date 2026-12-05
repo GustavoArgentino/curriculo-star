@@ -69,7 +69,28 @@ valida o JWT do Supabase em todas as rotas, exceto `/status` e `/auth/google`.
 O login precisa de um Google Play Services atualizado. Emuladores antigos (ex.: Android 10
 sem atualizações) não funcionam; use um celular ou um emulador recente com Google Play.
 
-## 3. App
+## 3. IA local (Ollama)
+
+A melhoria das experiências no formato STAR usa uma IA que roda no próprio PC, pelo
+[Ollama](https://ollama.com), com o modelo **Qwen3 8B** (cerca de 5 GB; funciona bem numa
+GPU com 8 GB ou mais).
+
+1. Instale o Ollama ([ollama.com/download](https://ollama.com/download) ou
+   `winget install --id Ollama.Ollama -e`). Ele fica rodando em segundo plano em
+   `http://localhost:11434`.
+2. Baixe o modelo:
+
+   ```powershell
+   ollama pull qwen3:8b
+   ```
+
+3. Confira: `ollama run qwen3:8b "Responda só: ok"`.
+
+Se o Ollama estiver em outro endereço, ajuste `OLLAMA_URL` no `server/.env`. Com o Ollama
+fechado, o app continua funcionando e a melhoria termina com o aviso "A IA local não está
+respondendo".
+
+## 4. App
 
 Abra a pasta `app/` no Android Studio e rode no emulador ou no celular.
 
