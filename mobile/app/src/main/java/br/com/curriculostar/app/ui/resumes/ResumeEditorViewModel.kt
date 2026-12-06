@@ -79,6 +79,8 @@ data class ResumeForm(
 
 const val EXPERIENCES_LIMIT = 20
 
+private val json = Json { ignoreUnknownKeys = true }
+
 private val EXPERIENCE_ERROR = Regex("""^experiences\[(\d+)]\.data\.(\w+)$""")
 
 data class ResumeEditorUiState(
@@ -217,7 +219,13 @@ class ResumeEditorViewModel(
 	}
 
 	override fun removeExperience(key: Int) {
-		_state.update { state -> state.copy(experiences = state.experiences.filterNot { it.key == key }, saveError = null) }
+		_state.update { state ->
+			state.copy(
+				experiences = state.experiences.filterNot { it.key == key },
+				saveError = null,
+				improvement = if (state.improvement.experienceKey == key) ImprovementUiState.Idle else state.improvement,
+			)
+		}
 	}
 
 	fun expandExperience(id: String) {
@@ -268,14 +276,17 @@ class ResumeEditorViewModel(
 		val card = _state.value.experiences.firstOrNull { it.key == key } ?: return
 		val experienceId = card.id ?: return
 		if (!_state.value.canImprove(card)) return
-		val original = card.form.value(ExperienceField.DESCRIPTION)
 		_state.update { it.copy(improvement = ImprovementUiState.Processing(key)) }
 		viewModelScope.launch {
 			runWithError(onFail = { error ->
 				_state.update { it.copy(improvement = ImprovementUiState.Failed(key, error.toUiText())) }
 			}) {
 				val completed = analyses.awaitCompletion(analyses.requestImprovement(resume, experienceId))
-				_state.update { it.copy(improvement = improvementOf(key, original, completed)) }
+				_state.update { state ->
+					val current = state.experiences.firstOrNull { it.key == key }
+					if (current == null) state.copy(improvement = ImprovementUiState.Idle)
+					else state.copy(improvement = improvementOf(key, current.form.value(ExperienceField.DESCRIPTION), completed))
+				}
 			}
 		}
 	}
@@ -284,7 +295,7 @@ class ResumeEditorViewModel(
 		completed == null -> ImprovementUiState.Failed(key, ErrorReason.AiTimedOut.toUiText())
 		completed.status == AnalysisStatus.ERROR -> ImprovementUiState.Failed(key, serverErrorText(completed.error))
 		else -> completed.result
-			?.let { runCatching { Json.decodeFromJsonElement(StarSuggestion.serializer(), it) }.getOrNull() }
+			?.let { runCatching { json.decodeFromJsonElement(StarSuggestion.serializer(), it) }.getOrNull() }
 			?.let { ImprovementUiState.Suggested(key, original, it.description) }
 			?: ImprovementUiState.Failed(key, ErrorReason.AiBadFormat.toUiText())
 	}
