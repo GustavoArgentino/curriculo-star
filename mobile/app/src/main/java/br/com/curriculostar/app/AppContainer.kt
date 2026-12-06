@@ -7,9 +7,6 @@ import br.com.curriculostar.app.data.analysis.RemoteAnalysisRepository
 import br.com.curriculostar.app.data.auth.AuthApi
 import br.com.curriculostar.app.data.auth.AuthRepository
 import br.com.curriculostar.app.data.auth.RemoteAuthRepository
-import br.com.curriculostar.app.data.experience.ExperienceApi
-import br.com.curriculostar.app.data.experience.ExperienceRepository
-import br.com.curriculostar.app.data.experience.RemoteExperienceRepository
 import br.com.curriculostar.app.data.job.JobApi
 import br.com.curriculostar.app.data.job.JobRepository
 import br.com.curriculostar.app.data.job.RemoteJobRepository
@@ -72,9 +69,6 @@ class AppContainer(context: Context, serverUrl: String = BuildConfig.SERVER_URL)
 
 	val resumeRepository: ResumeRepository =
 		RemoteResumeRepository(retrofit.create(ResumeApi::class.java), json)
-
-	val experienceRepository: ExperienceRepository =
-		RemoteExperienceRepository(retrofit.create(ExperienceApi::class.java), json)
 
 	val analysisRepository: AnalysisRepository =
 		RemoteAnalysisRepository(retrofit.create(AnalysisApi::class.java), json)

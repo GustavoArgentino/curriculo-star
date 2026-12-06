@@ -8,5 +8,4 @@ enum class ExperienceType(val label: String) {
 	INTERNSHIP("Estágio"),
 	ACADEMIC_PROJECT("Projeto acadêmico"),
 	VOLUNTEERING("Voluntariado"),
-	COURSE("Curso"),
 }

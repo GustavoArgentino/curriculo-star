@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.ui.resumes
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,13 +33,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +57,7 @@ import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import br.com.curriculostar.app.ui.experience.ExperienceCard
 import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
 import br.com.curriculostar.app.ui.pdf.PdfControls
 
@@ -74,26 +80,64 @@ private val FIELDS = listOf(
 	FieldConfiguration(ResumeField.EDUCATION, "Formação", lines = 4),
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ResumeEditorScreen(
 	resumeId: String?,
+	focusedExperienceId: String?,
 	onBack: () -> Unit,
-	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
 	onAnalyze: (resumeId: String) -> Unit,
 ) {
-	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
-	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
-	PdfControls(pdf, onOpenGap = { id, gap -> gap.experienceId?.let { onOpenExperience(id, it) } })
+	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId, focusedExperienceId) }
+	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.pdfRepository) }
+	PdfControls(pdf, onOpenGap = { _, gap -> gap.experienceId?.let(viewModel::expandExperience) })
 	val state by viewModel.state.collectAsStateWithLifecycle()
-	var newSkill by rememberSaveable { mutableStateOf("") }
+	var askingToDiscard by rememberSaveable { mutableStateOf(false) }
+	val leave = { if (state.hasUnsavedChanges && !state.saved) askingToDiscard = true else onBack() }
 
 	LaunchedEffect(state.saved) { if (state.saved) onBack() }
+	BackHandler(onBack = leave)
+
+	ResumeEditorContent(
+		state = state,
+		resumeId = resumeId,
+		actions = viewModel,
+		onBack = leave,
+		onAnalyze = onAnalyze,
+		onGeneratePdf = pdf::generate,
+	)
+
+	if (askingToDiscard) {
+		AlertDialog(
+			onDismissRequest = { askingToDiscard = false },
+			title = { Text("Descartar alterações?") },
+			text = { Text("As alterações feitas neste currículo ainda não foram salvas.") },
+			confirmButton = {
+				TextButton(onClick = {
+					askingToDiscard = false
+					onBack()
+				}) { Text("Descartar") }
+			},
+			dismissButton = { TextButton(onClick = { askingToDiscard = false }) { Text("Continuar editando") } },
+		)
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ResumeEditorContent(
+	state: ResumeEditorUiState,
+	resumeId: String?,
+	actions: ResumeEditorActions,
+	onBack: () -> Unit,
+	onAnalyze: (resumeId: String) -> Unit,
+	onGeneratePdf: (resumeId: String) -> Unit,
+) {
+	var newSkill by rememberSaveable { mutableStateOf("") }
 
 	Scaffold(
 		topBar = {
 			TopAppBar(
-				title = { Text(if (viewModel.editing) "Editar currículo" else "Novo currículo") },
+				title = { Text(if (resumeId != null) "Editar currículo" else "Novo currículo") },
 				navigationIcon = {
 					IconButton(onClick = onBack) {
 						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
@@ -101,7 +145,7 @@ fun ResumeEditorScreen(
 				},
 				actions = {
 					if (resumeId != null) {
-						IconButton(onClick = { pdf.generate(resumeId) }) {
+						IconButton(onClick = { onGeneratePdf(resumeId) }) {
 							Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Gerar PDF")
 						}
 					}
@@ -119,7 +163,7 @@ fun ResumeEditorScreen(
 			)
 			state.loadError != null -> ErrorMessage(
 				state.loadError?.asString().orEmpty(),
-				onRetry = viewModel::load,
+				onRetry = actions::load,
 				modifier = Modifier.padding(spacing),
 			)
 			else -> Column(
@@ -143,7 +187,7 @@ fun ResumeEditorScreen(
 					val error = state.visibleErrors[configuration.field]
 					OutlinedTextField(
 						value = value,
-						onValueChange = { viewModel.change(configuration.field, it) },
+						onValueChange = { actions.change(configuration.field, it) },
 						label = { Text(configuration.label) },
 						isError = error != null,
 						enabled = !state.saving,
@@ -173,7 +217,7 @@ fun ResumeEditorScreen(
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 				val add = {
-					if (viewModel.addSkill(newSkill)) newSkill = ""
+					if (actions.addSkill(newSkill)) newSkill = ""
 				}
 				OutlinedTextField(
 					value = newSkill,
@@ -199,7 +243,7 @@ fun ResumeEditorScreen(
 					state.form.skills.forEach { skill ->
 						InputChip(
 							selected = false,
-							onClick = { viewModel.removeSkill(skill) },
+							onClick = { actions.removeSkill(skill) },
 							label = { Text(skill) },
 							trailingIcon = {
 								Icon(Icons.Rounded.Close, contentDescription = "Remover $skill", Modifier.size(18.dp))
@@ -208,14 +252,40 @@ fun ResumeEditorScreen(
 					}
 				}
 
-				ExperiencesSection(resumeId = resumeId, onOpenExperience = onOpenExperience)
+				Text("Experiências", style = MaterialTheme.typography.titleMedium)
+				Text(
+					"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				state.experiences.forEachIndexed { index, card ->
+					key(card.key) {
+						ExperienceCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+					}
+				}
+				OutlinedButton(
+					onClick = actions::addExperience,
+					enabled = state.canAddExperience,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Icon(Icons.Rounded.Add, contentDescription = null)
+					Spacer(Modifier.width(8.dp))
+					Text("Adicionar experiência")
+				}
+				if (state.experiences.size >= EXPERIENCES_LIMIT) {
+					Text(
+						"Você chegou ao limite de $EXPERIENCES_LIMIT experiências.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
 
 				state.saveError?.asString()?.let {
 					Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 				}
 				Spacer(Modifier.height(8.dp))
 				Button(
-					onClick = viewModel::save,
+					onClick = actions::save,
 					enabled = state.canSave,
 					modifier = Modifier.fillMaxWidth().height(52.dp),
 				) {
@@ -229,7 +299,7 @@ fun ResumeEditorScreen(
 				}
 				if (!state.canSave && !state.saving) {
 					Text(
-						"Preencha título, nome completo e um e-mail válido para salvar.",
+						"Preencha título, nome completo, um e-mail válido e revise as experiências para salvar.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 						modifier = Modifier.align(Alignment.CenterHorizontally),
