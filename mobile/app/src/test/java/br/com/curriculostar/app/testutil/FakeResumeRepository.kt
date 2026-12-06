@@ -8,6 +8,7 @@ import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.experience.dto.ExperienceData
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
+import br.com.curriculostar.app.data.language.dto.Language
 import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.resume.dto.ResumeData
 import br.com.curriculostar.app.data.resume.dto.ResumeDetail
@@ -19,11 +20,13 @@ class FakeResumeRepository : ResumeRepository {
 	val resumes = linkedMapOf<String, ResumeData>()
 	val experiences = mutableMapOf<String, List<Experience>>()
 	val educations = mutableMapOf<String, List<Education>>()
+	val languages = mutableMapOf<String, List<Language>>()
 	var failure: ErrorReason? = null
 	var errorWithFields: NetworkError? = null
 	var nextId = 1
 	private var nextExperienceId = 1
 	private var nextEducationId = 1
+	private var nextLanguageId = 1
 
 	private fun failIfNeeded() {
 		errorWithFields?.let { throw it }
@@ -32,8 +35,14 @@ class FakeResumeRepository : ResumeRepository {
 
 	private fun notFound() = NetworkError(ErrorReason.Server("O recurso não foi encontrado."), status = 404)
 
-	private fun detail(id: String) =
-		ResumeDetail(id, resumes.getValue(id), experiences[id].orEmpty(), educations[id].orEmpty(), "2026-12-01T12:00:00Z")
+	private fun detail(id: String) = ResumeDetail(
+		id = id,
+		data = resumes.getValue(id),
+		experiences = experiences[id].orEmpty(),
+		educations = educations[id].orEmpty(),
+		languages = languages[id].orEmpty(),
+		updatedAt = "2026-12-01T12:00:00Z",
+	)
 
 	override suspend fun list(): List<ResumeSummary> {
 		failIfNeeded()
@@ -63,9 +72,12 @@ class FakeResumeRepository : ResumeRepository {
 		if (request.experiences.any { it.id != null && it.id !in savedIds }) throw notFound()
 		val savedEducationIds = educations[id].orEmpty().map { it.id }.toSet()
 		if (request.educations.any { it.id != null && it.id !in savedEducationIds }) throw notFound()
+		val savedLanguageIds = languages[id].orEmpty().map { it.id }.toSet()
+		if (request.languages.any { it.id != null && it.id !in savedLanguageIds }) throw notFound()
 		resumes[id] = request.data
 		experiences[id] = request.experiences.map { Experience(it.id ?: "e${nextExperienceId++}", it.data) }
 		educations[id] = request.educations.map { Education(it.id ?: "f${nextEducationId++}", it.data) }
+		languages[id] = request.languages.map { Language(it.id ?: "l${nextLanguageId++}", it.data) }
 		return detail(id)
 	}
 
@@ -76,6 +88,7 @@ class FakeResumeRepository : ResumeRepository {
 		resumes[copy] = original.copy(title = "${original.title} (cópia)")
 		experiences[copy] = experiences[id].orEmpty().map { Experience("e${nextExperienceId++}", it.data) }
 		educations[copy] = educations[id].orEmpty().map { Education("f${nextEducationId++}", it.data) }
+		languages[copy] = languages[id].orEmpty().map { Language("l${nextLanguageId++}", it.data) }
 		return detail(copy)
 	}
 
@@ -84,6 +97,7 @@ class FakeResumeRepository : ResumeRepository {
 		resumes.remove(id)
 		experiences.remove(id)
 		educations.remove(id)
+		languages.remove(id)
 	}
 }
 

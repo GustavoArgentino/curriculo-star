@@ -11,6 +11,8 @@ import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
 import br.com.curriculostar.app.data.analysis.dto.StarSuggestion
 import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.education.dto.EducationRequest
+import br.com.curriculostar.app.data.language.dto.LanguageLevel
+import br.com.curriculostar.app.data.language.dto.LanguageRequest
 import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
@@ -25,6 +27,10 @@ import br.com.curriculostar.app.ui.education.EducationCardState
 import br.com.curriculostar.app.ui.education.EducationContent
 import br.com.curriculostar.app.ui.education.EducationField
 import br.com.curriculostar.app.ui.education.EducationForm
+import br.com.curriculostar.app.ui.language.LanguageCardState
+import br.com.curriculostar.app.ui.language.LanguageContent
+import br.com.curriculostar.app.ui.language.LanguageField
+import br.com.curriculostar.app.ui.language.LanguageForm
 import br.com.curriculostar.app.ui.experience.ExperienceCardState
 import br.com.curriculostar.app.ui.experience.ExperienceContent
 import br.com.curriculostar.app.ui.experience.ExperienceField
@@ -83,10 +89,11 @@ data class ResumeForm(
 
 const val EXPERIENCES_LIMIT = 20
 const val EDUCATIONS_LIMIT = 10
+const val LANGUAGES_LIMIT = 10
 
 private val json = Json { ignoreUnknownKeys = true }
 
-private val LIST_ERROR = Regex("""^(experiences|educations)\[(\d+)]\.data\.(\w+)$""")
+private val LIST_ERROR = Regex("""^(experiences|educations|languages)\[(\d+)]\.data\.(\w+)$""")
 
 data class ResumeEditorUiState(
 	val loading: Boolean = false,
@@ -94,7 +101,8 @@ data class ResumeEditorUiState(
 	val form: ResumeForm = ResumeForm(),
 	val experiences: List<ExperienceCardState> = emptyList(),
 	val educations: List<EducationCardState> = emptyList(),
-	val savedContent: SavedContent = SavedContent(ResumeForm(), emptyList(), emptyList()),
+	val languages: List<LanguageCardState> = emptyList(),
+	val savedContent: SavedContent = SavedContent(ResumeForm(), emptyList(), emptyList(), emptyList()),
 	val touchedFields: Set<ResumeField> = emptySet(),
 	val serverErrors: Map<ResumeField, String> = emptyMap(),
 	val notFound: Boolean = false,
@@ -116,13 +124,16 @@ data class ResumeEditorUiState(
 	val canAddEducation: Boolean
 		get() = educations.size < EDUCATIONS_LIMIT && !saving
 
+	val canAddLanguage: Boolean
+		get() = languages.size < LANGUAGES_LIMIT && !saving
+
 	val hasUnsavedChanges: Boolean
 		get() = !loading && content() != savedContent
 
 	val canSave: Boolean
 		get() = !loading && loadError == null && !notFound && !saving &&
 			form.errors().isEmpty() && serverErrors.isEmpty() && experiences.all { it.valid } &&
-			educations.all { it.valid }
+			educations.all { it.valid } && languages.all { it.valid }
 
 	fun canImprove(card: ExperienceCardState): Boolean =
 		card.id != null && !hasUnsavedChanges && !saving && improvement !is ImprovementUiState.Processing
@@ -134,6 +145,7 @@ data class ResumeEditorUiState(
 		form,
 		experiences.map { ExperienceContent(it.id, it.form) },
 		educations.map { EducationContent(it.id, it.form) },
+		languages.map { LanguageContent(it.id, it.form) },
 	)
 }
 
@@ -187,8 +199,17 @@ class ResumeEditorViewModel(
 		val educationCards = resume.educations.map { education ->
 			EducationCardState(key = nextKey++, id = education.id, form = EducationForm.from(education.data))
 		}
+		val languageCards = resume.languages.map { language ->
+			LanguageCardState(key = nextKey++, id = language.id, form = LanguageForm.from(language.data))
+		}
 		_state.update {
-			val loaded = it.copy(loading = false, form = form, experiences = cards, educations = educationCards)
+			val loaded = it.copy(
+				loading = false,
+				form = form,
+				experiences = cards,
+				educations = educationCards,
+				languages = languageCards,
+			)
 			loaded.copy(savedContent = loaded.content())
 		}
 	}
@@ -326,6 +347,38 @@ class ResumeEditorViewModel(
 		}
 	}
 
+	override fun addLanguage() {
+		if (!_state.value.canAddLanguage) return
+		val card = LanguageCardState(key = nextKey++, id = null, form = LanguageForm())
+		_state.update { it.copy(languages = it.languages + card, saveError = null) }
+	}
+
+	override fun removeLanguage(key: Int) {
+		_state.update { state -> state.copy(languages = state.languages.filterNot { it.key == key }, saveError = null) }
+	}
+
+	override fun changeLanguageName(key: Int, name: String) =
+		changeLanguageCard(key, LanguageField.NAME) { it.copy(name = name) }
+
+	override fun chooseLanguageLevel(key: Int, level: LanguageLevel) =
+		changeLanguageCard(key, LanguageField.LEVEL) { it.copy(level = level) }
+
+	private fun changeLanguageCard(key: Int, field: LanguageField, change: (LanguageForm) -> LanguageForm) {
+		_state.update { state ->
+			state.copy(
+				languages = state.languages.map { card ->
+					if (card.key != key) card
+					else card.copy(
+						form = change(card.form),
+						touchedFields = card.touchedFields + field,
+						serverErrors = card.serverErrors - field,
+					)
+				},
+				saveError = null,
+			)
+		}
+	}
+
 	override fun improveExperience(key: Int) {
 		val resume = resumeId ?: return
 		val card = _state.value.experiences.firstOrNull { it.key == key } ?: return
@@ -378,6 +431,7 @@ class ResumeEditorViewModel(
 						)
 					},
 					educations = state.educations.map { it.copy(touchedFields = EducationField.entries.toSet()) },
+					languages = state.languages.map { it.copy(touchedFields = LanguageField.entries.toSet()) },
 				)
 			}
 			return
@@ -389,6 +443,7 @@ class ResumeEditorViewModel(
 					data = current.form.toData(),
 					experiences = current.experiences.map { ExperienceRequest(it.id, it.form.toData()) },
 					educations = current.educations.map { EducationRequest(it.id, it.form.toData()) },
+					languages = current.languages.map { LanguageRequest(it.id, it.form.toData()) },
 				)
 				if (resumeId == null) repository.create(request) else repository.update(resumeId, request)
 				_state.update { it.copy(saving = false, saved = true) }
@@ -411,6 +466,7 @@ class ResumeEditorViewModel(
 		}
 		val byCard = byList.byCard("experiences", ExperienceField::fromApiName)
 		val byEducation = byList.byCard("educations", EducationField::fromApiName)
+		val byLanguage = byList.byCard("languages", LanguageField::fromApiName)
 		_state.update { state ->
 			state.copy(
 				saving = false,
@@ -422,7 +478,14 @@ class ResumeEditorViewModel(
 				educations = state.educations.mapIndexed { index, card ->
 					byEducation[index]?.let { card.copy(serverErrors = it) } ?: card
 				},
-				saveError = if (byField.isEmpty() && byCard.isEmpty() && byEducation.isEmpty()) error.toUiText() else null,
+				languages = state.languages.mapIndexed { index, card ->
+					byLanguage[index]?.let { card.copy(serverErrors = it) } ?: card
+				},
+				saveError = if (byField.isEmpty() && byCard.isEmpty() && byEducation.isEmpty() && byLanguage.isEmpty()) {
+					error.toUiText()
+				} else {
+					null
+				},
 			)
 		}
 	}
