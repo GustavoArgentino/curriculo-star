@@ -681,10 +681,10 @@ class ResumeEditorViewModelTest {
 	fun `a language name longer than the limit shows an error`() {
 		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 
-		viewModel.addFilledLanguage("a".repeat(61))
+		viewModel.addFilledLanguage("a".repeat(121))
 
 		assertEquals(
-			"Use no máximo 60 caracteres.",
+			"Use no máximo 120 caracteres.",
 			viewModel.state.value.languages.single().visibleErrors[LanguageField.NAME],
 		)
 	}
@@ -719,7 +719,7 @@ class ResumeEditorViewModelTest {
 		repository.errorWithFields = NetworkError(
 			ErrorReason.Server("Dados inválidos."),
 			status = 400,
-			fields = mapOf("languages[1].data.name" to "Use no máximo 60 caracteres."),
+			fields = mapOf("languages[1].data.name" to "Use no máximo 120 caracteres."),
 		)
 
 		viewModel.save()
@@ -727,7 +727,7 @@ class ResumeEditorViewModelTest {
 
 		val cards = viewModel.state.value.languages
 		assertEquals(emptyMap<LanguageField, String>(), cards[0].serverErrors)
-		assertEquals(mapOf(LanguageField.NAME to "Use no máximo 60 caracteres."), cards[1].serverErrors)
+		assertEquals(mapOf(LanguageField.NAME to "Use no máximo 120 caracteres."), cards[1].serverErrors)
 		assertFalse(viewModel.state.value.canSave)
 	}
 }

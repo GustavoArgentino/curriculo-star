@@ -11,11 +11,11 @@ import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
 import br.com.curriculostar.app.data.analysis.dto.StarSuggestion
 import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.education.dto.EducationRequest
+import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
+import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.data.language.dto.LanguageLevel
 import br.com.curriculostar.app.data.language.dto.LanguageRequest
 import br.com.curriculostar.app.data.resume.ResumeRepository
-import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
-import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.data.resume.dto.ResumeData
 import br.com.curriculostar.app.data.resume.dto.ResumeDetail
 import br.com.curriculostar.app.data.resume.dto.ResumeRequest
@@ -27,15 +27,15 @@ import br.com.curriculostar.app.ui.education.EducationCardState
 import br.com.curriculostar.app.ui.education.EducationContent
 import br.com.curriculostar.app.ui.education.EducationField
 import br.com.curriculostar.app.ui.education.EducationForm
-import br.com.curriculostar.app.ui.language.LanguageCardState
-import br.com.curriculostar.app.ui.language.LanguageContent
-import br.com.curriculostar.app.ui.language.LanguageField
-import br.com.curriculostar.app.ui.language.LanguageForm
 import br.com.curriculostar.app.ui.experience.ExperienceCardState
 import br.com.curriculostar.app.ui.experience.ExperienceContent
 import br.com.curriculostar.app.ui.experience.ExperienceField
 import br.com.curriculostar.app.ui.experience.ExperienceForm
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
+import br.com.curriculostar.app.ui.language.LanguageCardState
+import br.com.curriculostar.app.ui.language.LanguageContent
+import br.com.curriculostar.app.ui.language.LanguageField
+import br.com.curriculostar.app.ui.language.LanguageForm
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -464,7 +464,7 @@ class ResumeEditorViewModel(
 		val byList = error.fields.entries.mapNotNull { (name, message) ->
 			LIST_ERROR.matchEntire(name)?.destructured?.let { (list, index, field) -> ListError(list, index.toInt(), field, message) }
 		}
-		val byCard = byList.byCard("experiences", ExperienceField::fromApiName)
+		val byExperience = byList.byCard("experiences", ExperienceField::fromApiName)
 		val byEducation = byList.byCard("educations", EducationField::fromApiName)
 		val byLanguage = byList.byCard("languages", LanguageField::fromApiName)
 		_state.update { state ->
@@ -472,7 +472,7 @@ class ResumeEditorViewModel(
 				saving = false,
 				serverErrors = byField,
 				experiences = state.experiences.mapIndexed { index, card ->
-					val errors = byCard[index] ?: return@mapIndexed card
+					val errors = byExperience[index] ?: return@mapIndexed card
 					card.copy(serverErrors = errors, expanded = true)
 				},
 				educations = state.educations.mapIndexed { index, card ->
@@ -481,11 +481,7 @@ class ResumeEditorViewModel(
 				languages = state.languages.mapIndexed { index, card ->
 					byLanguage[index]?.let { card.copy(serverErrors = it) } ?: card
 				},
-				saveError = if (byField.isEmpty() && byCard.isEmpty() && byEducation.isEmpty() && byLanguage.isEmpty()) {
-					error.toUiText()
-				} else {
-					null
-				},
+				saveError = if (listOf(byField, byExperience, byEducation, byLanguage).all { it.isEmpty() }) error.toUiText() else null,
 			)
 		}
 	}

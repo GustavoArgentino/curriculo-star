@@ -59,10 +59,10 @@ import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 import br.com.curriculostar.app.ui.education.EducationCard
-import br.com.curriculostar.app.ui.language.LanguageCard
 import br.com.curriculostar.app.ui.experience.ExperienceCard
 import br.com.curriculostar.app.ui.experience.ImprovementSheet
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
+import br.com.curriculostar.app.ui.language.LanguageCard
 import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
 import br.com.curriculostar.app.ui.pdf.PdfControls
 
@@ -270,7 +270,7 @@ fun ResumeEditorContent(
 
 				Text("Habilidades", style = MaterialTheme.typography.titleMedium)
 				Text(
-					"Adicione uma por vez, como \"Excel\" ou \"Inglês intermediário\". Elas ajudam na compatibilidade com as vagas.",
+					"Adicione uma por vez, como \"Excel\" ou \"Atendimento ao cliente\". Elas ajudam na compatibilidade com as vagas.",
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
