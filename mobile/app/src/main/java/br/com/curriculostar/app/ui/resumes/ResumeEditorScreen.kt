@@ -366,24 +366,24 @@ fun ResumeEditorContent(
 					hint = if (state.experiences.isEmpty()) null else "Remova as experiências para marcar esta opção.",
 					onChange = actions::markNoFormalExperience,
 				)
-				if (!state.form.noFormalExperience) {
+				if (state.showsExperiences) {
 					Text(
 						"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
-				}
-				state.experiences.forEachIndexed { index, card ->
-					key(card.key) {
-						ExperienceCard(
-							number = index + 1,
-							card = card,
-							enabled = !state.saving,
-							actions = actions,
-							improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
-							canImprove = state.canImprove(card),
-							improvementHint = state.improvementHint(card),
-						)
+					state.experiences.forEachIndexed { index, card ->
+						key(card.key) {
+							ExperienceCard(
+								number = index + 1,
+								card = card,
+								enabled = !state.saving,
+								actions = actions,
+								improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
+								canImprove = state.canImprove(card),
+								improvementHint = state.improvementHint(card),
+							)
+						}
 					}
 				}
 				OutlinedButton(

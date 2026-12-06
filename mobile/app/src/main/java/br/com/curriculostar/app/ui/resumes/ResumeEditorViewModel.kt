@@ -128,6 +128,9 @@ data class ResumeEditorUiState(
 	val skillSuggestions: List<String>
 		get() = skillSuggestionsFor(form.skills)
 
+	val showsExperiences: Boolean
+		get() = !form.noFormalExperience
+
 	val canMarkNoFormalExperience: Boolean
 		get() = experiences.isEmpty() && !saving
 

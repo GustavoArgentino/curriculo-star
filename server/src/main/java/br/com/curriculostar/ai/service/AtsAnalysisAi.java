@@ -7,6 +7,7 @@ import static br.com.curriculostar.ai.service.ResumeForAi.truncate;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,9 +44,9 @@ public class AtsAnalysisAi {
 	private static final int MAX_STRENGTHS = 3;
 	private static final int MAX_ALERTS = 5;
 	private static final int MAX_ADJUSTMENTS = 5;
-	private static final String EXPERIENCES_TARGET = "Experiências";
-	private static final String NO_FORMAL_EXPERIENCE = "Sem experiência formal ainda";
 	private static final int MAX_GAPS_IN_ALERT = 3;
+	private static final List<String> MISSING_EXPERIENCE_WORDS = List.of("experiencia", "estagio");
+	private static final String NO_FORMAL_EXPERIENCE = "Sem experiência formal ainda";
 
 	private final LanguageModel model;
 	private final JsonMapper json;
@@ -109,12 +110,16 @@ public class AtsAnalysisAi {
 				comments(response.byExperience(), recent));
 	}
 
-	private static boolean mentionsExperience(String alert) {
-		return alert.toLowerCase(Locale.ROOT).contains("experiência");
+	private static boolean mentionsExperience(String text) {
+		if (text == null) {
+			return false;
+		}
+		String plain = Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+		return MISSING_EXPERIENCE_WORDS.stream().anyMatch(plain::contains);
 	}
 
 	private static boolean isAboutExperiences(AtsResponse.Adjustment adjustment) {
-		return adjustment.target() != null && adjustment.target().strip().equalsIgnoreCase(EXPERIENCES_TARGET);
+		return mentionsExperience(adjustment.target());
 	}
 
 	private List<String> automaticAlerts(ResumeDetail resume) {

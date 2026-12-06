@@ -32,7 +32,7 @@ public record ResumeRequest(
 	public static final int LANGUAGE_LIMIT = 10;
 	public static final int COURSE_LIMIT = 20;
 
-	public ResumeData resumeData() {
-		return experiences.isEmpty() ? data : data.withFormalExperience();
+	public ResumeData dataToSave() {
+		return experiences.isEmpty() ? data : data.withNoFormalExperience(false);
 	}
 }
