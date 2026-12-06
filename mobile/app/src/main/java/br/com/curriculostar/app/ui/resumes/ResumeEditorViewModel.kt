@@ -54,6 +54,7 @@ import kotlinx.serialization.json.Json
 data class ResumeForm(
 	val values: Map<ResumeField, String> = ResumeField.entries.associateWith { "" },
 	val skills: List<String> = emptyList(),
+	val noFormalExperience: Boolean = false,
 ) {
 	val title: String get() = value(ResumeField.TITLE)
 
@@ -73,6 +74,7 @@ data class ResumeForm(
 			linkedin = optional(ResumeField.LINKEDIN),
 			objective = optional(ResumeField.OBJECTIVE),
 			skills = skills,
+			noFormalExperience = noFormalExperience,
 		)
 	}
 
@@ -88,6 +90,7 @@ data class ResumeForm(
 				ResumeField.OBJECTIVE to data.objective.orEmpty(),
 			),
 			skills = data.skills,
+			noFormalExperience = data.noFormalExperience,
 		)
 	}
 }
@@ -124,6 +127,9 @@ data class ResumeEditorUiState(
 
 	val skillSuggestions: List<String>
 		get() = skillSuggestionsFor(form.skills)
+
+	val canMarkNoFormalExperience: Boolean
+		get() = experiences.isEmpty() && !saving
 
 	val canAddExperience: Boolean
 		get() = experiences.size < EXPERIENCES_LIMIT && !saving
@@ -269,7 +275,18 @@ class ResumeEditorViewModel(
 	override fun addExperience() {
 		if (!_state.value.canAddExperience) return
 		val card = ExperienceCardState(key = nextKey++, id = null, form = ExperienceForm(), expanded = true)
-		_state.update { it.copy(experiences = it.experiences + card, saveError = null) }
+		_state.update {
+			it.copy(
+				form = it.form.copy(noFormalExperience = false),
+				experiences = it.experiences + card,
+				saveError = null,
+			)
+		}
+	}
+
+	override fun markNoFormalExperience(marked: Boolean) {
+		if (marked && !_state.value.canMarkNoFormalExperience) return
+		_state.update { it.copy(form = it.form.copy(noFormalExperience = marked), saveError = null) }
 	}
 
 	override fun removeExperience(key: Int) {

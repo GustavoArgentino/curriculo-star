@@ -861,4 +861,54 @@ class ResumeEditorViewModelTest {
 		assertEquals(mapOf(CourseField.YEAR to "Informe um ano a partir de 1950."), cards[1].serverErrors)
 		assertFalse(viewModel.state.value.canSave)
 	}
+
+	@Test
+	fun `marking no formal experience is saved with the resume`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+
+		viewModel.markNoFormalExperience(true)
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertTrue(repository.resumes.getValue("new1").noFormalExperience)
+	}
+
+	@Test
+	fun `adding an experience unmarks no formal experience`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData().copy(noFormalExperience = true)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
+		advanceUntilIdle()
+		assertTrue(viewModel.state.value.form.noFormalExperience)
+
+		viewModel.addExperience()
+
+		assertFalse(viewModel.state.value.form.noFormalExperience)
+		assertEquals(1, viewModel.state.value.experiences.size)
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+	}
+
+	@Test
+	fun `no formal experience can only be marked while there are no experiences`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.addFilledExperience("Loja")
+		assertFalse(viewModel.state.value.canMarkNoFormalExperience)
+
+		viewModel.markNoFormalExperience(true)
+
+		assertFalse(viewModel.state.value.form.noFormalExperience)
+	}
+
+	@Test
+	fun `unmarking no formal experience shows the change as unsaved`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData().copy(noFormalExperience = true)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+		viewModel.markNoFormalExperience(false)
+
+		assertFalse(viewModel.state.value.form.noFormalExperience)
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+	}
 }
