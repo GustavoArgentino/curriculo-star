@@ -8,5 +8,7 @@ interface ResumeEditorActions : ExperienceCardActions {
 	fun addSkill(text: String): Boolean
 	fun removeSkill(skill: String)
 	fun addExperience()
+	fun acceptImprovement()
+	fun discardImprovement()
 	fun save()
 }

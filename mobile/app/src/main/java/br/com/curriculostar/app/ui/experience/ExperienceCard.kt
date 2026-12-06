@@ -48,6 +48,9 @@ fun ExperienceCard(
 	card: ExperienceCardState,
 	enabled: Boolean,
 	actions: ExperienceCardActions,
+	improvement: ImprovementUiState,
+	canImprove: Boolean,
+	improvementHint: String?,
 	modifier: Modifier = Modifier,
 ) {
 	val form = card.form
@@ -123,6 +126,9 @@ fun ExperienceCard(
 				}
 				DescriptionField(form, errors[ExperienceField.DESCRIPTION], enabled) {
 					actions.changeExperience(card.key, ExperienceField.DESCRIPTION, it)
+				}
+				if (card.id != null) {
+					ExperienceImprovement(improvement, canImprove, improvementHint) { actions.improveExperience(card.key) }
 				}
 				TextButton(
 					onClick = { actions.removeExperience(card.key) },

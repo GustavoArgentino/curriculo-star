@@ -4,12 +4,17 @@ import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
+import br.com.curriculostar.app.testutil.FakeAnalysisRepository
 import br.com.curriculostar.app.testutil.FakeResumeRepository
+import br.com.curriculostar.app.testutil.analysisInProgress
+import br.com.curriculostar.app.testutil.completedImprovement
+import br.com.curriculostar.app.testutil.failedAnalysis
 import br.com.curriculostar.app.testutil.MainDispatcherRule
 import br.com.curriculostar.app.testutil.sampleData
 import br.com.curriculostar.app.testutil.sampleExperience
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.experience.ExperienceField
+import br.com.curriculostar.app.ui.experience.ImprovementUiState
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -27,6 +32,7 @@ class ResumeEditorViewModelTest {
 	val mainRule = MainDispatcherRule()
 
 	private val repository = FakeResumeRepository()
+	private val analyses = FakeAnalysisRepository()
 
 	private fun ResumeEditorViewModel.fillRequired() {
 		change(ResumeField.TITLE, "Estágio em TI")
@@ -49,12 +55,12 @@ class ResumeEditorViewModelTest {
 			Experience("e1", sampleExperience("IFSP")),
 			Experience("e2", sampleExperience("Prefeitura")),
 		)
-		return ResumeEditorViewModel(repository, resumeId = "c1")
+		return ResumeEditorViewModel(repository, analyses, resumeId = "c1")
 	}
 
 	@Test
 	fun `new form shows no errors before touching the fields and cannot be saved`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 
 		val state = viewModel.state.value
 		assertEquals(emptyMap<ResumeField, String>(), state.visibleErrors)
@@ -63,7 +69,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `shows the error below the field when the email is invalid`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 
 		viewModel.change(ResumeField.EMAIL, "ana@")
@@ -74,7 +80,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `title longer than 80 characters cannot be saved`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 
 		viewModel.change(ResumeField.TITLE, "a".repeat(81))
@@ -85,7 +91,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `adds and removes skills within the limits`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 
 		viewModel.addSkill("  Kotlin ")
 		viewModel.addSkill("kotlin")
@@ -100,7 +106,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `does not accept more than 30 skills`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 
 		repeat(31) { viewModel.addSkill("Habilidade $it") }
 
@@ -110,7 +116,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `saving a new resume creates it on the server`() = runTest(mainRule.dispatcher) {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 		viewModel.addSkill("Kotlin")
 
@@ -129,7 +135,7 @@ class ResumeEditorViewModelTest {
 	@Test
 	fun `edit loads the resume and save updates the same id`() = runTest(mainRule.dispatcher) {
 		repository.resumes["c7"] = sampleData("Estágio em TI")
-		val viewModel = ResumeEditorViewModel(repository, resumeId = "c7")
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c7")
 		assertTrue(viewModel.state.value.loading)
 		advanceUntilIdle()
 
@@ -144,7 +150,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `shows the message when the server rejects the save`() = runTest(mainRule.dispatcher) {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 		repository.failure = ErrorReason.Server("A requisição tem dados inválidos.")
 
@@ -158,7 +164,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `shows the server reported error below the field`() = runTest(mainRule.dispatcher) {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 		repository.errorWithFields = NetworkError(
 			ErrorReason.Server("A requisição tem dados inválidos."),
@@ -175,7 +181,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `nonexistent resume or one from another user shows not found`() = runTest(mainRule.dispatcher) {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = "from-another-user")
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "from-another-user")
 		advanceUntilIdle()
 
 		assertTrue(viewModel.state.value.notFound)
@@ -184,7 +190,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `experiences added to a new resume are saved with it`() = runTest(mainRule.dispatcher) {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 		viewModel.addFilledExperience("Prefeitura de Hortolândia")
 
@@ -213,7 +219,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `does not add more than 20 experiences`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 
 		repeat(21) { viewModel.addExperience() }
 
@@ -223,7 +229,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `an invalid card blocks the save and shows the error below its field`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 		val key = viewModel.addFilledExperience("IFSP")
 
@@ -238,7 +244,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `a new card shows all its errors once it is edited`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		viewModel.fillRequired()
 		viewModel.addExperience()
 		val key = viewModel.state.value.experiences.single().key
@@ -301,7 +307,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `a new resume has unsaved changes once something is typed`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		assertFalse(viewModel.state.value.hasUnsavedChanges)
 
 		viewModel.addExperience()
@@ -316,7 +322,7 @@ class ResumeEditorViewModelTest {
 			Experience("e1", sampleExperience("IFSP")),
 			Experience("e2", sampleExperience("Prefeitura")),
 		)
-		val viewModel = ResumeEditorViewModel(repository, resumeId = "c1", focusedExperienceId = "e2")
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1", focusedExperienceId = "e2")
 		advanceUntilIdle()
 
 		assertEquals(listOf(false, true), viewModel.state.value.experiences.map { it.expanded })
@@ -324,7 +330,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `suggests common first job skills`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 
 		val suggestions = viewModel.state.value.skillSuggestions
 
@@ -333,7 +339,7 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `tapping a suggestion adds the skill and hides it`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		val suggestion = SKILL_SUGGESTIONS.first()
 
 		viewModel.addSkill(suggestion)
@@ -345,7 +351,7 @@ class ResumeEditorViewModelTest {
 	@Test
 	fun `hides suggestions already added with another case`() = runTest(mainRule.dispatcher) {
 		repository.resumes["c1"] = sampleData().copy(skills = listOf(SKILL_SUGGESTIONS.last().uppercase()))
-		val viewModel = ResumeEditorViewModel(repository, resumeId = "c1")
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
 		advanceUntilIdle()
 
 		assertFalse(SKILL_SUGGESTIONS.last() in viewModel.state.value.skillSuggestions)
@@ -354,12 +360,102 @@ class ResumeEditorViewModelTest {
 
 	@Test
 	fun `a suggestion still respects the skills limit`() {
-		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
 		repeat(30) { viewModel.addSkill("Habilidade $it") }
 
 		viewModel.addSkill(SKILL_SUGGESTIONS.first())
 
 		assertEquals(30, viewModel.state.value.form.skills.size)
 		assertEquals("Use no máximo 30 habilidades.", viewModel.state.value.skillError)
+	}
+
+	@Test
+	fun `the AI is available only on saved experiences without unsaved changes`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val saved = viewModel.state.value.experiences.first()
+		assertTrue(viewModel.state.value.canImprove(saved))
+
+		viewModel.change(ResumeField.OBJECTIVE, "Objetivo ainda não salvo")
+
+		assertFalse(viewModel.state.value.canImprove(saved))
+		assertEquals("Salve as alterações do currículo antes: a IA reescreve o texto salvo.", viewModel.state.value.improvementHint(saved))
+	}
+
+	@Test
+	fun `a new experience cannot use the AI`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+
+		viewModel.addExperience()
+
+		assertFalse(viewModel.state.value.canImprove(viewModel.state.value.experiences.first()))
+	}
+
+	@Test
+	fun `improving shows the progress and then the comparison with the saved text`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val key = viewModel.state.value.experiences[1].key
+		analyses.statusResponses = ArrayDeque(listOf(analysisInProgress(), completedImprovement("Organizei os empréstimos.")))
+
+		viewModel.improveExperience(key)
+		assertEquals(ImprovementUiState.Processing(key), viewModel.state.value.improvement)
+		advanceUntilIdle()
+
+		assertEquals(listOf("c1" to "e2"), analyses.requests)
+		assertEquals(
+			ImprovementUiState.Suggested(key, sampleExperience().description!!, "Organizei os empréstimos."),
+			viewModel.state.value.improvement,
+		)
+	}
+
+	@Test
+	fun `accepting copies the suggestion to the card without saving`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val key = viewModel.state.value.experiences.first().key
+		analyses.statusResponses = ArrayDeque(listOf(completedImprovement("Organizei os empréstimos.")))
+		viewModel.improveExperience(key)
+		advanceUntilIdle()
+
+		viewModel.acceptImprovement()
+
+		val card = viewModel.state.value.experiences.first()
+		assertEquals("Organizei os empréstimos.", card.form.value(ExperienceField.DESCRIPTION))
+		assertEquals(ImprovementUiState.Idle, viewModel.state.value.improvement)
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+		assertEquals(sampleExperience().description, repository.experiences.getValue("c1").first().data.description)
+	}
+
+	@Test
+	fun `discarding keeps the text of the card`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val key = viewModel.state.value.experiences.first().key
+		analyses.statusResponses = ArrayDeque(listOf(completedImprovement("Organizei os empréstimos.")))
+		viewModel.improveExperience(key)
+		advanceUntilIdle()
+
+		viewModel.discardImprovement()
+
+		assertEquals(sampleExperience().description, viewModel.state.value.experiences.first().form.value(ExperienceField.DESCRIPTION))
+		assertEquals(ImprovementUiState.Idle, viewModel.state.value.improvement)
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+	}
+
+	@Test
+	fun `an AI error shows the message on the card`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val key = viewModel.state.value.experiences.first().key
+		analyses.statusResponses = ArrayDeque(listOf(failedAnalysis("A IA não respondeu no formato esperado. Tente de novo.")))
+
+		viewModel.improveExperience(key)
+		advanceUntilIdle()
+
+		assertEquals(
+			ImprovementUiState.Failed(key, UiText.Plain("A IA não respondeu no formato esperado. Tente de novo.")),
+			viewModel.state.value.improvement,
+		)
 	}
 }

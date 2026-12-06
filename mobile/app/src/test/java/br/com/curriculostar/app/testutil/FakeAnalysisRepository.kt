@@ -88,6 +88,13 @@ fun completedCompatibility(score: Int) = Analysis(
 	},
 )
 
+fun completedImprovement(description: String) = Analysis(
+	id = "a1",
+	type = "STAR_IMPROVEMENT",
+	status = AnalysisStatus.COMPLETED,
+	result = buildJsonObject { put("description", description) },
+)
+
 fun analysisInProgress() = Analysis(id = "a1", type = "STAR_IMPROVEMENT", status = AnalysisStatus.PROCESSING)
 
 fun failedAnalysis(message: String) =
