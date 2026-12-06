@@ -1,5 +1,7 @@
 package br.com.curriculostar.app.data.gap
 
+import br.com.curriculostar.app.data.course.dto.Course
+import br.com.curriculostar.app.data.course.dto.CourseData
 import br.com.curriculostar.app.data.education.dto.Education
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.gap.dto.Gap
@@ -23,13 +25,14 @@ class GapsTest {
 	}
 
 	@Test
-	fun `finds the gaps of the education and points to its card`() {
+	fun `finds the gaps of the education and the course and points to their cards`() {
 		val detail = ResumeDetail(
 			id = "c1",
 			data = sampleData().copy(objective = "Atuar em [qual área?]"),
 			experiences = listOf(Experience("e1", sampleExperience("IFSP"))),
 			educations = listOf(Education("f1", sampleEducation("[qual escola?]"))),
 			languages = emptyList(),
+			courses = listOf(Course("c1", CourseData("Excel", "[qual escola?]", 2024, null))),
 			updatedAt = "2026-12-01T12:00:00Z",
 		)
 
@@ -37,6 +40,7 @@ class GapsTest {
 			listOf(
 				Gap("Currículo", field = "Objetivo", excerpt = "[qual área?]"),
 				Gap("Informática — [qual escola?]", educationId = "f1", field = "Instituição", excerpt = "[qual escola?]"),
+				Gap("Excel", courseId = "c1", field = "Instituição", excerpt = "[qual escola?]"),
 			),
 			findGaps(detail),
 		)

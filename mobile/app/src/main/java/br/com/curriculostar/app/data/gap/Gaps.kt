@@ -52,7 +52,14 @@ fun findGaps(detail: ResumeDetail): List<Gap> {
 			Gap(where, educationId = education.id, field = field, excerpt = excerpt)
 		}
 	}
-	return ofResume + ofExperiences + ofEducations
+	val ofCourses = detail.courses.flatMap { course ->
+		val where = course.data.name.trim()
+		val fields = listOf("Nome do curso" to course.data.name, "Instituição" to course.data.institution)
+		search(where, fields) { field, excerpt ->
+			Gap(where, courseId = course.id, field = field, excerpt = excerpt)
+		}
+	}
+	return ofResume + ofExperiences + ofEducations + ofCourses
 }
 
 fun countGaps(data: ExperienceData): Int =
