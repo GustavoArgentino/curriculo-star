@@ -12,4 +12,5 @@ data class ResumeData(
 	val linkedin: String?,
 	val objective: String?,
 	val skills: List<String>,
+	val noFormalExperience: Boolean,
 )

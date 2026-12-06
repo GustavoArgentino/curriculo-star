@@ -61,14 +61,14 @@ public class ResumeService {
 
 	@Transactional
 	public ResumeDetail create(UUID profileId, ResumeRequest request) {
-		Resume resume = resumes.save(new Resume(profileId, request.data()));
+		Resume resume = resumes.save(new Resume(profileId, request.dataToSave()));
 		return saveLists(resume, request);
 	}
 
 	@Transactional
 	public ResumeDetail update(UUID profileId, UUID id, ResumeRequest request) {
 		Resume resume = findForProfile(profileId, id);
-		resume.update(request.data());
+		resume.update(request.dataToSave());
 		return saveLists(resume, request);
 	}
 

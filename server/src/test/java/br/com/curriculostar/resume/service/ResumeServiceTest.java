@@ -71,8 +71,12 @@ class ResumeServiceTest {
 		when(courses.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 	}
 
+	private static ResumeData withoutFormalExperience() {
+		return new ResumeData("Primeiro emprego", "Ana Souza", null, "ana@email.com", null, null, null, List.of(), true);
+	}
+
 	private static ResumeData data() {
-		return new ResumeData("Estágio em TI", "Ana Souza", null, "ana@email.com", null, null, null, List.of());
+		return new ResumeData("Estágio em TI", "Ana Souza", null, "ana@email.com", null, null, null, List.of(), false);
 	}
 
 	private static ExperienceData experience(String organization) {
@@ -236,5 +240,32 @@ class ResumeServiceTest {
 				List.of(new CourseRequest(UUID.randomUUID(), new CourseData("Excel", null, null, null))))))
 				.isInstanceOf(ResourceNotFoundException.class);
 		verify(courses, never()).saveAll(anyList());
+	}
+
+	@Test
+	void theNoFormalExperienceMarkIsSavedWhenThereAreNoExperiences() {
+		ResumeDetail detail = service.create(profile,
+				new ResumeRequest(withoutFormalExperience(), List.of(), List.of(), List.of(), List.of()));
+
+		assertThat(detail.data().noFormalExperience()).isTrue();
+	}
+
+	@Test
+	void theNoFormalExperienceMarkIsSavedAsFalseWhenThereAreExperiences() {
+		when(experiences.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
+
+		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(withoutFormalExperience(),
+				List.of(new ExperienceRequest(null, experience("Loja"))), List.of(), List.of(), List.of()));
+
+		assertThat(detail.data().noFormalExperience()).isFalse();
+	}
+
+	@Test
+	void duplicateCopiesTheNoFormalExperienceMark() {
+		resume.update(withoutFormalExperience());
+
+		ResumeDetail copy = service.duplicate(profile, resumeId);
+
+		assertThat(copy.data().noFormalExperience()).isTrue();
 	}
 }

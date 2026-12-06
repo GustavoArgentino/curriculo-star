@@ -12,6 +12,7 @@ interface ResumeEditorActions : ExperienceCardActions, EducationCardActions, Lan
 	fun addSkill(text: String): Boolean
 	fun removeSkill(skill: String)
 	fun addExperience()
+	fun markNoFormalExperience(marked: Boolean)
 	fun addEducation()
 	fun addLanguage()
 	fun addCourse()

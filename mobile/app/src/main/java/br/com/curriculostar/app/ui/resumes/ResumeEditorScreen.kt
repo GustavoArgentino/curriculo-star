@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -49,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -357,22 +360,30 @@ fun ResumeEditorContent(
 				}
 
 				Text("Experiências", style = MaterialTheme.typography.titleMedium)
-				Text(
-					"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				NoFormalExperienceOption(
+					marked = state.form.noFormalExperience,
+					enabled = state.canMarkNoFormalExperience,
+					hint = if (state.experiences.isEmpty()) null else "Remova as experiências para marcar esta opção.",
+					onChange = actions::markNoFormalExperience,
 				)
-				state.experiences.forEachIndexed { index, card ->
-					key(card.key) {
-						ExperienceCard(
-							number = index + 1,
-							card = card,
-							enabled = !state.saving,
-							actions = actions,
-							improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
-							canImprove = state.canImprove(card),
-							improvementHint = state.improvementHint(card),
-						)
+				if (state.showsExperiences) {
+					Text(
+						"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+					state.experiences.forEachIndexed { index, card ->
+						key(card.key) {
+							ExperienceCard(
+								number = index + 1,
+								card = card,
+								enabled = !state.saving,
+								actions = actions,
+								improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
+								canImprove = state.canImprove(card),
+								improvementHint = state.improvementHint(card),
+							)
+						}
 					}
 				}
 				OutlinedButton(
@@ -418,6 +429,30 @@ fun ResumeEditorContent(
 					)
 				}
 			}
+		}
+	}
+}
+
+@Composable
+private fun NoFormalExperienceOption(
+	marked: Boolean,
+	enabled: Boolean,
+	hint: String?,
+	onChange: (Boolean) -> Unit,
+) {
+	Column {
+		Row(
+			verticalAlignment = Alignment.CenterVertically,
+			modifier = Modifier
+				.fillMaxWidth()
+				.toggleable(value = marked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+		) {
+			Checkbox(checked = marked, onCheckedChange = null, enabled = enabled)
+			Spacer(Modifier.width(8.dp))
+			Text("Ainda não tenho experiência formal", style = MaterialTheme.typography.bodyLarge)
+		}
+		hint?.let {
+			Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 		}
 	}
 }
