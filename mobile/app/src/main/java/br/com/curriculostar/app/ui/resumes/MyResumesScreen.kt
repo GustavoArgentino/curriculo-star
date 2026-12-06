@@ -72,12 +72,12 @@ private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 fun MyResumesScreen(
 	onSignOut: () -> Unit,
 	onCreate: () -> Unit,
-	onEdit: (resumeId: String, experienceId: String?) -> Unit,
+	onEdit: (resumeId: String, cardId: String?) -> Unit,
 ) {
 	val profileViewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
 	val resumesViewModel = appViewModel { ResumesViewModel(it.resumeRepository) }
 	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.pdfRepository) }
-	PdfControls(pdf, onOpenGap = { id, gap -> onEdit(id, gap.experienceId) })
+	PdfControls(pdf, onOpenGap = { id, gap -> onEdit(id, gap.cardId) })
 	val profile by profileViewModel.state.collectAsStateWithLifecycle()
 	val resumes by resumesViewModel.state.collectAsStateWithLifecycle()
 	val notice by resumesViewModel.notice.collectAsStateWithLifecycle()

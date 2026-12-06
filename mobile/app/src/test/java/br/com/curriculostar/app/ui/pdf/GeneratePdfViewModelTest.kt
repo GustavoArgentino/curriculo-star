@@ -54,8 +54,8 @@ class GeneratePdfViewModelTest {
 		val withGaps = viewModel.state.value as GeneratePdfUiState.WithGaps
 		assertEquals(
 			listOf(
-				Gap(where = "Currículo", experienceId = null, field = "Objetivo", excerpt = "[qual área?]"),
-				Gap(where = "Desenvolvedor — IFSP", experienceId = "e1", field = "O que você fazia", excerpt = "[qual foi o efeito?]"),
+				Gap(where = "Currículo", cardId = null, field = "Objetivo", excerpt = "[qual área?]"),
+				Gap(where = "Desenvolvedor — IFSP", cardId = "e1", field = "O que você fazia", excerpt = "[qual foi o efeito?]"),
 			),
 			withGaps.gaps,
 		)
@@ -66,7 +66,7 @@ class GeneratePdfViewModelTest {
 	@Test
 	fun `gaps reported by the server also block`() = runTest(mainRule.dispatcher) {
 		resumes.resumes["c1"] = sampleData("Estágio em TI")
-		val fromServer = Gap(where = "Caixa — Mercado", experienceId = "e9", field = "Ação", excerpt = "[o quê?]")
+		val fromServer = Gap(where = "Caixa — Mercado", cardId = "e9", field = "Ação", excerpt = "[o quê?]")
 		pdfs.failure = NetworkError(ErrorReason.Server("Complete as lacunas."), status = 422, gaps = listOf(fromServer))
 
 		viewModel.generate("c1")
