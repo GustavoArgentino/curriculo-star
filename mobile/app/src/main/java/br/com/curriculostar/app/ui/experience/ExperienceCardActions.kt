@@ -11,4 +11,5 @@ interface ExperienceCardActions {
 	fun chooseExperienceStart(key: Int, date: LocalDate)
 	fun chooseExperienceEnd(key: Int, date: LocalDate)
 	fun markExperienceAsCurrent(key: Int, current: Boolean)
+	fun improveExperience(key: Int)
 }
