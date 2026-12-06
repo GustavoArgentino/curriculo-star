@@ -17,7 +17,7 @@ private fun experienceFields(data: ExperienceData) = listOf(
 	"O que você fazia" to data.description,
 )
 
-fun educationTitle(data: EducationData): String = "${data.course.trim()} — ${data.institution.trim()}"
+private fun educationTitle(data: EducationData): String = "${data.course.trim()} — ${data.institution.trim()}"
 
 private fun search(where: String, fields: List<Pair<String, String?>>, gap: (String, String) -> Gap): List<Gap> =
 	fields.flatMap { (field, value) ->

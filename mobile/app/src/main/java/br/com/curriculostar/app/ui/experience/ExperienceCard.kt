@@ -33,14 +33,13 @@ import androidx.compose.ui.unit.dp
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.data.gap.countGaps
+import br.com.curriculostar.app.ui.common.DateBeingEdited
 import br.com.curriculostar.app.ui.common.DateChooser
 import br.com.curriculostar.app.ui.common.DateField
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.asString
 import br.com.curriculostar.app.ui.common.formatted
 import java.time.LocalDate
-
-private enum class DateBeingEdited { START, END }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
