@@ -29,6 +29,7 @@ class GapsTest {
 			data = sampleData().copy(objective = "Atuar em [qual área?]"),
 			experiences = listOf(Experience("e1", sampleExperience("IFSP"))),
 			educations = listOf(Education("f1", sampleEducation("[qual escola?]"))),
+			languages = emptyList(),
 			updatedAt = "2026-12-01T12:00:00Z",
 		)
 

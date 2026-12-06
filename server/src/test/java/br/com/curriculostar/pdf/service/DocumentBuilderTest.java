@@ -17,10 +17,13 @@ import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
+import br.com.curriculostar.resume.dto.LanguageData;
+import br.com.curriculostar.resume.dto.LanguageResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.model.EducationLevel;
 import br.com.curriculostar.resume.model.ExperienceType;
+import br.com.curriculostar.resume.model.LanguageLevel;
 
 class DocumentBuilderTest {
 
@@ -33,7 +36,12 @@ class DocumentBuilderTest {
 
 	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences,
 			List<EducationResponse> educations) {
-		return new ResumeDetail(UUID.randomUUID(), resume, experiences, educations, Instant.now());
+		return detail(resume, experiences, educations, List.of());
+	}
+
+	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences,
+			List<EducationResponse> educations, List<LanguageResponse> languages) {
+		return new ResumeDetail(UUID.randomUUID(), resume, experiences, educations, languages, Instant.now());
 	}
 
 	private static EducationResponse education(String course, String institution, LocalDate start, LocalDate end) {
@@ -138,5 +146,16 @@ class DocumentBuilderTest {
 				new DocumentEducation("Informática — ETEC", "Técnico · conclusão em dez/2024"),
 				new DocumentEducation("Administração — Senac", "Técnico · desde mar/2023"),
 				new DocumentEducation("Ensino médio — E.E. Paulo Freire", "Técnico"));
+	}
+
+	@Test
+	void listsTheLanguagesWithTheLevelAfterTheEducation() {
+		ResumeDocument document = builder.build(detail(resume(null, List.of("Excel")), List.of(),
+				List.of(education("Informática", "ETEC", null, null)), List.of(
+						new LanguageResponse(UUID.randomUUID(), new LanguageData(" Inglês ", LanguageLevel.INTERMEDIATE)),
+						new LanguageResponse(UUID.randomUUID(), new LanguageData("Espanhol", LanguageLevel.BASIC)))));
+
+		assertThat(document.languages()).containsExactly("Inglês — Intermediário", "Espanhol — Básico");
+		assertThat(document.sections()).containsExactly("Formação", "Idiomas", "Habilidades");
 	}
 }
