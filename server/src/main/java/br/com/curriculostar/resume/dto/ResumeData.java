@@ -37,9 +37,6 @@ public record ResumeData(
 		@Size(max = 500, message = "Use no máximo 500 caracteres.")
 		String objective,
 
-		@Size(max = 1000, message = "Use no máximo 1000 caracteres.")
-		String education,
-
 		@NotNull(message = "Informe a lista de habilidades.")
 		@Size(max = 30, message = "Use no máximo 30 habilidades.")
 		List<@NotBlank(message = "A habilidade não pode ficar vazia.") @Size(max = 40, message = "Cada habilidade pode ter no máximo 40 caracteres.") String> skills) {
@@ -59,8 +56,7 @@ public record ResumeData(
 	}
 
 	public ResumeData withTitle(String newTitle) {
-		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, education,
-				skills);
+		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, skills);
 	}
 
 	@AssertTrue(message = "Essa habilidade já está na lista.")

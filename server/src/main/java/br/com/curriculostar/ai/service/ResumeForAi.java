@@ -10,9 +10,12 @@ import java.util.Objects;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.curriculostar.resume.dto.EducationData;
+import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
+import br.com.curriculostar.resume.dto.ResumeDetail;
 
 public final class ResumeForAi {
 
@@ -34,11 +37,13 @@ public final class ResumeForAi {
 				.toList();
 	}
 
-	public static Map<String, Object> data(ResumeData resume, List<ExperienceResponse> recent) {
+	public static Map<String, Object> data(ResumeDetail detail, List<ExperienceResponse> recent) {
+		ResumeData resume = detail.data();
 		Map<String, Object> data = new LinkedHashMap<>();
 		data.put("title", resume.title());
 		data.put("objective", textOrEmpty(resume.objective()));
-		data.put("education", textOrEmpty(resume.education()));
+		data.put("educations", detail.educations().stream().map(EducationResponse::data).map(ResumeForAi::education)
+				.toList());
 		data.put("skills", resume.skills());
 		data.put("city", textOrEmpty(resume.city()));
 		data.put("phone_provided", filled(resume.phone()));
@@ -74,6 +79,16 @@ public final class ResumeForAi {
 
 	public static String textOrEmpty(String text) {
 		return text == null ? "" : text;
+	}
+
+	private static Map<String, String> education(EducationData data) {
+		Map<String, String> fields = new LinkedHashMap<>();
+		fields.put("level", data.level().name());
+		fields.put("course", data.course());
+		fields.put("institution", data.institution());
+		fields.put("start", data.startDate() == null ? "" : data.startDate().toString());
+		fields.put("end", data.endDate() == null ? "" : data.endDate().toString());
+		return fields;
 	}
 
 	private static Map<String, String> experience(String id, ExperienceData data) {

@@ -25,8 +25,7 @@ import br.com.curriculostar.ai.dto.CompatibilityResponse;
 import br.com.curriculostar.ai.dto.CompatibilityResult;
 import br.com.curriculostar.ai.exception.AiFailureException;
 import br.com.curriculostar.jobs.dto.JobResponse;
-import br.com.curriculostar.resume.dto.ExperienceResponse;
-import br.com.curriculostar.resume.dto.ResumeData;
+import br.com.curriculostar.resume.dto.ResumeDetail;
 
 @Component
 public class CompatibilityAi {
@@ -53,9 +52,9 @@ public class CompatibilityAi {
 		}
 	}
 
-	public String compare(ResumeData resume, List<ExperienceResponse> experiences, JobResponse job) {
+	public String compare(ResumeDetail resume, JobResponse job) {
 		String data = ResumeForAi.delimited(json, "user_resume",
-				ResumeForAi.data(resume, ResumeForAi.mostRecent(experiences)))
+				ResumeForAi.data(resume, ResumeForAi.mostRecent(resume.experiences())))
 				+ "\n" + ResumeForAi.delimited(json, "job", jobData(job));
 		for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
 			String response = model.respondInJson(instructions, data, TEMPERATURE);
