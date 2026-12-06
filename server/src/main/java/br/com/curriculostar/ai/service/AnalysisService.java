@@ -220,12 +220,9 @@ public class AnalysisService {
 			case STAR_IMPROVEMENT -> starImprovement.improve(experiences
 					.search(profileId, analysis.getResumeId(), analysis.getExperienceId())
 					.data());
-			case RESUME_SCORE -> atsAnalysis.analyze(
-					resumes.search(profileId, analysis.getResumeId()).data(),
-					experiences.list(profileId, analysis.getResumeId()));
+			case RESUME_SCORE -> atsAnalysis.analyze(resumes.search(profileId, analysis.getResumeId()));
 			case COMPATIBILITY -> compatibility.compare(
-					resumes.search(profileId, analysis.getResumeId()).data(),
-					experiences.list(profileId, analysis.getResumeId()),
+					resumes.search(profileId, analysis.getResumeId()),
 					jobs.detail(profileId, analysis.getJobId()));
 		};
 	}

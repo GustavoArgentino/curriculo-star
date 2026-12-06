@@ -18,7 +18,7 @@ import br.com.curriculostar.resume.util.Texts;
 
 @Entity
 @Table(name = "experiences")
-public class Experience {
+public class Experience implements ResumeItem<ExperienceData> {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
@@ -68,6 +68,7 @@ public class Experience {
 		return copy;
 	}
 
+	@Override
 	public void update(ExperienceData data, int position) {
 		this.position = position;
 		this.type = data.type();
@@ -79,6 +80,7 @@ public class Experience {
 		this.updatedAt = Instant.now();
 	}
 
+	@Override
 	public UUID getId() {
 		return id;
 	}

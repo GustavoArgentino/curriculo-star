@@ -46,8 +46,6 @@ public class Resume {
 
 	private String objective;
 
-	private String education;
-
 	@JdbcTypeCode(SqlTypes.ARRAY)
 	@Column(nullable = false, columnDefinition = "text[]")
 	private List<String> skills = new ArrayList<>();
@@ -75,7 +73,6 @@ public class Resume {
 		this.phone = Texts.textOrNull(data.phone());
 		this.linkedin = Texts.textOrNull(data.linkedin());
 		this.objective = Texts.textOrNull(data.objective());
-		this.education = Texts.textOrNull(data.education());
 		this.skills = new ArrayList<>(data.skills().stream().map(String::trim).toList());
 		this.updatedAt = Instant.now();
 	}
@@ -97,7 +94,6 @@ public class Resume {
 	}
 
 	public ResumeData data() {
-		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, education,
-				List.copyOf(skills));
+		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, List.copyOf(skills));
 	}
 }

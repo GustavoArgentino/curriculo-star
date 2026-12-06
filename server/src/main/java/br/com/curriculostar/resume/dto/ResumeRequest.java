@@ -13,7 +13,12 @@ public record ResumeRequest(
 
 		@NotNull(message = "Informe a lista de experiências.")
 		@Size(max = EXPERIENCE_LIMIT, message = "Use no máximo {max} experiências.")
-		List<@NotNull(message = "A experiência não pode ficar vazia.") @Valid ExperienceRequest> experiences) {
+		List<@NotNull(message = "A experiência não pode ficar vazia.") @Valid ExperienceRequest> experiences,
+
+		@NotNull(message = "Informe a lista de formações.")
+		@Size(max = EDUCATION_LIMIT, message = "Use no máximo {max} formações.")
+		List<@NotNull(message = "A formação não pode ficar vazia.") @Valid EducationRequest> educations) {
 
 	public static final int EXPERIENCE_LIMIT = 20;
+	public static final int EDUCATION_LIMIT = 10;
 }
