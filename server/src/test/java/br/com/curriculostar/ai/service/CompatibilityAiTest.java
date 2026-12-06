@@ -21,6 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
 import br.com.curriculostar.ai.client.LanguageModel;
 import br.com.curriculostar.ai.exception.AiFailureException;
 import br.com.curriculostar.jobs.dto.JobResponse;
+import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.dto.CourseResponse;
 import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
@@ -50,6 +52,7 @@ class CompatibilityAiTest {
 				EducationLevel.TECHNICAL, null, LocalDate.of(2024, 12, 1)));
 		return new ResumeDetail(UUID.randomUUID(), resume(), experiences(), List.of(etec),
 				List.of(new LanguageResponse(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))),
+				List.of(new CourseResponse(UUID.randomUUID(), new CourseData("Lógica de programação", "Senai", 2024, 40))),
 				Instant.now());
 	}
 
@@ -134,7 +137,8 @@ class CompatibilityAiTest {
 
 		assertThat(model.latestData).contains("\"educations\":[{\"level\":\"TECHNICAL\",\"course\":\"Informática\","
 				+ "\"institution\":\"ETEC\",\"start\":\"\",\"end\":\"2024-12-01\"}]")
-				.contains("\"languages\":[{\"name\":\"Inglês\",\"level\":\"BASIC\"}]");
+				.contains("\"languages\":[{\"name\":\"Inglês\",\"level\":\"BASIC\"}]")
+				.contains("\"courses\":[{\"name\":\"Lógica de programação\",\"institution\":\"Senai\",\"year\":\"2024\",\"hours\":\"40\"}]");
 	}
 
 	private static final class FakeModel implements LanguageModel {

@@ -11,10 +11,13 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
+import br.com.curriculostar.pdf.dto.DocumentCourse;
 import br.com.curriculostar.pdf.dto.DocumentEducation;
 import br.com.curriculostar.pdf.dto.DocumentExperience;
 import br.com.curriculostar.pdf.dto.Gap;
 import br.com.curriculostar.pdf.dto.ResumeDocument;
+import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.dto.CourseResponse;
 import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
@@ -42,6 +45,7 @@ public class DocumentBuilder {
 				text(resume.objective()),
 				detail.experiences().stream().map(e -> experience(e.data())).toList(),
 				detail.educations().stream().map(e -> education(e.data())).toList(),
+				detail.courses().stream().map(CourseResponse::data).map(DocumentBuilder::course).toList(),
 				detail.languages().stream().map(LanguageResponse::data).map(DocumentBuilder::language).toList(),
 				resume.skills().stream().map(String::trim).filter(h -> !h.isEmpty()).toList());
 	}
@@ -54,19 +58,25 @@ public class DocumentBuilder {
 				new Field("Telefone", resume.phone()), new Field("LinkedIn", resume.linkedin()),
 				new Field("Objetivo", resume.objective()),
 				new Field("Habilidades", String.join(", ", resume.skills())))
-				.forEach(field -> search(gaps, WHERE_IN_RESUME, null, null, field));
+				.forEach(field -> search(gaps, WHERE_IN_RESUME, null, null, null, field));
 		for (ExperienceResponse experience : detail.experiences()) {
 			ExperienceData data = experience.data();
 			String where = title(data);
 			fields(new Field("Organização", data.organization()), new Field("Cargo", data.role()),
 					new Field("O que você fazia", data.description()))
-					.forEach(field -> search(gaps, where, experience.id(), null, field));
+					.forEach(field -> search(gaps, where, experience.id(), null, null, field));
 		}
 		for (EducationResponse education : detail.educations()) {
 			EducationData data = education.data();
 			String where = title(data);
 			fields(new Field("Instituição", data.institution()), new Field("Curso ou área", data.course()))
-					.forEach(field -> search(gaps, where, null, education.id(), field));
+					.forEach(field -> search(gaps, where, null, education.id(), null, field));
+		}
+		for (CourseResponse course : detail.courses()) {
+			CourseData data = course.data();
+			String where = data.name().trim();
+			fields(new Field("Nome do curso", data.name()), new Field("Instituição", data.institution()))
+					.forEach(field -> search(gaps, where, null, null, course.id(), field));
 		}
 		return gaps;
 	}
@@ -81,6 +91,20 @@ public class DocumentBuilder {
 		String period = period(data);
 		return new DocumentEducation(title(data),
 				period == null ? data.level().label() : data.level().label() + " · " + period);
+	}
+
+	private static DocumentCourse course(CourseData data) {
+		List<String> details = new ArrayList<>();
+		if (text(data.institution()) != null) {
+			details.add(data.institution().trim());
+		}
+		if (data.year() != null) {
+			details.add(String.valueOf(data.year()));
+		}
+		if (data.hours() != null) {
+			details.add(data.hours() + " h");
+		}
+		return new DocumentCourse(data.name().trim(), details.isEmpty() ? null : String.join(" · ", details));
 	}
 
 	private static String language(LanguageData data) {
@@ -125,14 +149,14 @@ public class DocumentBuilder {
 		return List.of(fields);
 	}
 
-	private static void search(List<Gap> gaps, String where, UUID experienceId, UUID educationId,
+	private static void search(List<Gap> gaps, String where, UUID experienceId, UUID educationId, UUID courseId,
 			Field field) {
 		if (field.value() == null) {
 			return;
 		}
 		Matcher found = GAP.matcher(field.value());
 		while (found.find()) {
-			gaps.add(new Gap(where, experienceId, educationId, field.label(), found.group()));
+			gaps.add(new Gap(where, experienceId, educationId, courseId, field.label(), found.group()));
 		}
 	}
 

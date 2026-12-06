@@ -10,6 +10,8 @@ import java.util.Objects;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.dto.CourseResponse;
 import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
@@ -46,6 +48,7 @@ public final class ResumeForAi {
 		data.put("objective", textOrEmpty(resume.objective()));
 		data.put("educations", detail.educations().stream().map(EducationResponse::data).map(ResumeForAi::education)
 				.toList());
+		data.put("courses", detail.courses().stream().map(CourseResponse::data).map(ResumeForAi::course).toList());
 		data.put("languages", detail.languages().stream().map(LanguageResponse::data).map(ResumeForAi::language)
 				.toList());
 		data.put("skills", resume.skills());
@@ -92,6 +95,15 @@ public final class ResumeForAi {
 		fields.put("institution", data.institution());
 		fields.put("start", data.startDate() == null ? "" : data.startDate().toString());
 		fields.put("end", data.endDate() == null ? "" : data.endDate().toString());
+		return fields;
+	}
+
+	private static Map<String, String> course(CourseData data) {
+		Map<String, String> fields = new LinkedHashMap<>();
+		fields.put("name", data.name());
+		fields.put("institution", textOrEmpty(data.institution()));
+		fields.put("year", data.year() == null ? "" : data.year().toString());
+		fields.put("hours", data.hours() == null ? "" : data.hours().toString());
 		return fields;
 	}
 
