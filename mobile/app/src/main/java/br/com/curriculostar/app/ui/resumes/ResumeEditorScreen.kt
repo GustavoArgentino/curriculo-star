@@ -291,7 +291,7 @@ fun ResumeEditorContent(
 							card = card,
 							enabled = !state.saving,
 							actions = actions,
-							improvement = state.improvement.takeIf { it.belongsTo(card.key) } ?: ImprovementUiState.Idle,
+							improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
 							canImprove = state.canImprove(card),
 							improvementHint = state.improvementHint(card),
 						)

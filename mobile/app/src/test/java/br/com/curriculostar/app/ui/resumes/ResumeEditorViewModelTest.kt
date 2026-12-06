@@ -459,4 +459,33 @@ class ResumeEditorViewModelTest {
 			viewModel.state.value.improvement,
 		)
 	}
+
+	@Test
+	fun `removing the card while the AI works drops the suggestion`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val key = viewModel.state.value.experiences.first().key
+		analyses.statusResponses = ArrayDeque(listOf(analysisInProgress(), completedImprovement("Organizei os empréstimos.")))
+		viewModel.improveExperience(key)
+
+		viewModel.removeExperience(key)
+		advanceUntilIdle()
+
+		assertEquals(ImprovementUiState.Idle, viewModel.state.value.improvement)
+	}
+
+	@Test
+	fun `the comparison shows the text the card has when the suggestion arrives`() = runTest(mainRule.dispatcher) {
+		val viewModel = loadedWithTwoExperiences()
+		advanceUntilIdle()
+		val key = viewModel.state.value.experiences.first().key
+		analyses.statusResponses = ArrayDeque(listOf(analysisInProgress(), completedImprovement("Organizei os empréstimos.")))
+		viewModel.improveExperience(key)
+
+		viewModel.changeExperience(key, ExperienceField.DESCRIPTION, "Texto digitado enquanto a IA trabalhava")
+		advanceUntilIdle()
+
+		val suggested = viewModel.state.value.improvement as ImprovementUiState.Suggested
+		assertEquals("Texto digitado enquanto a IA trabalhava", suggested.original)
+	}
 }
