@@ -1,7 +1,12 @@
 package br.com.curriculostar.app.data.resume.dto
 
+import br.com.curriculostar.app.data.education.dto.EducationRequest
 import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ResumeRequest(val data: ResumeData, val experiences: List<ExperienceRequest>)
+data class ResumeRequest(
+	val data: ResumeData,
+	val experiences: List<ExperienceRequest>,
+	val educations: List<EducationRequest>,
+)

@@ -2,6 +2,7 @@ package br.com.curriculostar.app.ui.experience
 
 import br.com.curriculostar.app.data.experience.dto.ExperienceData
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
+import br.com.curriculostar.app.ui.common.describePeriod
 import java.time.LocalDate
 
 private val TEXT_FIELDS = listOf(
