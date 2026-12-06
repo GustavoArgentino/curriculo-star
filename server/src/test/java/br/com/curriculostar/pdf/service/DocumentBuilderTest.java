@@ -9,10 +9,13 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.curriculostar.pdf.dto.DocumentCourse;
 import br.com.curriculostar.pdf.dto.DocumentEducation;
 import br.com.curriculostar.pdf.dto.DocumentExperience;
 import br.com.curriculostar.pdf.dto.Gap;
 import br.com.curriculostar.pdf.dto.ResumeDocument;
+import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.dto.CourseResponse;
 import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
@@ -41,7 +44,12 @@ class DocumentBuilderTest {
 
 	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences,
 			List<EducationResponse> educations, List<LanguageResponse> languages) {
-		return new ResumeDetail(UUID.randomUUID(), resume, experiences, educations, languages, Instant.now());
+		return detail(resume, experiences, educations, languages, List.of());
+	}
+
+	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences,
+			List<EducationResponse> educations, List<LanguageResponse> languages, List<CourseResponse> courses) {
+		return new ResumeDetail(UUID.randomUUID(), resume, experiences, educations, languages, courses, Instant.now());
 	}
 
 	private static EducationResponse education(String course, String institution, LocalDate start, LocalDate end) {
@@ -113,14 +121,16 @@ class DocumentBuilderTest {
 				"Organizei as senhas. Com isso, [qual foi o efeito?]");
 
 		EducationResponse etec = education("Informática", "[qual escola?]", null, null);
+		CourseResponse excel = new CourseResponse(UUID.randomUUID(), new CourseData("Excel", "[qual escola?]", null, null));
 
 		List<Gap> gaps = builder.gaps(detail(resume("Atuar em [qual área?]", List.of("Excel")),
-				List.of(ong), List.of(etec)));
+				List.of(ong), List.of(etec), List.of(), List.of(excel)));
 
 		assertThat(gaps).containsExactly(
-				new Gap("Currículo", null, null, "Objetivo", "[qual área?]"),
-				new Gap("Voluntária — ONG Bairro Feliz", ong.id(), null, "O que você fazia", "[qual foi o efeito?]"),
-				new Gap("Informática — [qual escola?]", null, etec.id(), "Instituição", "[qual escola?]"));
+				new Gap("Currículo", null, null, null, "Objetivo", "[qual área?]"),
+				new Gap("Voluntária — ONG Bairro Feliz", ong.id(), null, null, "O que você fazia", "[qual foi o efeito?]"),
+				new Gap("Informática — [qual escola?]", null, etec.id(), null, "Instituição", "[qual escola?]"),
+				new Gap("Excel", null, null, excel.id(), "Instituição", "[qual escola?]"));
 	}
 
 	@Test
@@ -157,5 +167,19 @@ class DocumentBuilderTest {
 
 		assertThat(document.languages()).containsExactly("Inglês — Intermediário", "Espanhol — Básico");
 		assertThat(document.sections()).containsExactly("Formação", "Idiomas", "Habilidades");
+	}
+
+	@Test
+	void listsTheCoursesWithTheDetailsThatWereFilled() {
+		ResumeDocument document = builder.build(detail(resume(null, List.of("Excel")), List.of(),
+				List.of(education("Informática", "ETEC", null, null)),
+				List.of(new LanguageResponse(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))),
+				List.of(new CourseResponse(UUID.randomUUID(), new CourseData(" Excel básico ", "Fundação Bradesco", 2024, 20)),
+						new CourseResponse(UUID.randomUUID(), new CourseData("Primeiros socorros", " ", null, null)))));
+
+		assertThat(document.courses()).containsExactly(
+				new DocumentCourse("Excel básico", "Fundação Bradesco · 2024 · 20 h"),
+				new DocumentCourse("Primeiros socorros", null));
+		assertThat(document.sections()).containsExactly("Formação", "Cursos e certificados", "Idiomas", "Habilidades");
 	}
 }
