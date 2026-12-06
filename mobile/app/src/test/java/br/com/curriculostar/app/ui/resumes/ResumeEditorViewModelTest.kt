@@ -868,6 +868,7 @@ class ResumeEditorViewModelTest {
 		viewModel.fillRequired()
 
 		viewModel.markNoFormalExperience(true)
+		assertFalse(viewModel.state.value.showsExperiences)
 		viewModel.save()
 		advanceUntilIdle()
 
@@ -884,6 +885,7 @@ class ResumeEditorViewModelTest {
 		viewModel.addExperience()
 
 		assertFalse(viewModel.state.value.form.noFormalExperience)
+		assertTrue(viewModel.state.value.showsExperiences)
 		assertEquals(1, viewModel.state.value.experiences.size)
 		assertTrue(viewModel.state.value.hasUnsavedChanges)
 	}

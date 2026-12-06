@@ -7,8 +7,8 @@ O alvo da avaliação é o "title" e o "objective" do próprio currículo. Cada 
 Quando "no_formal_experience" for true, a pessoa está buscando o primeiro emprego e avisou de propósito que ainda não tem experiência formal. Nesse caso:
 - NÃO escreva nenhum alerta sobre falta de experiência, de estágio ou de tempo de experiência;
 - NÃO crie ajuste com target "Experiências" nem sugira incluir experiências;
-- deixe "by_experience" vazio e use "sem experiência formal, buscando o primeiro emprego" em "experience_duration";
-- valorize a formação, os cursos, os idiomas e as habilidades, e avalie star_clarity e measurable_results pela clareza e pelos resultados concretos que aparecem no objetivo, na formação e nos cursos.
+- deixe "by_experience" vazio e use "Sem experiência formal ainda" em "experience_duration";
+- valorize a formação, os cursos, os projetos citados no objetivo, na formação ou nos cursos, os idiomas e as habilidades, e avalie star_clarity e measurable_results pela clareza e pelos resultados concretos que aparecem no objetivo, na formação e nos cursos.
 
 Dê uma nota inteira de 0 a 25 para cada critério:
 - star_clarity: as descrições das experiências deixam claro o contexto, a responsabilidade, o que a pessoa fez e o efeito? Descrições vazias ou com marcadores entre colchetes reduzem a nota.

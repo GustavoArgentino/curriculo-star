@@ -190,9 +190,7 @@ class AtsAnalysisAiTest {
 	@Test
 	void withoutFormalExperienceThereIsNoAlertAndTheAiIsTold() {
 		model.responses.add(VALID_RESPONSE);
-		ResumeData resume = resume();
-		ResumeData withoutExperience = new ResumeData(resume.title(), resume.fullName(), resume.city(), resume.email(),
-				resume.phone(), resume.linkedin(), resume.objective(), resume.skills(), true);
+		ResumeData withoutExperience = resume().withNoFormalExperience(true);
 
 		JsonNode result = json.readTree(ai.analyze(detail(withoutExperience, List.of())));
 
@@ -206,12 +204,10 @@ class AtsAnalysisAiTest {
 		model.responses.add("""
 				{"criteria":{"star_clarity":5,"measurable_results":5,"keywords":5,"objective_coherence":5},
 				"extracted":{"target_role":"Estagiária","skills":[],"experience_duration":"sem experiência formal"},
-				"strengths":[],"alerts":["Nenhuma Experiência registrada.","Objetivo vazio."],
-				"adjustments":[{"target":" experiências ","text":"Inclua um estágio."},{"target":"Objetivo","text":"Cite a área."}],
+				"strengths":[],"alerts":["Nenhuma Experiencia registrada.","Nenhum estágio citado.","Objetivo vazio."],
+				"adjustments":[{"target":" Experiências profissionais ","text":"Inclua um estágio."},{"target":"Objetivo","text":"Cite a área."}],
 				"by_experience":[]}""");
-		ResumeData resume = resume();
-		ResumeData withoutExperience = new ResumeData(resume.title(), resume.fullName(), resume.city(), resume.email(),
-				resume.phone(), resume.linkedin(), resume.objective(), resume.skills(), true);
+		ResumeData withoutExperience = resume().withNoFormalExperience(true);
 
 		JsonNode result = json.readTree(ai.analyze(detail(withoutExperience, List.of())));
 

@@ -61,8 +61,8 @@ public record ResumeData(
 		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, skills, noFormalExperience);
 	}
 
-	public ResumeData withFormalExperience() {
-		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, skills, false);
+	public ResumeData withNoFormalExperience(boolean marked) {
+		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, skills, marked);
 	}
 
 	@AssertTrue(message = "Essa habilidade já está na lista.")

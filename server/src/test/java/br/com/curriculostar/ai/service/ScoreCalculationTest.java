@@ -80,9 +80,7 @@ class ScoreCalculationTest {
 
 	@Test
 	void sayingThereIsNoFormalExperienceCompletesTheExperienceItem() {
-		ResumeData d = empty();
-		ResumeData withoutExperience = new ResumeData(d.title(), d.fullName(), d.city(), d.email(), d.phone(),
-				d.linkedin(), d.objective(), d.skills(), true);
+		ResumeData withoutExperience = empty().withNoFormalExperience(true);
 
 		assertThat(ScoreCalculation.calculate(ZEROED_CRITERIA, withoutExperience, 0, 0).completeness()).isEqualTo(20);
 	}
@@ -95,16 +93,16 @@ class ScoreCalculationTest {
 
 	private static ResumeData withObjective(ResumeData d, String objective) {
 		return new ResumeData(d.title(), d.fullName(), d.city(), d.email(), d.phone(), d.linkedin(),
-				objective, d.skills(), false);
+				objective, d.skills(), d.noFormalExperience());
 	}
 
 	private static ResumeData withSkills(ResumeData d, List<String> skills) {
 		return new ResumeData(d.title(), d.fullName(), d.city(), d.email(), d.phone(), d.linkedin(),
-				d.objective(), skills, false);
+				d.objective(), skills, d.noFormalExperience());
 	}
 
 	private static ResumeData withContact(ResumeData d, String city, String phone) {
 		return new ResumeData(d.title(), d.fullName(), city, d.email(), phone, d.linkedin(),
-				d.objective(), d.skills(), false);
+				d.objective(), d.skills(), d.noFormalExperience());
 	}
 }
