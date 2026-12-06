@@ -32,7 +32,7 @@ class GapsTest {
 			experiences = listOf(Experience("e1", sampleExperience("IFSP"))),
 			educations = listOf(Education("f1", sampleEducation("[qual escola?]"))),
 			languages = emptyList(),
-			courses = listOf(Course("c1", CourseData("Excel", "[qual escola?]", 2024, null))),
+			courses = listOf(Course("c1", CourseData("Excel [qual nível?]", "[qual escola?]", 2024, null))),
 			updatedAt = "2026-12-01T12:00:00Z",
 		)
 
@@ -40,7 +40,8 @@ class GapsTest {
 			listOf(
 				Gap("Currículo", field = "Objetivo", excerpt = "[qual área?]"),
 				Gap("Informática — [qual escola?]", educationId = "f1", field = "Instituição", excerpt = "[qual escola?]"),
-				Gap("Excel", courseId = "c1", field = "Instituição", excerpt = "[qual escola?]"),
+				Gap("Excel [qual nível?]", courseId = "c1", field = "Nome do curso", excerpt = "[qual nível?]"),
+				Gap("Excel [qual nível?]", courseId = "c1", field = "Instituição", excerpt = "[qual escola?]"),
 			),
 			findGaps(detail),
 		)

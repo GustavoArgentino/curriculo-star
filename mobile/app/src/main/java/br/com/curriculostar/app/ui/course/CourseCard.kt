@@ -57,7 +57,6 @@ private fun CourseLine(
 	actions: CourseCardActions,
 	modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
-	val numeric = field == CourseField.YEAR || field == CourseField.HOURS
 	OutlinedTextField(
 		value = card.form.value(field),
 		onValueChange = { actions.changeCourse(card.key, field, it) },
@@ -66,7 +65,7 @@ private fun CourseLine(
 		enabled = enabled,
 		singleLine = true,
 		supportingText = { Text(errors[field].orEmpty()) },
-		keyboardOptions = if (numeric) {
+		keyboardOptions = if (field.numeric) {
 			KeyboardOptions(keyboardType = KeyboardType.Number)
 		} else {
 			KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
