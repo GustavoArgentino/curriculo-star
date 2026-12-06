@@ -10,5 +10,5 @@ public record ExperienceRequest(
 
 		@NotNull(message = "Informe os dados da experiência.")
 		@Valid
-		ExperienceData data) {
+		ExperienceData data) implements ItemRequest<ExperienceData> {
 }

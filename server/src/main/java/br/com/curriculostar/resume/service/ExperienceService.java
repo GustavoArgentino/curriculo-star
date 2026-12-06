@@ -1,6 +1,5 @@
 package br.com.curriculostar.resume.service;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -20,12 +19,6 @@ public class ExperienceService {
 	public ExperienceService(ResumeRepository resumes, ExperienceRepository experiences) {
 		this.resumes = resumes;
 		this.experiences = experiences;
-	}
-
-	@Transactional(readOnly = true)
-	public List<ExperienceResponse> list(UUID profileId, UUID resumeId) {
-		checkResume(profileId, resumeId);
-		return experiences.findByResumeIdOrderByPosition(resumeId).stream().map(ExperienceResponse::from).toList();
 	}
 
 	@Transactional(readOnly = true)

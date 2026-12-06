@@ -11,12 +11,16 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
+import br.com.curriculostar.pdf.dto.DocumentEducation;
 import br.com.curriculostar.pdf.dto.DocumentExperience;
 import br.com.curriculostar.pdf.dto.Gap;
 import br.com.curriculostar.pdf.dto.ResumeDocument;
+import br.com.curriculostar.resume.dto.EducationData;
+import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
+import br.com.curriculostar.resume.dto.ResumeDetail;
 
 @Component
 public class DocumentBuilder {
@@ -25,7 +29,8 @@ public class DocumentBuilder {
 	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMM", Locale.forLanguageTag("pt-BR"));
 	private static final String WHERE_IN_RESUME = "Currículo";
 
-	public ResumeDocument build(ResumeData resume, List<ExperienceResponse> experiences) {
+	public ResumeDocument build(ResumeDetail detail) {
+		ResumeData resume = detail.data();
 		return new ResumeDocument(
 				resume.fullName().trim(),
 				text(resume.city()),
@@ -33,25 +38,32 @@ public class DocumentBuilder {
 				text(resume.phone()),
 				text(resume.linkedin()),
 				text(resume.objective()),
-				experiences.stream().map(e -> experience(e.data())).toList(),
-				text(resume.education()),
+				detail.experiences().stream().map(e -> experience(e.data())).toList(),
+				detail.educations().stream().map(e -> education(e.data())).toList(),
 				resume.skills().stream().map(String::trim).filter(h -> !h.isEmpty()).toList());
 	}
 
-	public List<Gap> gaps(ResumeData resume, List<ExperienceResponse> experiences) {
+	public List<Gap> gaps(ResumeDetail detail) {
+		ResumeData resume = detail.data();
 		List<Gap> gaps = new ArrayList<>();
 		fields(new Field("Título", resume.title()), new Field("Nome completo", resume.fullName()),
 				new Field("Cidade", resume.city()), new Field("E-mail", resume.email()),
 				new Field("Telefone", resume.phone()), new Field("LinkedIn", resume.linkedin()),
-				new Field("Objetivo", resume.objective()), new Field("Formação", resume.education()),
+				new Field("Objetivo", resume.objective()),
 				new Field("Habilidades", String.join(", ", resume.skills())))
-				.forEach(field -> search(gaps, WHERE_IN_RESUME, null, field));
-		for (ExperienceResponse experience : experiences) {
+				.forEach(field -> search(gaps, WHERE_IN_RESUME, null, null, field));
+		for (ExperienceResponse experience : detail.experiences()) {
 			ExperienceData data = experience.data();
 			String where = title(data);
 			fields(new Field("Organização", data.organization()), new Field("Cargo", data.role()),
 					new Field("O que você fazia", data.description()))
-					.forEach(field -> search(gaps, where, experience.id(), field));
+					.forEach(field -> search(gaps, where, experience.id(), null, field));
+		}
+		for (EducationResponse education : detail.educations()) {
+			EducationData data = education.data();
+			String where = title(data);
+			fields(new Field("Instituição", data.institution()), new Field("Curso ou área", data.course()))
+					.forEach(field -> search(gaps, where, null, education.id(), field));
 		}
 		return gaps;
 	}
@@ -60,6 +72,29 @@ public class DocumentBuilder {
 		List<String> paragraphs = data.description() == null ? List.of()
 				: data.description().lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
 		return new DocumentExperience(title(data), data.type().label() + " · " + period(data), paragraphs);
+	}
+
+	private static DocumentEducation education(EducationData data) {
+		String period = period(data);
+		return new DocumentEducation(title(data),
+				period == null ? data.level().label() : data.level().label() + " · " + period);
+	}
+
+	private static String title(EducationData data) {
+		return data.course().trim() + " — " + data.institution().trim();
+	}
+
+	private static String period(EducationData data) {
+		if (data.startDate() == null && data.endDate() == null) {
+			return null;
+		}
+		if (data.startDate() == null) {
+			return "conclusão em " + monthAndYear(data.endDate());
+		}
+		if (data.endDate() == null) {
+			return "desde " + monthAndYear(data.startDate());
+		}
+		return monthAndYear(data.startDate()) + " – " + monthAndYear(data.endDate());
 	}
 
 	public static String title(ExperienceData data) {
@@ -83,14 +118,14 @@ public class DocumentBuilder {
 		return List.of(fields);
 	}
 
-	private static void search(List<Gap> gaps, String where, UUID experienceId,
+	private static void search(List<Gap> gaps, String where, UUID experienceId, UUID educationId,
 			Field field) {
 		if (field.value() == null) {
 			return;
 		}
 		Matcher found = GAP.matcher(field.value());
 		while (found.find()) {
-			gaps.add(new Gap(where, experienceId, field.label(), found.group()));
+			gaps.add(new Gap(where, experienceId, educationId, field.label(), found.group()));
 		}
 	}
 

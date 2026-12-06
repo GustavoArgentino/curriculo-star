@@ -11,7 +11,7 @@ public record ResumeDocument(
 		String linkedin,
 		String objective,
 		List<DocumentExperience> experiences,
-		String education,
+		List<DocumentEducation> educations,
 		List<String> skills) {
 
 	public List<String> sections() {
@@ -22,7 +22,7 @@ public record ResumeDocument(
 		if (!experiences.isEmpty()) {
 			sections.add("Experiências");
 		}
-		if (education != null) {
+		if (!educations.isEmpty()) {
 			sections.add("Formação");
 		}
 		if (!skills.isEmpty()) {
