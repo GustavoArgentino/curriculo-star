@@ -30,7 +30,7 @@ public final class ScoreCalculation {
 				educationCount > 0,
 				skills(resume.skills()) >= SKILLS_MIN,
 				filled(resume.city()) && filled(resume.email()) && filled(resume.phone()),
-				experienceCount > 0)
+				experienceCount > 0 || resume.noFormalExperience())
 				.filter(Boolean::booleanValue)
 				.count();
 		return (int) completeItems * POINTS_PER_ITEM;

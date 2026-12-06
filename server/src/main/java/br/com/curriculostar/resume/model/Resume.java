@@ -50,6 +50,9 @@ public class Resume {
 	@Column(nullable = false, columnDefinition = "text[]")
 	private List<String> skills = new ArrayList<>();
 
+	@Column(name = "no_formal_experience", nullable = false)
+	private boolean noFormalExperience;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -74,6 +77,7 @@ public class Resume {
 		this.linkedin = Texts.textOrNull(data.linkedin());
 		this.objective = Texts.textOrNull(data.objective());
 		this.skills = new ArrayList<>(data.skills().stream().map(String::trim).toList());
+		this.noFormalExperience = data.noFormalExperience();
 		this.updatedAt = Instant.now();
 	}
 
@@ -94,6 +98,7 @@ public class Resume {
 	}
 
 	public ResumeData data() {
-		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, List.copyOf(skills));
+		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, List.copyOf(skills),
+				noFormalExperience);
 	}
 }

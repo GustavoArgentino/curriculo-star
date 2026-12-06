@@ -15,11 +15,11 @@ class ScoreCalculationTest {
 	private static ResumeData complete() {
 		return new ResumeData("Estágio em TI", "Ana Souza", "Campinas", "ana@email.com", "19 99999-0000",
 				"linkedin.com/in/ana", "Busco estágio em desenvolvimento.",
-				List.of("Kotlin", "SQL", "Git"));
+				List.of("Kotlin", "SQL", "Git"), false);
 	}
 
 	private static ResumeData empty() {
-		return new ResumeData("Estágio", "Ana Souza", null, "ana@email.com", null, null, null, List.of());
+		return new ResumeData("Estágio", "Ana Souza", null, "ana@email.com", null, null, null, List.of(), false);
 	}
 
 	private static final Criteria MAX_CRITERIA = new Criteria(25, 25, 25, 25);
@@ -79,6 +79,15 @@ class ScoreCalculationTest {
 	}
 
 	@Test
+	void sayingThereIsNoFormalExperienceCompletesTheExperienceItem() {
+		ResumeData d = empty();
+		ResumeData withoutExperience = new ResumeData(d.title(), d.fullName(), d.city(), d.email(), d.phone(),
+				d.linkedin(), d.objective(), d.skills(), true);
+
+		assertThat(ScoreCalculation.calculate(ZEROED_CRITERIA, withoutExperience, 0, 0).completeness()).isEqualTo(20);
+	}
+
+	@Test
 	void resumeWithoutExperiencesStillGetsScores() {
 		Scores scores = ScoreCalculation.calculate(new Criteria(10, 0, 10, 10), complete(), 0, 1);
 		assertThat(scores).isEqualTo(new Scores(30, 80, 45));
@@ -86,16 +95,16 @@ class ScoreCalculationTest {
 
 	private static ResumeData withObjective(ResumeData d, String objective) {
 		return new ResumeData(d.title(), d.fullName(), d.city(), d.email(), d.phone(), d.linkedin(),
-				objective, d.skills());
+				objective, d.skills(), false);
 	}
 
 	private static ResumeData withSkills(ResumeData d, List<String> skills) {
 		return new ResumeData(d.title(), d.fullName(), d.city(), d.email(), d.phone(), d.linkedin(),
-				d.objective(), skills);
+				d.objective(), skills, false);
 	}
 
 	private static ResumeData withContact(ResumeData d, String city, String phone) {
 		return new ResumeData(d.title(), d.fullName(), city, d.email(), phone, d.linkedin(),
-				d.objective(), d.skills());
+				d.objective(), d.skills(), false);
 	}
 }
