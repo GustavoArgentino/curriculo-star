@@ -84,6 +84,9 @@ public class PdfRenderer {
 						.append("</p><p class=\"subtitulo\">").append(escape(education.subtitle())).append("</p></div>");
 			}
 		}
+		if (!document.languages().isEmpty()) {
+			html.append("<h2>Idiomas</h2><p>").append(escape(String.join(" · ", document.languages()))).append("</p>");
+		}
 		if (!document.skills().isEmpty()) {
 			html.append("<h2>Habilidades</h2><p>").append(escape(String.join(" · ", document.skills())))
 					.append("</p>");

@@ -14,6 +14,8 @@ import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
+import br.com.curriculostar.resume.dto.LanguageData;
+import br.com.curriculostar.resume.dto.LanguageResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 
@@ -43,6 +45,8 @@ public final class ResumeForAi {
 		data.put("title", resume.title());
 		data.put("objective", textOrEmpty(resume.objective()));
 		data.put("educations", detail.educations().stream().map(EducationResponse::data).map(ResumeForAi::education)
+				.toList());
+		data.put("languages", detail.languages().stream().map(LanguageResponse::data).map(ResumeForAi::language)
 				.toList());
 		data.put("skills", resume.skills());
 		data.put("city", textOrEmpty(resume.city()));
@@ -92,6 +96,13 @@ public final class ResumeForAi {
 		fields.put("institution", data.institution());
 		fields.put("start", data.startDate() == null ? "" : data.startDate().toString());
 		fields.put("end", data.endDate() == null ? "" : data.endDate().toString());
+		return fields;
+	}
+
+	private static Map<String, String> language(LanguageData data) {
+		Map<String, String> fields = new LinkedHashMap<>();
+		fields.put("name", data.name());
+		fields.put("level", data.level().name());
 		return fields;
 	}
 
