@@ -19,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import br.com.curriculostar.core.exception.ResourceNotFoundException;
+import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.dto.CourseRequest;
+import br.com.curriculostar.resume.dto.CourseResponse;
 import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationRequest;
 import br.com.curriculostar.resume.dto.EducationResponse;
@@ -31,13 +34,15 @@ import br.com.curriculostar.resume.dto.LanguageResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.dto.ResumeRequest;
+import br.com.curriculostar.resume.model.Course;
 import br.com.curriculostar.resume.model.Education;
 import br.com.curriculostar.resume.model.EducationLevel;
 import br.com.curriculostar.resume.model.Experience;
+import br.com.curriculostar.resume.model.ExperienceType;
 import br.com.curriculostar.resume.model.Language;
 import br.com.curriculostar.resume.model.LanguageLevel;
-import br.com.curriculostar.resume.model.ExperienceType;
 import br.com.curriculostar.resume.model.Resume;
+import br.com.curriculostar.resume.repository.CourseRepository;
 import br.com.curriculostar.resume.repository.EducationRepository;
 import br.com.curriculostar.resume.repository.ExperienceRepository;
 import br.com.curriculostar.resume.repository.LanguageRepository;
@@ -50,7 +55,8 @@ class ResumeServiceTest {
 	private final ExperienceRepository experiences = mock(ExperienceRepository.class);
 	private final EducationRepository educations = mock(EducationRepository.class);
 	private final LanguageRepository languages = mock(LanguageRepository.class);
-	private final ResumeService service = new ResumeService(resumes, experiences, educations, languages);
+	private final CourseRepository courses = mock(CourseRepository.class);
+	private final ResumeService service = new ResumeService(resumes, experiences, educations, languages, courses);
 	private final Resume resume = new Resume(profile, data());
 	private final UUID resumeId = UUID.randomUUID();
 
@@ -62,6 +68,7 @@ class ResumeServiceTest {
 		when(experiences.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 		when(educations.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 		when(languages.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
+		when(courses.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 	}
 
 	private static ResumeData data() {
@@ -81,6 +88,12 @@ class ResumeServiceTest {
 		Education education = new Education(resumeId, education(course), position);
 		ReflectionTestUtils.setField(education, "id", UUID.randomUUID());
 		return education;
+	}
+
+	private Course savedCourse(String name, int position) {
+		Course course = new Course(resumeId, new CourseData(name, null, null, null), position);
+		ReflectionTestUtils.setField(course, "id", UUID.randomUUID());
+		return course;
 	}
 
 	private Language savedLanguage(String name, int position) {
@@ -103,7 +116,7 @@ class ResumeServiceTest {
 
 		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(data(), List.of(
 				new ExperienceRequest(null, experience("Padaria")),
-				new ExperienceRequest(store.getId(), experience("Loja Nova"))), List.of(), List.of()));
+				new ExperienceRequest(store.getId(), experience("Loja Nova"))), List.of(), List.of(), List.of()));
 
 		assertThat(detail.experiences()).extracting(item -> item.data().organization())
 				.containsExactly("Padaria", "Loja Nova");
@@ -116,14 +129,14 @@ class ResumeServiceTest {
 		when(experiences.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
 
 		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(),
-				List.of(new ExperienceRequest(UUID.randomUUID(), experience("Loja"))), List.of(), List.of())))
+				List.of(new ExperienceRequest(UUID.randomUUID(), experience("Loja"))), List.of(), List.of(), List.of())))
 				.isInstanceOf(ResourceNotFoundException.class);
 		verify(experiences, never()).saveAll(anyList());
 	}
 
 	@Test
 	void resumeOfAnotherProfileIsNotFound() {
-		assertThatThrownBy(() -> service.update(UUID.randomUUID(), resumeId, new ResumeRequest(data(), List.of(), List.of(), List.of())))
+		assertThatThrownBy(() -> service.update(UUID.randomUUID(), resumeId, new ResumeRequest(data(), List.of(), List.of(), List.of(), List.of())))
 				.isInstanceOf(ResourceNotFoundException.class);
 	}
 
@@ -135,7 +148,7 @@ class ResumeServiceTest {
 
 		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(
 				new EducationRequest(null, education("Análise de Sistemas")),
-				new EducationRequest(etec.getId(), education("Desenvolvimento de Sistemas"))), List.of()));
+				new EducationRequest(etec.getId(), education("Desenvolvimento de Sistemas"))), List.of(), List.of()));
 
 		assertThat(detail.educations()).extracting(item -> item.data().course())
 				.containsExactly("Análise de Sistemas", "Desenvolvimento de Sistemas");
@@ -148,7 +161,7 @@ class ResumeServiceTest {
 		when(educations.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
 
 		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(), List.of(),
-				List.of(new EducationRequest(UUID.randomUUID(), education("Informática"))), List.of())))
+				List.of(new EducationRequest(UUID.randomUUID(), education("Informática"))), List.of(), List.of())))
 				.isInstanceOf(ResourceNotFoundException.class);
 		verify(educations, never()).saveAll(anyList());
 	}
@@ -158,15 +171,16 @@ class ResumeServiceTest {
 		when(languages.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
 
 		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(),
-				List.of(new LanguageRequest(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))))))
+				List.of(new LanguageRequest(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))), List.of())))
 				.isInstanceOf(ResourceNotFoundException.class);
 		verify(languages, never()).saveAll(anyList());
 	}
 
 	@Test
-	void duplicateCopiesTheExperiencesEducationsAndLanguages() {
+	void duplicateCopiesAllTheLists() {
 		when(experiences.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(saved("Loja", 0)));
 		when(languages.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(savedLanguage("Inglês", 0)));
+		when(courses.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(savedCourse("Excel", 0)));
 		when(educations.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(savedEducation("Informática", 0)));
 
 		ResumeDetail copy = service.duplicate(profile, resumeId);
@@ -177,6 +191,8 @@ class ResumeServiceTest {
 				.containsExactly("Informática");
 		assertThat(copy.languages()).extracting(LanguageResponse::data).extracting(LanguageData::name)
 				.containsExactly("Inglês");
+		assertThat(copy.courses()).extracting(CourseResponse::data).extracting(CourseData::name)
+				.containsExactly("Excel");
 	}
 
 	@Test
@@ -187,11 +203,38 @@ class ResumeServiceTest {
 
 		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(),
 				List.of(new LanguageRequest(null, new LanguageData("Espanhol", LanguageLevel.BASIC)),
-						new LanguageRequest(english.getId(), new LanguageData("Inglês", LanguageLevel.ADVANCED)))));
+						new LanguageRequest(english.getId(), new LanguageData("Inglês", LanguageLevel.ADVANCED))), List.of()));
 
 		assertThat(detail.languages()).extracting(LanguageResponse::data).containsExactly(
 				new LanguageData("Espanhol", LanguageLevel.BASIC), new LanguageData("Inglês", LanguageLevel.ADVANCED));
 		assertThat(detail.languages().get(1).id()).isEqualTo(english.getId());
 		verify(languages).deleteAll(List.of(french));
+	}
+
+	@Test
+	void updateReconcilesTheCoursesLikeTheExperiences() {
+		Course excel = savedCourse("Excel", 0);
+		Course word = savedCourse("Word", 1);
+		when(courses.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(excel, word));
+
+		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(), List.of(),
+				List.of(new CourseRequest(null, new CourseData("Primeiros socorros", "Cruz Vermelha", 2025, 8)),
+						new CourseRequest(excel.getId(), new CourseData("Excel avançado", " ", 2024, 20)))));
+
+		assertThat(detail.courses()).extracting(CourseResponse::data).containsExactly(
+				new CourseData("Primeiros socorros", "Cruz Vermelha", 2025, 8),
+				new CourseData("Excel avançado", null, 2024, 20));
+		assertThat(detail.courses().get(1).id()).isEqualTo(excel.getId());
+		verify(courses).deleteAll(List.of(word));
+	}
+
+	@Test
+	void courseFromAnotherResumeIsNotFound() {
+		when(courses.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
+
+		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(), List.of(),
+				List.of(new CourseRequest(UUID.randomUUID(), new CourseData("Excel", null, null, null))))))
+				.isInstanceOf(ResourceNotFoundException.class);
+		verify(courses, never()).saveAll(anyList());
 	}
 }

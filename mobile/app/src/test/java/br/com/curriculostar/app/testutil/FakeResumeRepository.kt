@@ -2,6 +2,7 @@ package br.com.curriculostar.app.testutil
 
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.course.dto.Course
 import br.com.curriculostar.app.data.education.dto.Education
 import br.com.curriculostar.app.data.education.dto.EducationData
 import br.com.curriculostar.app.data.education.dto.EducationLevel
@@ -21,12 +22,14 @@ class FakeResumeRepository : ResumeRepository {
 	val experiences = mutableMapOf<String, List<Experience>>()
 	val educations = mutableMapOf<String, List<Education>>()
 	val languages = mutableMapOf<String, List<Language>>()
+	val courses = mutableMapOf<String, List<Course>>()
 	var failure: ErrorReason? = null
 	var errorWithFields: NetworkError? = null
 	var nextId = 1
 	private var nextExperienceId = 1
 	private var nextEducationId = 1
 	private var nextLanguageId = 1
+	private var nextCourseId = 1
 
 	private fun failIfNeeded() {
 		errorWithFields?.let { throw it }
@@ -41,6 +44,7 @@ class FakeResumeRepository : ResumeRepository {
 		experiences = experiences[id].orEmpty(),
 		educations = educations[id].orEmpty(),
 		languages = languages[id].orEmpty(),
+		courses = courses[id].orEmpty(),
 		updatedAt = "2026-12-01T12:00:00Z",
 	)
 
@@ -74,10 +78,13 @@ class FakeResumeRepository : ResumeRepository {
 		if (request.educations.any { it.id != null && it.id !in savedEducationIds }) throw notFound()
 		val savedLanguageIds = languages[id].orEmpty().map { it.id }.toSet()
 		if (request.languages.any { it.id != null && it.id !in savedLanguageIds }) throw notFound()
+		val savedCourseIds = courses[id].orEmpty().map { it.id }.toSet()
+		if (request.courses.any { it.id != null && it.id !in savedCourseIds }) throw notFound()
 		resumes[id] = request.data
 		experiences[id] = request.experiences.map { Experience(it.id ?: "e${nextExperienceId++}", it.data) }
 		educations[id] = request.educations.map { Education(it.id ?: "f${nextEducationId++}", it.data) }
 		languages[id] = request.languages.map { Language(it.id ?: "l${nextLanguageId++}", it.data) }
+		courses[id] = request.courses.map { Course(it.id ?: "c${nextCourseId++}", it.data) }
 		return detail(id)
 	}
 
@@ -89,6 +96,7 @@ class FakeResumeRepository : ResumeRepository {
 		experiences[copy] = experiences[id].orEmpty().map { Experience("e${nextExperienceId++}", it.data) }
 		educations[copy] = educations[id].orEmpty().map { Education("f${nextEducationId++}", it.data) }
 		languages[copy] = languages[id].orEmpty().map { Language("l${nextLanguageId++}", it.data) }
+		courses[copy] = courses[id].orEmpty().map { Course("c${nextCourseId++}", it.data) }
 		return detail(copy)
 	}
 
@@ -98,6 +106,7 @@ class FakeResumeRepository : ResumeRepository {
 		experiences.remove(id)
 		educations.remove(id)
 		languages.remove(id)
+		courses.remove(id)
 	}
 }
 

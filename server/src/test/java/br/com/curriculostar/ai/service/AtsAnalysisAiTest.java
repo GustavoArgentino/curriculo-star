@@ -22,6 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 import br.com.curriculostar.ai.client.LanguageModel;
 import br.com.curriculostar.ai.exception.AiFailureException;
 import br.com.curriculostar.pdf.service.DocumentBuilder;
+import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.dto.CourseResponse;
 import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
@@ -66,7 +68,8 @@ class AtsAnalysisAiTest {
 	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences) {
 		EducationResponse etec = new EducationResponse(UUID.randomUUID(), new EducationData("ETEC", "Informática",
 				EducationLevel.TECHNICAL, LocalDate.of(2023, 2, 1), LocalDate.of(2024, 12, 1)));
-		return new ResumeDetail(UUID.randomUUID(), resume, experiences, List.of(etec), List.of(english()), Instant.now());
+		return new ResumeDetail(UUID.randomUUID(), resume, experiences, List.of(etec), List.of(english()),
+				List.of(new CourseResponse(UUID.randomUUID(), new CourseData("Excel básico", null, 2024, 20))), Instant.now());
 	}
 
 	private static ExperienceResponse experience(String organization, LocalDate start, String result) {
@@ -201,6 +204,16 @@ class AtsAnalysisAiTest {
 		ai.analyze(detail(List.of()));
 
 		assertThat(model.latestData).contains("\"languages\":[{\"name\":\"Inglês\",\"level\":\"INTERMEDIATE\"}]");
+	}
+
+	@Test
+	void sendsTheCoursesToTheAi() {
+		model.responses.add(VALID_RESPONSE);
+
+		ai.analyze(detail(List.of()));
+
+		assertThat(model.latestData)
+				.contains("\"courses\":[{\"name\":\"Excel básico\",\"institution\":\"\",\"year\":\"2024\",\"hours\":\"20\"}]");
 	}
 
 	private static final class FakeModel implements LanguageModel {

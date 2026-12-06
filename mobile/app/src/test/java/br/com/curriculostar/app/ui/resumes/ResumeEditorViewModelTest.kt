@@ -2,6 +2,8 @@ package br.com.curriculostar.app.ui.resumes
 
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.course.dto.Course
+import br.com.curriculostar.app.data.course.dto.CourseData
 import br.com.curriculostar.app.data.education.dto.Education
 import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.language.dto.Language
@@ -19,6 +21,7 @@ import br.com.curriculostar.app.testutil.sampleData
 import br.com.curriculostar.app.testutil.sampleEducation
 import br.com.curriculostar.app.testutil.sampleExperience
 import br.com.curriculostar.app.ui.common.UiText
+import br.com.curriculostar.app.ui.course.CourseField
 import br.com.curriculostar.app.ui.education.EducationField
 import br.com.curriculostar.app.ui.language.LanguageField
 import br.com.curriculostar.app.ui.experience.ExperienceField
@@ -728,6 +731,133 @@ class ResumeEditorViewModelTest {
 		val cards = viewModel.state.value.languages
 		assertEquals(emptyMap<LanguageField, String>(), cards[0].serverErrors)
 		assertEquals(mapOf(LanguageField.NAME to "Use no máximo 120 caracteres."), cards[1].serverErrors)
+		assertFalse(viewModel.state.value.canSave)
+	}
+
+	private fun ResumeEditorViewModel.addFilledCourse(name: String): Int {
+		addCourse()
+		val key = state.value.courses.last().key
+		changeCourse(key, CourseField.NAME, name)
+		return key
+	}
+
+	@Test
+	fun `the course cards are saved together with the resume`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		val excel = viewModel.addFilledCourse(" Excel básico ")
+		viewModel.changeCourse(excel, CourseField.INSTITUTION, "Fundação Bradesco")
+		viewModel.changeCourse(excel, CourseField.YEAR, "2024")
+		viewModel.changeCourse(excel, CourseField.HOURS, " 20 ")
+		viewModel.addFilledCourse("Primeiros socorros")
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertEquals(
+			listOf(
+				CourseData("Excel básico", "Fundação Bradesco", 2024, 20),
+				CourseData("Primeiros socorros", null, null, null),
+			),
+			repository.courses.getValue("new1").map { it.data },
+		)
+	}
+
+	@Test
+	fun `a saved course keeps its id and shows the changes as unsaved`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData()
+		repository.courses["c1"] = listOf(Course("c1", CourseData("Excel", null, 2024, 20)))
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
+		advanceUntilIdle()
+		val key = viewModel.state.value.courses.single().key
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+		viewModel.changeCourse(key, CourseField.HOURS, "40")
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertEquals(Course("c1", CourseData("Excel", null, 2024, 40)), repository.courses.getValue("c1").single())
+	}
+
+	@Test
+	fun `an incomplete course shows its errors and blocks the save`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addCourse()
+		assertFalse(viewModel.state.value.canSave)
+		assertEquals(emptyMap<CourseField, String>(), viewModel.state.value.courses.single().visibleErrors)
+
+		viewModel.save()
+
+		assertEquals(
+			mapOf(CourseField.NAME to "Informe o nome do curso."),
+			viewModel.state.value.courses.single().visibleErrors,
+		)
+	}
+
+	@Test
+	fun `the year and the hours of a course are validated`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		val key = viewModel.addFilledCourse("Excel")
+
+		viewModel.changeCourse(key, CourseField.YEAR, "1949")
+		viewModel.changeCourse(key, CourseField.HOURS, "0")
+		assertEquals(
+			mapOf(
+				CourseField.YEAR to "Informe um ano a partir de 1950.",
+				CourseField.HOURS to "A carga horária deve ser maior que zero.",
+			),
+			viewModel.state.value.courses.single().visibleErrors,
+		)
+
+		viewModel.changeCourse(key, CourseField.YEAR, "2027")
+		viewModel.changeCourse(key, CourseField.HOURS, "abc")
+		assertEquals(
+			mapOf(CourseField.HOURS to "A carga horária deve ser maior que zero."),
+			viewModel.state.value.courses.single().visibleErrors,
+		)
+	}
+
+	@Test
+	fun `the add course button stops at the limit`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+
+		repeat(COURSES_LIMIT + 2) { viewModel.addCourse() }
+
+		assertEquals(COURSES_LIMIT, viewModel.state.value.courses.size)
+		assertFalse(viewModel.state.value.canAddCourse)
+	}
+
+	@Test
+	fun `removing a course takes its card out`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		val excel = viewModel.addFilledCourse("Excel")
+		viewModel.addFilledCourse("Word")
+
+		viewModel.removeCourse(excel)
+
+		assertEquals(listOf("Word"), viewModel.state.value.courses.map { it.form.value(CourseField.NAME) })
+	}
+
+	@Test
+	fun `server errors of a course go to the right card`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addFilledCourse("Excel")
+		viewModel.addFilledCourse("Word")
+		repository.errorWithFields = NetworkError(
+			ErrorReason.Server("Dados inválidos."),
+			status = 400,
+			fields = mapOf("courses[1].data.year" to "Informe um ano a partir de 1950."),
+		)
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		val cards = viewModel.state.value.courses
+		assertEquals(emptyMap<CourseField, String>(), cards[0].serverErrors)
+		assertEquals(mapOf(CourseField.YEAR to "Informe um ano a partir de 1950."), cards[1].serverErrors)
 		assertFalse(viewModel.state.value.canSave)
 	}
 }

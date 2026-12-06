@@ -58,6 +58,7 @@ import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import br.com.curriculostar.app.ui.course.CourseCard
 import br.com.curriculostar.app.ui.education.EducationCard
 import br.com.curriculostar.app.ui.experience.ExperienceCard
 import br.com.curriculostar.app.ui.experience.ImprovementSheet
@@ -263,6 +264,34 @@ fun ResumeEditorContent(
 				if (state.languages.size >= LANGUAGES_LIMIT) {
 					Text(
 						"Você chegou ao limite de $LANGUAGES_LIMIT idiomas.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+
+				Text("Cursos e certificados", style = MaterialTheme.typography.titleMedium)
+				Text(
+					"Cursos online, oficinas e certificados também contam.",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				state.courses.forEachIndexed { index, card ->
+					key(card.key) {
+						CourseCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+					}
+				}
+				OutlinedButton(
+					onClick = actions::addCourse,
+					enabled = state.canAddCourse,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Icon(Icons.Rounded.Add, contentDescription = null)
+					Spacer(Modifier.width(8.dp))
+					Text("Adicionar curso")
+				}
+				if (state.courses.size >= COURSES_LIMIT) {
+					Text(
+						"Você chegou ao limite de $COURSES_LIMIT cursos.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
