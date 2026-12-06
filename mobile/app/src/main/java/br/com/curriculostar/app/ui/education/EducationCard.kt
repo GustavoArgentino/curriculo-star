@@ -23,11 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import br.com.curriculostar.app.data.education.dto.EducationLevel
+import br.com.curriculostar.app.ui.common.DateBeingEdited
 import br.com.curriculostar.app.ui.common.DateChooser
 import br.com.curriculostar.app.ui.common.DateField
 import br.com.curriculostar.app.ui.common.monthAndYear
-
-private enum class EducationDate { START, END }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -40,7 +39,7 @@ fun EducationCard(
 ) {
 	val form = card.form
 	val errors = card.visibleErrors
-	var dateBeingEdited by rememberSaveable { mutableStateOf<EducationDate?>(null) }
+	var dateBeingEdited by rememberSaveable { mutableStateOf<DateBeingEdited?>(null) }
 
 	OutlinedCard(modifier.fillMaxWidth()) {
 		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -72,7 +71,7 @@ fun EducationCard(
 				enabled = enabled,
 				placeholder = "mês/ano",
 				onClear = { actions.chooseEducationStart(card.key, null) },
-			) { dateBeingEdited = EducationDate.START }
+			) { dateBeingEdited = DateBeingEdited.START }
 			DateField(
 				label = "Fim ou previsão de término",
 				text = form.endDate?.monthAndYear(),
@@ -80,7 +79,7 @@ fun EducationCard(
 				enabled = enabled,
 				placeholder = "mês/ano",
 				onClear = { actions.chooseEducationEnd(card.key, null) },
-			) { dateBeingEdited = EducationDate.END }
+			) { dateBeingEdited = DateBeingEdited.END }
 			TextButton(
 				onClick = { actions.removeEducation(card.key) },
 				enabled = enabled,
@@ -93,11 +92,11 @@ fun EducationCard(
 
 	dateBeingEdited?.let { which ->
 		DateChooser(
-			initial = if (which == EducationDate.START) form.startDate else form.endDate,
+			initial = if (which == DateBeingEdited.START) form.startDate else form.endDate,
 			onDismiss = { dateBeingEdited = null },
 			onChoose = { date ->
 				val month = date.withDayOfMonth(1)
-				if (which == EducationDate.START) actions.chooseEducationStart(card.key, month)
+				if (which == DateBeingEdited.START) actions.chooseEducationStart(card.key, month)
 				else actions.chooseEducationEnd(card.key, month)
 				dateBeingEdited = null
 			},

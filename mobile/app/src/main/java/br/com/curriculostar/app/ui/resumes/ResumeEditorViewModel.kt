@@ -409,22 +409,18 @@ class ResumeEditorViewModel(
 		val byList = error.fields.entries.mapNotNull { (name, message) ->
 			LIST_ERROR.matchEntire(name)?.destructured?.let { (list, index, field) -> ListError(list, index.toInt(), field, message) }
 		}
-		val byCard = byList.filter { it.list == "experiences" }.mapNotNull { error ->
-			ExperienceField.fromApiName(error.field)?.let { Triple(error.index, it, error.message) }
-		}.groupBy({ it.first }, { it.second to it.third })
-		val byEducation = byList.filter { it.list == "educations" }.mapNotNull { error ->
-			EducationField.fromApiName(error.field)?.let { Triple(error.index, it, error.message) }
-		}.groupBy({ it.first }, { it.second to it.third })
+		val byCard = byList.byCard("experiences", ExperienceField::fromApiName)
+		val byEducation = byList.byCard("educations", EducationField::fromApiName)
 		_state.update { state ->
 			state.copy(
 				saving = false,
 				serverErrors = byField,
 				experiences = state.experiences.mapIndexed { index, card ->
-					val errors = byCard[index]?.toMap() ?: return@mapIndexed card
+					val errors = byCard[index] ?: return@mapIndexed card
 					card.copy(serverErrors = errors, expanded = true)
 				},
 				educations = state.educations.mapIndexed { index, card ->
-					byEducation[index]?.let { card.copy(serverErrors = it.toMap()) } ?: card
+					byEducation[index]?.let { card.copy(serverErrors = it) } ?: card
 				},
 				saveError = if (byField.isEmpty() && byCard.isEmpty() && byEducation.isEmpty()) error.toUiText() else null,
 			)
