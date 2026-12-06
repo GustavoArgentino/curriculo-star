@@ -7,8 +7,7 @@ enum class ResumeField(val apiName: String, val limit: Int, val required: Boolea
 	EMAIL("email", 120, required = true),
 	PHONE("phone", 20),
 	LINKEDIN("linkedin", 200),
-	OBJECTIVE("objective", 500),
-	EDUCATION("education", 1000);
+	OBJECTIVE("objective", 500);
 
 	val showCounter: Boolean get() = limit >= 200
 }

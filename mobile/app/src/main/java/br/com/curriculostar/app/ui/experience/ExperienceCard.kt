@@ -2,7 +2,6 @@ package br.com.curriculostar.app.ui.experience
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,12 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +20,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +31,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.data.gap.countGaps
+import br.com.curriculostar.app.ui.common.DateBeingEdited
+import br.com.curriculostar.app.ui.common.DateChooser
+import br.com.curriculostar.app.ui.common.DateField
+import br.com.curriculostar.app.ui.common.formatted
 import java.time.LocalDate
-
-private enum class DateBeingEdited { START, END }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -106,7 +102,7 @@ fun ExperienceCard(
 				LineField(form, errors, ExperienceField.ORGANIZATION, "Organização *", enabled) {
 					actions.changeExperience(card.key, ExperienceField.ORGANIZATION, it)
 				}
-				DateField("Início *", form.startDate, errors[ExperienceField.START_DATE], enabled) {
+				DateField("Início *", form.startDate?.formatted(), errors[ExperienceField.START_DATE], enabled) {
 					dateBeingEdited = DateBeingEdited.START
 				}
 				Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +116,7 @@ fun ExperienceCard(
 				if (form.current) {
 					errors[ExperienceField.END_DATE]?.let { FieldMessage(it) }
 				} else {
-					DateField("Fim *", form.endDate, errors[ExperienceField.END_DATE], enabled) {
+					DateField("Fim *", form.endDate?.formatted(), errors[ExperienceField.END_DATE], enabled) {
 						dateBeingEdited = DateBeingEdited.END
 					}
 				}
@@ -142,7 +138,7 @@ fun ExperienceCard(
 	}
 
 	dateBeingEdited?.let { which ->
-		ExperienceDatePicker(
+		DateChooser(
 			initial = if (which == DateBeingEdited.START) form.startDate else form.endDate,
 			onDismiss = { dateBeingEdited = null },
 			onChoose = { date ->
@@ -196,42 +192,6 @@ private fun DescriptionField(form: ExperienceForm, error: String?, enabled: Bool
 		keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 		modifier = Modifier.fillMaxWidth(),
 	)
-}
-
-@Composable
-private fun DateField(label: String, date: LocalDate?, error: String?, enabled: Boolean, onOpen: () -> Unit) {
-	Box {
-		OutlinedTextField(
-			value = date?.formatted().orEmpty(),
-			onValueChange = {},
-			readOnly = true,
-			label = { Text(label) },
-			placeholder = { Text("dd/mm/aaaa") },
-			trailingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
-			isError = error != null,
-			enabled = enabled,
-			supportingText = { Text(error.orEmpty()) },
-			modifier = Modifier.fillMaxWidth(),
-		)
-		Box(Modifier.matchParentSize().clickable(enabled = enabled, onClick = onOpen))
-	}
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ExperienceDatePicker(initial: LocalDate?, onDismiss: () -> Unit, onChoose: (LocalDate) -> Unit) {
-	val selector = rememberDatePickerState(initialSelectedDateMillis = (initial ?: LocalDate.now()).toMillisUtc())
-	DatePickerDialog(
-		onDismissRequest = onDismiss,
-		confirmButton = {
-			TextButton(onClick = {
-				selector.selectedDateMillis?.let { onChoose(dateFromMillisUtc(it)) } ?: onDismiss()
-			}) { Text("OK") }
-		},
-		dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
-	) {
-		DatePicker(state = selector)
-	}
 }
 
 @Composable

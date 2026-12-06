@@ -9,6 +9,8 @@ import br.com.curriculostar.app.data.analysis.awaitCompletion
 import br.com.curriculostar.app.data.analysis.dto.Analysis
 import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
 import br.com.curriculostar.app.data.analysis.dto.StarSuggestion
+import br.com.curriculostar.app.data.education.dto.EducationLevel
+import br.com.curriculostar.app.data.education.dto.EducationRequest
 import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
@@ -19,6 +21,10 @@ import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.runWithError
 import br.com.curriculostar.app.ui.common.serverErrorText
 import br.com.curriculostar.app.ui.common.toUiText
+import br.com.curriculostar.app.ui.education.EducationCardState
+import br.com.curriculostar.app.ui.education.EducationContent
+import br.com.curriculostar.app.ui.education.EducationField
+import br.com.curriculostar.app.ui.education.EducationForm
 import br.com.curriculostar.app.ui.experience.ExperienceCardState
 import br.com.curriculostar.app.ui.experience.ExperienceContent
 import br.com.curriculostar.app.ui.experience.ExperienceField
@@ -55,7 +61,6 @@ data class ResumeForm(
 			phone = optional(ResumeField.PHONE),
 			linkedin = optional(ResumeField.LINKEDIN),
 			objective = optional(ResumeField.OBJECTIVE),
-			education = optional(ResumeField.EDUCATION),
 			skills = skills,
 		)
 	}
@@ -70,7 +75,6 @@ data class ResumeForm(
 				ResumeField.PHONE to data.phone.orEmpty(),
 				ResumeField.LINKEDIN to data.linkedin.orEmpty(),
 				ResumeField.OBJECTIVE to data.objective.orEmpty(),
-				ResumeField.EDUCATION to data.education.orEmpty(),
 			),
 			skills = data.skills,
 		)
@@ -78,17 +82,19 @@ data class ResumeForm(
 }
 
 const val EXPERIENCES_LIMIT = 20
+const val EDUCATIONS_LIMIT = 10
 
 private val json = Json { ignoreUnknownKeys = true }
 
-private val EXPERIENCE_ERROR = Regex("""^experiences\[(\d+)]\.data\.(\w+)$""")
+private val LIST_ERROR = Regex("""^(experiences|educations)\[(\d+)]\.data\.(\w+)$""")
 
 data class ResumeEditorUiState(
 	val loading: Boolean = false,
 	val loadError: UiText? = null,
 	val form: ResumeForm = ResumeForm(),
 	val experiences: List<ExperienceCardState> = emptyList(),
-	val savedContent: SavedContent = SavedContent(ResumeForm(), emptyList()),
+	val educations: List<EducationCardState> = emptyList(),
+	val savedContent: SavedContent = SavedContent(ResumeForm(), emptyList(), emptyList()),
 	val touchedFields: Set<ResumeField> = emptySet(),
 	val serverErrors: Map<ResumeField, String> = emptyMap(),
 	val notFound: Boolean = false,
@@ -107,12 +113,16 @@ data class ResumeEditorUiState(
 	val canAddExperience: Boolean
 		get() = experiences.size < EXPERIENCES_LIMIT && !saving
 
+	val canAddEducation: Boolean
+		get() = educations.size < EDUCATIONS_LIMIT && !saving
+
 	val hasUnsavedChanges: Boolean
 		get() = !loading && content() != savedContent
 
 	val canSave: Boolean
 		get() = !loading && loadError == null && !notFound && !saving &&
-			form.errors().isEmpty() && serverErrors.isEmpty() && experiences.all { it.valid }
+			form.errors().isEmpty() && serverErrors.isEmpty() && experiences.all { it.valid } &&
+			educations.all { it.valid }
 
 	fun canImprove(card: ExperienceCardState): Boolean =
 		card.id != null && !hasUnsavedChanges && !saving && improvement !is ImprovementUiState.Processing
@@ -120,7 +130,11 @@ data class ResumeEditorUiState(
 	fun improvementHint(card: ExperienceCardState): String? =
 		if (card.id != null && hasUnsavedChanges) "Salve as alterações do currículo antes: a IA reescreve o texto salvo." else null
 
-	fun content() = SavedContent(form, experiences.map { ExperienceContent(it.id, it.form) })
+	fun content() = SavedContent(
+		form,
+		experiences.map { ExperienceContent(it.id, it.form) },
+		educations.map { EducationContent(it.id, it.form) },
+	)
 }
 
 class ResumeEditorViewModel(
@@ -170,8 +184,11 @@ class ResumeEditorViewModel(
 				expanded = experience.id == focusedExperienceId,
 			)
 		}
+		val educationCards = resume.educations.map { education ->
+			EducationCardState(key = nextKey++, id = education.id, form = EducationForm.from(education.data))
+		}
 		_state.update {
-			val loaded = it.copy(loading = false, form = form, experiences = cards)
+			val loaded = it.copy(loading = false, form = form, experiences = cards, educations = educationCards)
 			loaded.copy(savedContent = loaded.content())
 		}
 	}
@@ -271,6 +288,44 @@ class ResumeEditorViewModel(
 		}
 	}
 
+	override fun addEducation() {
+		if (!_state.value.canAddEducation) return
+		val card = EducationCardState(key = nextKey++, id = null, form = EducationForm())
+		_state.update { it.copy(educations = it.educations + card, saveError = null) }
+	}
+
+	override fun removeEducation(key: Int) {
+		_state.update { state -> state.copy(educations = state.educations.filterNot { it.key == key }, saveError = null) }
+	}
+
+	override fun chooseEducationLevel(key: Int, level: EducationLevel) =
+		changeEducationCard(key, EducationField.LEVEL) { it.copy(level = level) }
+
+	override fun changeEducation(key: Int, field: EducationField, value: String) =
+		changeEducationCard(key, field) { it.copy(texts = it.texts + (field to value)) }
+
+	override fun chooseEducationStart(key: Int, date: LocalDate?) =
+		changeEducationCard(key, EducationField.START_DATE, EducationField.END_DATE) { it.copy(startDate = date) }
+
+	override fun chooseEducationEnd(key: Int, date: LocalDate?) =
+		changeEducationCard(key, EducationField.END_DATE) { it.copy(endDate = date) }
+
+	private fun changeEducationCard(key: Int, vararg fields: EducationField, change: (EducationForm) -> EducationForm) {
+		_state.update { state ->
+			state.copy(
+				educations = state.educations.map { card ->
+					if (card.key != key) card
+					else card.copy(
+						form = change(card.form),
+						touchedFields = card.touchedFields + fields,
+						serverErrors = card.serverErrors - fields.toSet(),
+					)
+				},
+				saveError = null,
+			)
+		}
+	}
+
 	override fun improveExperience(key: Int) {
 		val resume = resumeId ?: return
 		val card = _state.value.experiences.firstOrNull { it.key == key } ?: return
@@ -322,6 +377,7 @@ class ResumeEditorViewModel(
 							expanded = card.expanded || !card.valid,
 						)
 					},
+					educations = state.educations.map { it.copy(touchedFields = EducationField.entries.toSet()) },
 				)
 			}
 			return
@@ -332,6 +388,7 @@ class ResumeEditorViewModel(
 				val request = ResumeRequest(
 					data = current.form.toData(),
 					experiences = current.experiences.map { ExperienceRequest(it.id, it.form.toData()) },
+					educations = current.educations.map { EducationRequest(it.id, it.form.toData()) },
 				)
 				if (resumeId == null) repository.create(request) else repository.update(resumeId, request)
 				_state.update { it.copy(saving = false, saved = true) }
@@ -349,20 +406,23 @@ class ResumeEditorViewModel(
 		val byField = ResumeField.entries
 			.mapNotNull { field -> error.fields["data.${field.apiName}"]?.let { field to it } }
 			.toMap()
-		val byCard = error.fields.entries.mapNotNull { (name, message) ->
-			val match = EXPERIENCE_ERROR.matchEntire(name) ?: return@mapNotNull null
-			val field = ExperienceField.fromApiName(match.groupValues[2]) ?: return@mapNotNull null
-			Triple(match.groupValues[1].toInt(), field, message)
-		}.groupBy({ it.first }, { it.second to it.third })
+		val byList = error.fields.entries.mapNotNull { (name, message) ->
+			LIST_ERROR.matchEntire(name)?.destructured?.let { (list, index, field) -> ListError(list, index.toInt(), field, message) }
+		}
+		val byCard = byList.byCard("experiences", ExperienceField::fromApiName)
+		val byEducation = byList.byCard("educations", EducationField::fromApiName)
 		_state.update { state ->
 			state.copy(
 				saving = false,
 				serverErrors = byField,
 				experiences = state.experiences.mapIndexed { index, card ->
-					val errors = byCard[index]?.toMap() ?: return@mapIndexed card
+					val errors = byCard[index] ?: return@mapIndexed card
 					card.copy(serverErrors = errors, expanded = true)
 				},
-				saveError = if (byField.isEmpty() && byCard.isEmpty()) error.toUiText() else null,
+				educations = state.educations.mapIndexed { index, card ->
+					byEducation[index]?.let { card.copy(serverErrors = it) } ?: card
+				},
+				saveError = if (byField.isEmpty() && byCard.isEmpty() && byEducation.isEmpty()) error.toUiText() else null,
 			)
 		}
 	}

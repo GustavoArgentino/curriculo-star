@@ -2,6 +2,9 @@ package br.com.curriculostar.app.testutil
 
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.education.dto.Education
+import br.com.curriculostar.app.data.education.dto.EducationData
+import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.experience.dto.ExperienceData
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
@@ -15,10 +18,12 @@ class FakeResumeRepository : ResumeRepository {
 
 	val resumes = linkedMapOf<String, ResumeData>()
 	val experiences = mutableMapOf<String, List<Experience>>()
+	val educations = mutableMapOf<String, List<Education>>()
 	var failure: ErrorReason? = null
 	var errorWithFields: NetworkError? = null
 	var nextId = 1
 	private var nextExperienceId = 1
+	private var nextEducationId = 1
 
 	private fun failIfNeeded() {
 		errorWithFields?.let { throw it }
@@ -28,7 +33,7 @@ class FakeResumeRepository : ResumeRepository {
 	private fun notFound() = NetworkError(ErrorReason.Server("O recurso não foi encontrado."), status = 404)
 
 	private fun detail(id: String) =
-		ResumeDetail(id, resumes.getValue(id), experiences[id].orEmpty(), "2026-12-01T12:00:00Z")
+		ResumeDetail(id, resumes.getValue(id), experiences[id].orEmpty(), educations[id].orEmpty(), "2026-12-01T12:00:00Z")
 
 	override suspend fun list(): List<ResumeSummary> {
 		failIfNeeded()
@@ -56,8 +61,11 @@ class FakeResumeRepository : ResumeRepository {
 	private fun save(id: String, request: ResumeRequest): ResumeDetail {
 		val savedIds = experiences[id].orEmpty().map { it.id }.toSet()
 		if (request.experiences.any { it.id != null && it.id !in savedIds }) throw notFound()
+		val savedEducationIds = educations[id].orEmpty().map { it.id }.toSet()
+		if (request.educations.any { it.id != null && it.id !in savedEducationIds }) throw notFound()
 		resumes[id] = request.data
 		experiences[id] = request.experiences.map { Experience(it.id ?: "e${nextExperienceId++}", it.data) }
+		educations[id] = request.educations.map { Education(it.id ?: "f${nextEducationId++}", it.data) }
 		return detail(id)
 	}
 
@@ -67,6 +75,7 @@ class FakeResumeRepository : ResumeRepository {
 		val copy = "new${nextId++}"
 		resumes[copy] = original.copy(title = "${original.title} (cópia)")
 		experiences[copy] = experiences[id].orEmpty().map { Experience("e${nextExperienceId++}", it.data) }
+		educations[copy] = educations[id].orEmpty().map { Education("f${nextEducationId++}", it.data) }
 		return detail(copy)
 	}
 
@@ -74,6 +83,7 @@ class FakeResumeRepository : ResumeRepository {
 		failIfNeeded()
 		resumes.remove(id)
 		experiences.remove(id)
+		educations.remove(id)
 	}
 }
 
@@ -85,7 +95,6 @@ fun sampleData(title: String = "Estágio em TI") = ResumeData(
 	phone = null,
 	linkedin = null,
 	objective = null,
-	education = null,
 	skills = listOf("Kotlin"),
 )
 
@@ -96,4 +105,12 @@ fun sampleExperience(organization: String = "IFSP") = ExperienceData(
 	startDate = "2025-02-01",
 	endDate = null,
 	description = "A biblioteca do campus controlava empréstimos em papel.",
+)
+
+fun sampleEducation(institution: String = "ETEC") = EducationData(
+	institution = institution,
+	course = "Informática",
+	level = EducationLevel.TECHNICAL,
+	startDate = "2023-02-01",
+	endDate = "2024-12-01",
 )

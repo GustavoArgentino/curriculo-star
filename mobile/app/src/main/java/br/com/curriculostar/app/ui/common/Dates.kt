@@ -1,4 +1,4 @@
-package br.com.curriculostar.app.ui.experience
+package br.com.curriculostar.app.ui.common
 
 import java.time.Instant
 import java.time.LocalDate
@@ -14,6 +14,8 @@ private fun monthAndYear(data: String): String = runCatching { LocalDate.parse(d
 fun describePeriod(start: String, end: String?): String = "${monthAndYear(start)} – ${end?.let(::monthAndYear) ?: "atual"}"
 
 fun LocalDate.formatted(): String = format(DAY_MONTH_YEAR)
+
+fun LocalDate.monthAndYear(): String = format(MONTH_AND_YEAR)
 
 fun LocalDate.toMillisUtc(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
