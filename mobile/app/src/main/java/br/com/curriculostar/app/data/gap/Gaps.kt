@@ -1,9 +1,9 @@
 package br.com.curriculostar.app.data.gap
 
-import br.com.curriculostar.app.data.experience.dto.Experience
+import br.com.curriculostar.app.data.education.dto.EducationData
 import br.com.curriculostar.app.data.experience.dto.ExperienceData
 import br.com.curriculostar.app.data.gap.dto.Gap
-import br.com.curriculostar.app.data.resume.dto.ResumeData
+import br.com.curriculostar.app.data.resume.dto.ResumeDetail
 
 private val GAP = Regex("\\[[^\\[\\]]+]")
 private const val WHERE_IN_RESUME = "Currículo"
@@ -17,15 +17,17 @@ private fun experienceFields(data: ExperienceData) = listOf(
 	"O que você fazia" to data.description,
 )
 
-private fun search(where: String, experienceId: String?, fields: List<Pair<String, String?>>): List<Gap> =
+fun educationTitle(data: EducationData): String = "${data.course.trim()} — ${data.institution.trim()}"
+
+private fun search(where: String, fields: List<Pair<String, String?>>, gap: (String, String) -> Gap): List<Gap> =
 	fields.flatMap { (field, value) ->
-		GAP.findAll(value.orEmpty()).map { Gap(where, experienceId, field, it.value) }.toList()
+		GAP.findAll(value.orEmpty()).map { gap(field, it.value) }.toList()
 	}
 
-fun findGaps(resume: ResumeData, experiences: List<Experience>): List<Gap> {
+fun findGaps(detail: ResumeDetail): List<Gap> {
+	val resume = detail.data
 	val ofResume = search(
 		WHERE_IN_RESUME,
-		null,
 		listOf(
 			"Título" to resume.title,
 			"Nome completo" to resume.fullName,
@@ -34,14 +36,23 @@ fun findGaps(resume: ResumeData, experiences: List<Experience>): List<Gap> {
 			"Telefone" to resume.phone,
 			"LinkedIn" to resume.linkedin,
 			"Objetivo" to resume.objective,
-			"Formação" to resume.education,
 			"Habilidades" to resume.skills.joinToString(", "),
 		),
-	)
-	val ofExperiences = experiences.flatMap { experience ->
-		search(experienceTitle(experience.data), experience.id, experienceFields(experience.data))
+	) { field, excerpt -> Gap(WHERE_IN_RESUME, field = field, excerpt = excerpt) }
+	val ofExperiences = detail.experiences.flatMap { experience ->
+		val where = experienceTitle(experience.data)
+		search(where, experienceFields(experience.data)) { field, excerpt ->
+			Gap(where, experienceId = experience.id, field = field, excerpt = excerpt)
+		}
 	}
-	return ofResume + ofExperiences
+	val ofEducations = detail.educations.flatMap { education ->
+		val where = educationTitle(education.data)
+		val fields = listOf("Instituição" to education.data.institution, "Curso ou área" to education.data.course)
+		search(where, fields) { field, excerpt ->
+			Gap(where, educationId = education.id, field = field, excerpt = excerpt)
+		}
+	}
+	return ofResume + ofExperiences + ofEducations
 }
 
 fun countGaps(data: ExperienceData): Int =

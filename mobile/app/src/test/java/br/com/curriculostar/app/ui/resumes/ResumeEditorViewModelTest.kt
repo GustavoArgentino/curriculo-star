@@ -3,6 +3,8 @@ package br.com.curriculostar.app.ui.resumes
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.education.dto.Education
+import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.testutil.FakeAnalysisRepository
@@ -12,8 +14,10 @@ import br.com.curriculostar.app.testutil.completedImprovement
 import br.com.curriculostar.app.testutil.failedAnalysis
 import br.com.curriculostar.app.testutil.MainDispatcherRule
 import br.com.curriculostar.app.testutil.sampleData
+import br.com.curriculostar.app.testutil.sampleEducation
 import br.com.curriculostar.app.testutil.sampleExperience
 import br.com.curriculostar.app.ui.common.UiText
+import br.com.curriculostar.app.ui.education.EducationField
 import br.com.curriculostar.app.ui.experience.ExperienceField
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
 import java.time.LocalDate
@@ -487,5 +491,126 @@ class ResumeEditorViewModelTest {
 
 		val suggested = viewModel.state.value.improvement as ImprovementUiState.Suggested
 		assertEquals("Texto digitado enquanto a IA trabalhava", suggested.original)
+	}
+
+	private fun ResumeEditorViewModel.addFilledEducation(institution: String): Int {
+		addEducation()
+		val key = state.value.educations.last().key
+		changeEducation(key, EducationField.INSTITUTION, institution)
+		changeEducation(key, EducationField.COURSE, "Informática")
+		chooseEducationLevel(key, EducationLevel.TECHNICAL)
+		return key
+	}
+
+	@Test
+	fun `the education cards are saved together with the resume`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addFilledEducation("ETEC")
+		val key = viewModel.addFilledEducation("Fatec")
+		viewModel.chooseEducationEnd(key, LocalDate.of(2027, 12, 1))
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		val saved = repository.educations.getValue("new1").map { it.data }
+		assertEquals(listOf("ETEC", "Fatec"), saved.map { it.institution })
+		assertEquals("2027-12-01", saved[1].endDate)
+		assertEquals(null, saved[1].startDate)
+	}
+
+	@Test
+	fun `a saved education keeps its id and shows the changes as unsaved`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData()
+		repository.educations["c1"] = listOf(Education("f1", sampleEducation("ETEC")))
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
+		advanceUntilIdle()
+		val key = viewModel.state.value.educations.single().key
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+		viewModel.changeEducation(key, EducationField.COURSE, "Desenvolvimento de Sistemas")
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+		viewModel.save()
+		advanceUntilIdle()
+
+		val saved = repository.educations.getValue("c1").single()
+		assertEquals("f1", saved.id)
+		assertEquals("Desenvolvimento de Sistemas", saved.data.course)
+	}
+
+	@Test
+	fun `an incomplete education shows its errors and blocks the save`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addEducation()
+		assertFalse(viewModel.state.value.canSave)
+		assertEquals(emptyMap<EducationField, String>(), viewModel.state.value.educations.single().visibleErrors)
+
+		viewModel.save()
+
+		assertEquals(
+			mapOf(
+				EducationField.INSTITUTION to "Informe a instituição.",
+				EducationField.COURSE to "Informe o curso ou a área.",
+				EducationField.LEVEL to "Escolha o nível da formação.",
+			),
+			viewModel.state.value.educations.single().visibleErrors,
+		)
+	}
+
+	@Test
+	fun `the end of the education cannot come before the start`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		val key = viewModel.addFilledEducation("ETEC")
+
+		viewModel.chooseEducationStart(key, LocalDate.of(2025, 2, 1))
+		viewModel.chooseEducationEnd(key, LocalDate.of(2024, 12, 1))
+
+		assertEquals(
+			"A data de fim não pode ser anterior à de início.",
+			viewModel.state.value.educations.single().visibleErrors[EducationField.END_DATE],
+		)
+	}
+
+	@Test
+	fun `the add education button stops at the limit`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+
+		repeat(EDUCATIONS_LIMIT + 2) { viewModel.addEducation() }
+
+		assertEquals(EDUCATIONS_LIMIT, viewModel.state.value.educations.size)
+		assertFalse(viewModel.state.value.canAddEducation)
+	}
+
+	@Test
+	fun `removing an education takes its card out`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		val etec = viewModel.addFilledEducation("ETEC")
+		viewModel.addFilledEducation("Fatec")
+
+		viewModel.removeEducation(etec)
+
+		assertEquals(listOf("Fatec"), viewModel.state.value.educations.map { it.form.value(EducationField.INSTITUTION) })
+	}
+
+	@Test
+	fun `server errors of an education go to the right card`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addFilledEducation("ETEC")
+		viewModel.addFilledEducation("Fatec")
+		repository.errorWithFields = NetworkError(
+			ErrorReason.Server("Dados inválidos."),
+			status = 400,
+			fields = mapOf("educations[1].data.course" to "Use no máximo 120 caracteres."),
+		)
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		val cards = viewModel.state.value.educations
+		assertEquals(emptyMap<EducationField, String>(), cards[0].serverErrors)
+		assertEquals(mapOf(EducationField.COURSE to "Use no máximo 120 caracteres."), cards[1].serverErrors)
+		assertFalse(viewModel.state.value.canSave)
 	}
 }

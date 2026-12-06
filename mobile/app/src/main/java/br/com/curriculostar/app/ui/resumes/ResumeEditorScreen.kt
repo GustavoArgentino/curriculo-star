@@ -61,6 +61,7 @@ import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import br.com.curriculostar.app.ui.education.EducationCard
 import br.com.curriculostar.app.ui.experience.ExperienceCard
 import br.com.curriculostar.app.ui.experience.ImprovementSheet
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
@@ -83,7 +84,6 @@ private val FIELDS = listOf(
 	FieldConfiguration(ResumeField.CITY, R.string.resume_field_city, capitalization = KeyboardCapitalization.Words),
 	FieldConfiguration(ResumeField.LINKEDIN, R.string.resume_field_linkedin, KeyboardType.Uri, capitalization = KeyboardCapitalization.None),
 	FieldConfiguration(ResumeField.OBJECTIVE, R.string.resume_field_objective, lines = 3),
-	FieldConfiguration(ResumeField.EDUCATION, R.string.resume_field_education, lines = 4),
 )
 
 @Composable
@@ -216,6 +216,34 @@ fun ResumeEditorContent(
 							imeAction = if (configuration.lines == 1) ImeAction.Next else ImeAction.Default,
 						),
 						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+
+				Text(stringResource(R.string.educations_title), style = MaterialTheme.typography.titleMedium)
+				Text(
+					"Adicione a escola, o curso técnico ou a faculdade, mesmo que ainda esteja cursando.",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				state.educations.forEachIndexed { index, card ->
+					key(card.key) {
+						EducationCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+					}
+				}
+				OutlinedButton(
+					onClick = actions::addEducation,
+					enabled = state.canAddEducation,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Icon(Icons.Rounded.Add, contentDescription = null)
+					Spacer(Modifier.width(8.dp))
+					Text("Adicionar formação")
+				}
+				if (state.educations.size >= EDUCATIONS_LIMIT) {
+					Text(
+						"Você chegou ao limite de $EDUCATIONS_LIMIT formações.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
 				}
 
