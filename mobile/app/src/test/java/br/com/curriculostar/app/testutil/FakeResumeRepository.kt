@@ -119,6 +119,7 @@ fun sampleData(title: String = "Estágio em TI") = ResumeData(
 	linkedin = null,
 	objective = null,
 	skills = listOf("Kotlin"),
+	noFormalExperience = false,
 )
 
 fun sampleExperience(organization: String = "IFSP") = ExperienceData(
