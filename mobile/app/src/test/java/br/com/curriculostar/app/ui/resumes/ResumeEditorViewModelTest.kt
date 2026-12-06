@@ -4,6 +4,9 @@ import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
 import br.com.curriculostar.app.data.education.dto.Education
 import br.com.curriculostar.app.data.education.dto.EducationLevel
+import br.com.curriculostar.app.data.language.dto.Language
+import br.com.curriculostar.app.data.language.dto.LanguageData
+import br.com.curriculostar.app.data.language.dto.LanguageLevel
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
 import br.com.curriculostar.app.testutil.FakeAnalysisRepository
@@ -17,6 +20,7 @@ import br.com.curriculostar.app.testutil.sampleEducation
 import br.com.curriculostar.app.testutil.sampleExperience
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.education.EducationField
+import br.com.curriculostar.app.ui.language.LanguageField
 import br.com.curriculostar.app.ui.experience.ExperienceField
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
 import java.time.LocalDate
@@ -610,6 +614,120 @@ class ResumeEditorViewModelTest {
 		val cards = viewModel.state.value.educations
 		assertEquals(emptyMap<EducationField, String>(), cards[0].serverErrors)
 		assertEquals(mapOf(EducationField.COURSE to "Use no máximo 120 caracteres."), cards[1].serverErrors)
+		assertFalse(viewModel.state.value.canSave)
+	}
+
+	private fun ResumeEditorViewModel.addFilledLanguage(name: String, level: LanguageLevel = LanguageLevel.BASIC): Int {
+		addLanguage()
+		val key = state.value.languages.last().key
+		changeLanguageName(key, name)
+		chooseLanguageLevel(key, level)
+		return key
+	}
+
+	@Test
+	fun `the language cards are saved together with the resume`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addFilledLanguage(" Inglês ", LanguageLevel.INTERMEDIATE)
+		viewModel.addFilledLanguage("Espanhol")
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertEquals(
+			listOf(LanguageData("Inglês", LanguageLevel.INTERMEDIATE), LanguageData("Espanhol", LanguageLevel.BASIC)),
+			repository.languages.getValue("new1").map { it.data },
+		)
+	}
+
+	@Test
+	fun `a saved language keeps its id and shows the changes as unsaved`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData()
+		repository.languages["c1"] = listOf(Language("l1", LanguageData("Inglês", LanguageLevel.BASIC)))
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
+		advanceUntilIdle()
+		val key = viewModel.state.value.languages.single().key
+		assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+		viewModel.chooseLanguageLevel(key, LanguageLevel.ADVANCED)
+		assertTrue(viewModel.state.value.hasUnsavedChanges)
+		viewModel.save()
+		advanceUntilIdle()
+
+		assertEquals(Language("l1", LanguageData("Inglês", LanguageLevel.ADVANCED)), repository.languages.getValue("c1").single())
+	}
+
+	@Test
+	fun `an incomplete language shows its errors and blocks the save`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addLanguage()
+		assertFalse(viewModel.state.value.canSave)
+		assertEquals(emptyMap<LanguageField, String>(), viewModel.state.value.languages.single().visibleErrors)
+
+		viewModel.save()
+
+		assertEquals(
+			mapOf(
+				LanguageField.NAME to "Informe o idioma.",
+				LanguageField.LEVEL to "Escolha o nível do idioma.",
+			),
+			viewModel.state.value.languages.single().visibleErrors,
+		)
+	}
+
+	@Test
+	fun `a language name longer than the limit shows an error`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+
+		viewModel.addFilledLanguage("a".repeat(61))
+
+		assertEquals(
+			"Use no máximo 60 caracteres.",
+			viewModel.state.value.languages.single().visibleErrors[LanguageField.NAME],
+		)
+	}
+
+	@Test
+	fun `the add language button stops at the limit`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+
+		repeat(LANGUAGES_LIMIT + 2) { viewModel.addLanguage() }
+
+		assertEquals(LANGUAGES_LIMIT, viewModel.state.value.languages.size)
+		assertFalse(viewModel.state.value.canAddLanguage)
+	}
+
+	@Test
+	fun `removing a language takes its card out`() {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		val english = viewModel.addFilledLanguage("Inglês")
+		viewModel.addFilledLanguage("Espanhol")
+
+		viewModel.removeLanguage(english)
+
+		assertEquals(listOf("Espanhol"), viewModel.state.value.languages.map { it.form.name })
+	}
+
+	@Test
+	fun `server errors of a language go to the right card`() = runTest(mainRule.dispatcher) {
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = null)
+		viewModel.fillRequired()
+		viewModel.addFilledLanguage("Inglês")
+		viewModel.addFilledLanguage("Espanhol")
+		repository.errorWithFields = NetworkError(
+			ErrorReason.Server("Dados inválidos."),
+			status = 400,
+			fields = mapOf("languages[1].data.name" to "Use no máximo 60 caracteres."),
+		)
+
+		viewModel.save()
+		advanceUntilIdle()
+
+		val cards = viewModel.state.value.languages
+		assertEquals(emptyMap<LanguageField, String>(), cards[0].serverErrors)
+		assertEquals(mapOf(LanguageField.NAME to "Use no máximo 60 caracteres."), cards[1].serverErrors)
 		assertFalse(viewModel.state.value.canSave)
 	}
 }
