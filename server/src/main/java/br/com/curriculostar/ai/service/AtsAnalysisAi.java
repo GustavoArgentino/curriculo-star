@@ -115,7 +115,7 @@ public class AtsAnalysisAi {
 			String remaining = gaps.size() > MAX_GAPS_IN_ALERT ? "; e outras" : "";
 			alerts.add("Há " + amount + " [entre colchetes] para completar: " + where + remaining + ".");
 		}
-		if (resume.experiences().isEmpty()) {
+		if (resume.experiences().isEmpty() && !resume.data().noFormalExperience()) {
 			alerts.add("Nenhuma experiência cadastrada: inclua estágios, projetos acadêmicos, cursos ou voluntariado.");
 		}
 		return alerts;

@@ -44,7 +44,7 @@ class CompatibilityAiTest {
 
 	private static ResumeData resume() {
 		return new ResumeData("Estágio em TI", "Ana Souza", "Campinas", "ana@email.com", "19 99999-0000", null,
-				"Busco estágio em desenvolvimento.", List.of("Kotlin", "SQL", "Git"));
+				"Busco estágio em desenvolvimento.", List.of("Kotlin", "SQL", "Git"), false);
 	}
 
 	private static ResumeDetail detail() {

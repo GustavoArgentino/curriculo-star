@@ -39,7 +39,9 @@ public record ResumeData(
 
 		@NotNull(message = "Informe a lista de habilidades.")
 		@Size(max = 30, message = "Use no máximo 30 habilidades.")
-		List<@NotBlank(message = "A habilidade não pode ficar vazia.") @Size(max = 40, message = "Cada habilidade pode ter no máximo 40 caracteres.") String> skills) {
+		List<@NotBlank(message = "A habilidade não pode ficar vazia.") @Size(max = 40, message = "Cada habilidade pode ter no máximo 40 caracteres.") String> skills,
+
+		boolean noFormalExperience) {
 
 	public static final String EMAIL_FORMAT = "^[^@\\s.]+(\\.[^@\\s.]+)*@[^@\\s.]+(\\.[^@\\s.]+)+$";
 
@@ -56,7 +58,11 @@ public record ResumeData(
 	}
 
 	public ResumeData withTitle(String newTitle) {
-		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, skills);
+		return new ResumeData(newTitle, fullName, city, email, phone, linkedin, objective, skills, noFormalExperience);
+	}
+
+	public ResumeData withFormalExperience() {
+		return new ResumeData(title, fullName, city, email, phone, linkedin, objective, skills, false);
 	}
 
 	@AssertTrue(message = "Essa habilidade já está na lista.")

@@ -55,6 +55,7 @@ public final class ResumeForAi {
 		data.put("city", textOrEmpty(resume.city()));
 		data.put("phone_provided", filled(resume.phone()));
 		data.put("linkedin_provided", filled(resume.linkedin()));
+		data.put("no_formal_experience", resume.noFormalExperience());
 		List<Map<String, String>> experiences = new ArrayList<>();
 		for (int i = 0; i < recent.size(); i++) {
 			experiences.add(experience(ID_PREFIX + (i + 1), recent.get(i).data()));
