@@ -19,6 +19,8 @@ import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
+import br.com.curriculostar.resume.dto.LanguageData;
+import br.com.curriculostar.resume.dto.LanguageResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 
@@ -40,7 +42,7 @@ public class DocumentBuilder {
 				text(resume.objective()),
 				detail.experiences().stream().map(e -> experience(e.data())).toList(),
 				detail.educations().stream().map(e -> education(e.data())).toList(),
-				detail.languages().stream().map(l -> l.data().name().trim() + " — " + l.data().level().label()).toList(),
+				detail.languages().stream().map(LanguageResponse::data).map(DocumentBuilder::language).toList(),
 				resume.skills().stream().map(String::trim).filter(h -> !h.isEmpty()).toList());
 	}
 
@@ -79,6 +81,10 @@ public class DocumentBuilder {
 		String period = period(data);
 		return new DocumentEducation(title(data),
 				period == null ? data.level().label() : data.level().label() + " · " + period);
+	}
+
+	private static String language(LanguageData data) {
+		return data.name().trim() + " — " + data.level().label();
 	}
 
 	private static String title(EducationData data) {

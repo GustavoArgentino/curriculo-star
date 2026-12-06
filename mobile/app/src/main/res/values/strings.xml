@@ -49,7 +49,7 @@
 	<string name="email_invalid">Informe um e-mail válido.</string>
 	<string name="resume_save_hint">Preencha título, nome completo, um e-mail válido e revise a formação e as experiências para salvar.</string>
 	<string name="skills_title">Habilidades</string>
-	<string name="skills_hint">Adicione uma por vez, como \"Excel\" ou \"Inglês intermediário\". Elas ajudam na compatibilidade com as vagas.</string>
+	<string name="skills_hint">Adicione uma por vez, como \"Excel\" ou \"Atendimento ao cliente\". Elas ajudam na compatibilidade com as vagas.</string>
 	<string name="skill_new">Nova habilidade</string>
 	<string name="skill_add">Adicionar habilidade</string>
 	<string name="skill_remove">Remover %1$s</string>

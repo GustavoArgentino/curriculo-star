@@ -154,6 +154,16 @@ class ResumeServiceTest {
 	}
 
 	@Test
+	void languageFromAnotherResumeIsNotFound() {
+		when(languages.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
+
+		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(),
+				List.of(new LanguageRequest(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))))))
+				.isInstanceOf(ResourceNotFoundException.class);
+		verify(languages, never()).saveAll(anyList());
+	}
+
+	@Test
 	void duplicateCopiesTheExperiencesEducationsAndLanguages() {
 		when(experiences.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(saved("Loja", 0)));
 		when(languages.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(savedLanguage("Inglês", 0)));
