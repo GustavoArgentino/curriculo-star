@@ -2,7 +2,13 @@ package br.com.curriculostar.app.ui.resumes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.NetworkError
+import br.com.curriculostar.app.data.analysis.AnalysisRepository
+import br.com.curriculostar.app.data.analysis.awaitCompletion
+import br.com.curriculostar.app.data.analysis.dto.Analysis
+import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
+import br.com.curriculostar.app.data.analysis.dto.StarSuggestion
 import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.experience.dto.ExperienceRequest
 import br.com.curriculostar.app.data.experience.dto.ExperienceType
@@ -10,11 +16,14 @@ import br.com.curriculostar.app.data.resume.dto.ResumeData
 import br.com.curriculostar.app.data.resume.dto.ResumeDetail
 import br.com.curriculostar.app.data.resume.dto.ResumeRequest
 import br.com.curriculostar.app.ui.common.UiText
+import br.com.curriculostar.app.ui.common.runWithError
+import br.com.curriculostar.app.ui.common.serverErrorText
 import br.com.curriculostar.app.ui.common.toUiText
 import br.com.curriculostar.app.ui.experience.ExperienceCardState
 import br.com.curriculostar.app.ui.experience.ExperienceContent
 import br.com.curriculostar.app.ui.experience.ExperienceField
 import br.com.curriculostar.app.ui.experience.ExperienceForm
+import br.com.curriculostar.app.ui.experience.ImprovementUiState
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -23,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 data class ResumeForm(
 	val values: Map<ResumeField, String> = ResumeField.entries.associateWith { "" },
@@ -69,6 +79,8 @@ data class ResumeForm(
 
 const val EXPERIENCES_LIMIT = 20
 
+private val json = Json { ignoreUnknownKeys = true }
+
 private val EXPERIENCE_ERROR = Regex("""^experiences\[(\d+)]\.data\.(\w+)$""")
 
 data class ResumeEditorUiState(
@@ -84,6 +96,7 @@ data class ResumeEditorUiState(
 	val saving: Boolean = false,
 	val saveError: UiText? = null,
 	val saved: Boolean = false,
+	val improvement: ImprovementUiState = ImprovementUiState.Idle,
 ) {
 	val visibleErrors: Map<ResumeField, String>
 		get() = serverErrors + form.errors().filterKeys { it in touchedFields }
@@ -101,11 +114,18 @@ data class ResumeEditorUiState(
 		get() = !loading && loadError == null && !notFound && !saving &&
 			form.errors().isEmpty() && serverErrors.isEmpty() && experiences.all { it.valid }
 
+	fun canImprove(card: ExperienceCardState): Boolean =
+		card.id != null && !hasUnsavedChanges && !saving && improvement !is ImprovementUiState.Processing
+
+	fun improvementHint(card: ExperienceCardState): String? =
+		if (card.id != null && hasUnsavedChanges) "Salve as alterações do currículo antes: a IA reescreve o texto salvo." else null
+
 	fun content() = SavedContent(form, experiences.map { ExperienceContent(it.id, it.form) })
 }
 
 class ResumeEditorViewModel(
 	private val repository: ResumeRepository,
+	private val analyses: AnalysisRepository,
 	private val resumeId: String?,
 	private val focusedExperienceId: String? = null,
 ) : ViewModel(), ResumeEditorActions {
@@ -199,7 +219,13 @@ class ResumeEditorViewModel(
 	}
 
 	override fun removeExperience(key: Int) {
-		_state.update { state -> state.copy(experiences = state.experiences.filterNot { it.key == key }, saveError = null) }
+		_state.update { state ->
+			state.copy(
+				experiences = state.experiences.filterNot { it.key == key },
+				saveError = null,
+				improvement = if (state.improvement.experienceKey == key) ImprovementUiState.Idle else state.improvement,
+			)
+		}
 	}
 
 	fun expandExperience(id: String) {
@@ -243,6 +269,45 @@ class ResumeEditorViewModel(
 		_state.update { state ->
 			state.copy(experiences = state.experiences.map { if (it.key == key) change(it) else it })
 		}
+	}
+
+	override fun improveExperience(key: Int) {
+		val resume = resumeId ?: return
+		val card = _state.value.experiences.firstOrNull { it.key == key } ?: return
+		val experienceId = card.id ?: return
+		if (!_state.value.canImprove(card)) return
+		_state.update { it.copy(improvement = ImprovementUiState.Processing(key)) }
+		viewModelScope.launch {
+			runWithError(onFail = { error ->
+				_state.update { it.copy(improvement = ImprovementUiState.Failed(key, error.toUiText())) }
+			}) {
+				val completed = analyses.awaitCompletion(analyses.requestImprovement(resume, experienceId))
+				_state.update { state ->
+					val current = state.experiences.firstOrNull { it.key == key }
+					if (current == null) state.copy(improvement = ImprovementUiState.Idle)
+					else state.copy(improvement = improvementOf(key, current.form.value(ExperienceField.DESCRIPTION), completed))
+				}
+			}
+		}
+	}
+
+	private fun improvementOf(key: Int, original: String, completed: Analysis?): ImprovementUiState = when {
+		completed == null -> ImprovementUiState.Failed(key, ErrorReason.AiTimedOut.toUiText())
+		completed.status == AnalysisStatus.ERROR -> ImprovementUiState.Failed(key, serverErrorText(completed.error))
+		else -> completed.result
+			?.let { runCatching { json.decodeFromJsonElement(StarSuggestion.serializer(), it) }.getOrNull() }
+			?.let { ImprovementUiState.Suggested(key, original, it.description) }
+			?: ImprovementUiState.Failed(key, ErrorReason.AiBadFormat.toUiText())
+	}
+
+	override fun acceptImprovement() {
+		val suggested = _state.value.improvement as? ImprovementUiState.Suggested ?: return
+		_state.update { it.copy(improvement = ImprovementUiState.Idle) }
+		changeExperience(suggested.experienceKey, ExperienceField.DESCRIPTION, suggested.suggestion)
+	}
+
+	override fun discardImprovement() {
+		_state.update { it.copy(improvement = ImprovementUiState.Idle) }
 	}
 
 	override fun save() {

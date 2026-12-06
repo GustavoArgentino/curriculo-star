@@ -59,6 +59,8 @@ import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 import br.com.curriculostar.app.ui.experience.ExperienceCard
+import br.com.curriculostar.app.ui.experience.ImprovementSheet
+import br.com.curriculostar.app.ui.experience.ImprovementUiState
 import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
 import br.com.curriculostar.app.ui.pdf.PdfControls
 
@@ -88,7 +90,7 @@ fun ResumeEditorScreen(
 	onBack: () -> Unit,
 	onAnalyze: (resumeId: String) -> Unit,
 ) {
-	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId, focusedExperienceId) }
+	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, it.analysisRepository, resumeId, focusedExperienceId) }
 	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.pdfRepository) }
 	PdfControls(pdf, onOpenGap = { _, gap -> gap.experienceId?.let(viewModel::expandExperience) })
 	val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,6 +136,9 @@ fun ResumeEditorContent(
 	onGeneratePdf: (resumeId: String) -> Unit,
 ) {
 	var newSkill by rememberSaveable { mutableStateOf("") }
+	(state.improvement as? ImprovementUiState.Suggested)?.let { suggested ->
+		ImprovementSheet(suggested, onAccept = actions::acceptImprovement, onDiscard = actions::discardImprovement)
+	}
 
 	Scaffold(
 		topBar = {
@@ -278,7 +283,15 @@ fun ResumeEditorContent(
 				)
 				state.experiences.forEachIndexed { index, card ->
 					key(card.key) {
-						ExperienceCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+						ExperienceCard(
+							number = index + 1,
+							card = card,
+							enabled = !state.saving,
+							actions = actions,
+							improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
+							canImprove = state.canImprove(card),
+							improvementHint = state.improvementHint(card),
+						)
 					}
 				}
 				OutlinedButton(
