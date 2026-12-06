@@ -17,8 +17,13 @@ public record ResumeRequest(
 
 		@NotNull(message = "Informe a lista de formações.")
 		@Size(max = EDUCATION_LIMIT, message = "Use no máximo {max} formações.")
-		List<@NotNull(message = "A formação não pode ficar vazia.") @Valid EducationRequest> educations) {
+		List<@NotNull(message = "A formação não pode ficar vazia.") @Valid EducationRequest> educations,
+
+		@NotNull(message = "Informe a lista de idiomas.")
+		@Size(max = LANGUAGE_LIMIT, message = "Use no máximo {max} idiomas.")
+		List<@NotNull(message = "O idioma não pode ficar vazio.") @Valid LanguageRequest> languages) {
 
 	public static final int EXPERIENCE_LIMIT = 20;
 	public static final int EDUCATION_LIMIT = 10;
+	public static final int LANGUAGE_LIMIT = 10;
 }

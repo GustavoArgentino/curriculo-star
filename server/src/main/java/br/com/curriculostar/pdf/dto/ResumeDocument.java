@@ -12,6 +12,7 @@ public record ResumeDocument(
 		String objective,
 		List<DocumentExperience> experiences,
 		List<DocumentEducation> educations,
+		List<String> languages,
 		List<String> skills) {
 
 	public List<String> sections() {
@@ -24,6 +25,9 @@ public record ResumeDocument(
 		}
 		if (!educations.isEmpty()) {
 			sections.add("Formação");
+		}
+		if (!languages.isEmpty()) {
+			sections.add("Idiomas");
 		}
 		if (!skills.isEmpty()) {
 			sections.add("Habilidades");

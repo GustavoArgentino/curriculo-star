@@ -40,6 +40,7 @@ public class DocumentBuilder {
 				text(resume.objective()),
 				detail.experiences().stream().map(e -> experience(e.data())).toList(),
 				detail.educations().stream().map(e -> education(e.data())).toList(),
+				detail.languages().stream().map(l -> l.data().name().trim() + " — " + l.data().level().label()).toList(),
 				resume.skills().stream().map(String::trim).filter(h -> !h.isEmpty()).toList());
 	}
 

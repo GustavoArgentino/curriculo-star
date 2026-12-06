@@ -26,10 +26,13 @@ import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
+import br.com.curriculostar.resume.dto.LanguageData;
+import br.com.curriculostar.resume.dto.LanguageResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.model.EducationLevel;
 import br.com.curriculostar.resume.model.ExperienceType;
+import br.com.curriculostar.resume.model.LanguageLevel;
 
 class AtsAnalysisAiTest {
 
@@ -52,6 +55,10 @@ class AtsAnalysisAiTest {
 				"Busco estágio em desenvolvimento.", List.of("Kotlin", "SQL", "Git"));
 	}
 
+	private static LanguageResponse english() {
+		return new LanguageResponse(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.INTERMEDIATE));
+	}
+
 	private static ResumeDetail detail(List<ExperienceResponse> experiences) {
 		return detail(resume(), experiences);
 	}
@@ -59,7 +66,7 @@ class AtsAnalysisAiTest {
 	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences) {
 		EducationResponse etec = new EducationResponse(UUID.randomUUID(), new EducationData("ETEC", "Informática",
 				EducationLevel.TECHNICAL, LocalDate.of(2023, 2, 1), LocalDate.of(2024, 12, 1)));
-		return new ResumeDetail(UUID.randomUUID(), resume, experiences, List.of(etec), Instant.now());
+		return new ResumeDetail(UUID.randomUUID(), resume, experiences, List.of(etec), List.of(english()), Instant.now());
 	}
 
 	private static ExperienceResponse experience(String organization, LocalDate start, String result) {
@@ -185,6 +192,15 @@ class AtsAnalysisAiTest {
 
 		assertThat(model.latestData).contains("\"educations\":[{\"level\":\"TECHNICAL\",\"course\":\"Informática\","
 				+ "\"institution\":\"ETEC\",\"start\":\"2023-02-01\",\"end\":\"2024-12-01\"}]");
+	}
+
+	@Test
+	void sendsTheLanguagesToTheAi() {
+		model.responses.add(VALID_RESPONSE);
+
+		ai.analyze(detail(List.of()));
+
+		assertThat(model.latestData).contains("\"languages\":[{\"name\":\"Inglês\",\"level\":\"INTERMEDIATE\"}]");
 	}
 
 	private static final class FakeModel implements LanguageModel {
