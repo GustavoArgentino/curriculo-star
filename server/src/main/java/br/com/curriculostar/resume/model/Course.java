@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import br.com.curriculostar.resume.dto.CourseData;
+import br.com.curriculostar.resume.util.Texts;
 
 @Entity
 @Table(name = "courses")
@@ -60,7 +61,7 @@ public class Course implements ResumeItem<CourseData> {
 	public void update(CourseData data, int position) {
 		this.position = position;
 		this.name = data.name().trim();
-		this.institution = data.institution() == null || data.institution().isBlank() ? null : data.institution().trim();
+		this.institution = Texts.textOrNull(data.institution());
 		this.year = data.year();
 		this.hours = data.hours();
 		this.updatedAt = Instant.now();

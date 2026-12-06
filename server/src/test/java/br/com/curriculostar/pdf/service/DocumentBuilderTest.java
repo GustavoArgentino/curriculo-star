@@ -121,7 +121,7 @@ class DocumentBuilderTest {
 				"Organizei as senhas. Com isso, [qual foi o efeito?]");
 
 		EducationResponse etec = education("Informática", "[qual escola?]", null, null);
-		CourseResponse excel = new CourseResponse(UUID.randomUUID(), new CourseData("Excel", "[qual escola?]", null, null));
+		CourseResponse excel = new CourseResponse(UUID.randomUUID(), new CourseData("Excel [qual nível?]", "[qual escola?]", null, null));
 
 		List<Gap> gaps = builder.gaps(detail(resume("Atuar em [qual área?]", List.of("Excel")),
 				List.of(ong), List.of(etec), List.of(), List.of(excel)));
@@ -130,7 +130,8 @@ class DocumentBuilderTest {
 				new Gap("Currículo", null, null, null, "Objetivo", "[qual área?]"),
 				new Gap("Voluntária — ONG Bairro Feliz", ong.id(), null, null, "O que você fazia", "[qual foi o efeito?]"),
 				new Gap("Informática — [qual escola?]", null, etec.id(), null, "Instituição", "[qual escola?]"),
-				new Gap("Excel", null, null, excel.id(), "Instituição", "[qual escola?]"));
+				new Gap("Excel [qual nível?]", null, null, excel.id(), "Nome do curso", "[qual nível?]"),
+				new Gap("Excel [qual nível?]", null, null, excel.id(), "Instituição", "[qual escola?]"));
 	}
 
 	@Test

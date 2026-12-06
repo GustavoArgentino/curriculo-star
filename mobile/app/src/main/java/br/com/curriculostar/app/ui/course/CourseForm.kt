@@ -1,7 +1,6 @@
 package br.com.curriculostar.app.ui.course
 
 import br.com.curriculostar.app.data.course.dto.CourseData
-import java.time.Year
 
 private const val FIRST_COURSE_YEAR = 1950
 
@@ -19,13 +18,11 @@ data class CourseForm(val texts: Map<CourseField, String> = CourseField.entries.
 		when {
 			value(CourseField.YEAR).isBlank() -> Unit
 			year == null || year < FIRST_COURSE_YEAR -> put(CourseField.YEAR, "Informe um ano a partir de $FIRST_COURSE_YEAR.")
-			year > Year.now().value -> put(CourseField.YEAR, "O ano não pode estar no futuro.")
 		}
 		val hours = number(CourseField.HOURS)
 		when {
 			value(CourseField.HOURS).isBlank() -> Unit
 			hours == null || hours <= 0 -> put(CourseField.HOURS, "A carga horária deve ser maior que zero.")
-			hours > CourseField.HOURS.limit -> put(CourseField.HOURS, "Use no máximo ${CourseField.HOURS.limit} horas.")
 		}
 	}
 

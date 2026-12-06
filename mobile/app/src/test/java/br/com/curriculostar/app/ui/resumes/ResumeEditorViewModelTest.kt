@@ -27,7 +27,6 @@ import br.com.curriculostar.app.ui.language.LanguageField
 import br.com.curriculostar.app.ui.experience.ExperienceField
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
 import java.time.LocalDate
-import java.time.Year
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -812,13 +811,10 @@ class ResumeEditorViewModelTest {
 			viewModel.state.value.courses.single().visibleErrors,
 		)
 
-		viewModel.changeCourse(key, CourseField.YEAR, (Year.now().value + 1).toString())
-		viewModel.changeCourse(key, CourseField.HOURS, "10001")
+		viewModel.changeCourse(key, CourseField.YEAR, "2027")
+		viewModel.changeCourse(key, CourseField.HOURS, "abc")
 		assertEquals(
-			mapOf(
-				CourseField.YEAR to "O ano não pode estar no futuro.",
-				CourseField.HOURS to "Use no máximo 10000 horas.",
-			),
+			mapOf(CourseField.HOURS to "A carga horária deve ser maior que zero."),
 			viewModel.state.value.courses.single().visibleErrors,
 		)
 	}
@@ -853,7 +849,7 @@ class ResumeEditorViewModelTest {
 		repository.errorWithFields = NetworkError(
 			ErrorReason.Server("Dados inválidos."),
 			status = 400,
-			fields = mapOf("courses[1].data.yearValid" to "O ano não pode estar no futuro."),
+			fields = mapOf("courses[1].data.year" to "Informe um ano a partir de 1950."),
 		)
 
 		viewModel.save()
@@ -861,7 +857,7 @@ class ResumeEditorViewModelTest {
 
 		val cards = viewModel.state.value.courses
 		assertEquals(emptyMap<CourseField, String>(), cards[0].serverErrors)
-		assertEquals(mapOf(CourseField.YEAR to "O ano não pode estar no futuro."), cards[1].serverErrors)
+		assertEquals(mapOf(CourseField.YEAR to "Informe um ano a partir de 1950."), cards[1].serverErrors)
 		assertFalse(viewModel.state.value.canSave)
 	}
 }
