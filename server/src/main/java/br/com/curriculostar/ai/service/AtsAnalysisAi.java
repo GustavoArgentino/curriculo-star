@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -42,6 +43,8 @@ public class AtsAnalysisAi {
 	private static final int MAX_STRENGTHS = 3;
 	private static final int MAX_ALERTS = 5;
 	private static final int MAX_ADJUSTMENTS = 5;
+	private static final String EXPERIENCES_TARGET = "Experiências";
+	private static final String NO_FORMAL_EXPERIENCE = "Sem experiência formal ainda";
 	private static final int MAX_GAPS_IN_ALERT = 3;
 
 	private final LanguageModel model;
@@ -81,16 +84,20 @@ public class AtsAnalysisAi {
 	}
 
 	private AtsResult result(AtsResponse response, ResumeDetail resume, List<ExperienceResponse> recent) {
+		boolean noFormalExperience = resume.data().noFormalExperience();
 		List<String> alerts = new ArrayList<>(automaticAlerts(resume));
 		texts(response.alerts()).stream()
+				.filter(alert -> !noFormalExperience || !mentionsExperience(alert))
 				.limit(Math.max(0, MAX_ALERTS - alerts.size()))
 				.forEach(alerts::add);
 		List<AtsResponse.Adjustment> adjustments = response.adjustments().stream()
+				.filter(adjustment -> !noFormalExperience || !isAboutExperiences(adjustment))
 				.map(adjustment -> new AtsResponse.Adjustment(truncate(adjustment.target()), truncate(adjustment.text())))
 				.limit(MAX_ADJUSTMENTS)
 				.toList();
 		AtsResponse.Extracted extracted = new AtsResponse.Extracted(truncate(response.extracted().targetRole()),
-				texts(response.extracted().skills()), truncate(response.extracted().experienceDuration()));
+				texts(response.extracted().skills()),
+				noFormalExperience ? NO_FORMAL_EXPERIENCE : truncate(response.extracted().experienceDuration()));
 		return new AtsResult(
 				ScoreCalculation.calculate(response.criteria(), resume.data(), resume.experiences().size(),
 						resume.educations().size()),
@@ -100,6 +107,14 @@ public class AtsAnalysisAi {
 				alerts,
 				adjustments,
 				comments(response.byExperience(), recent));
+	}
+
+	private static boolean mentionsExperience(String alert) {
+		return alert.toLowerCase(Locale.ROOT).contains("experiência");
+	}
+
+	private static boolean isAboutExperiences(AtsResponse.Adjustment adjustment) {
+		return adjustment.target() != null && adjustment.target().strip().equalsIgnoreCase(EXPERIENCES_TARGET);
 	}
 
 	private List<String> automaticAlerts(ResumeDetail resume) {
