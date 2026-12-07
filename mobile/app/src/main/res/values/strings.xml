@@ -15,9 +15,15 @@
 	<string name="login_google_unavailable">Não foi possível falar com o Google. Tente de novo.</string>
 	<string name="session_expired">Sua sessão expirou. Entre novamente.</string>
 	<string name="resumes_title">Meus currículos</string>
-	<string name="resumes_empty_title">Seus currículos vão aparecer aqui</string>
+	<string name="resumes_empty_title">Você ainda não tem currículos</string>
 	<string name="resumes_empty_explanation">Em breve você poderá criar e editar currículos no formato STAR.</string>
-	<string name="profile_loading">Carregando seu perfil…</string>
 	<string name="profile_greeting">Olá, %1$s!</string>
 	<string name="sign_out">Sair</string>
+	<string name="resumes_loading">Carregando seus currículos…</string>
+	<string name="resume_updated_at">Atualizado em %1$s</string>
+	<string name="resume_options">Opções de %1$s</string>
+	<string name="resume_delete_title">Excluir currículo?</string>
+	<string name="resume_delete_message">\"%1$s\" será apagado. Isso não pode ser desfeito.</string>
+	<string name="delete">Excluir</string>
+	<string name="cancel">Cancelar</string>
 </resources>

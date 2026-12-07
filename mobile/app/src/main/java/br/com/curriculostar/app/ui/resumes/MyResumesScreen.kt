@@ -3,13 +3,19 @@ package br.com.curriculostar.app.ui.resumes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -19,37 +25,84 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.profile.dto.Profile
+import br.com.curriculostar.app.data.resume.dto.ResumeSummary
 import br.com.curriculostar.app.ui.common.EmptyState
 import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.UiState
+import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @Composable
 fun MyResumesScreen(onSignOut: () -> Unit) {
-	val viewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
-	val state by viewModel.state.collectAsStateWithLifecycle()
+	val profileViewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
+	val resumesViewModel = appViewModel { ResumesViewModel(it.resumeRepository) }
+	val profile by profileViewModel.state.collectAsStateWithLifecycle()
+	val resumes by resumesViewModel.state.collectAsStateWithLifecycle()
+	val notice by resumesViewModel.notice.collectAsStateWithLifecycle()
 
-	MyResumesContent(state, onRetry = viewModel::load, onSignOut = onSignOut)
+	LaunchedEffect(Unit) { resumesViewModel.load() }
+
+	MyResumesContent(
+		profile = profile,
+		resumes = resumes,
+		notice = notice,
+		onRetryProfile = profileViewModel::load,
+		onRetryResumes = resumesViewModel::load,
+		onDelete = resumesViewModel::delete,
+		onNoticeShown = resumesViewModel::noticeShown,
+		onSignOut = onSignOut,
+	)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyResumesContent(state: UiState<Profile>, onRetry: () -> Unit, onSignOut: () -> Unit) {
+fun MyResumesContent(
+	profile: UiState<Profile>,
+	resumes: UiState<List<ResumeSummary>>,
+	notice: UiText?,
+	onRetryProfile: () -> Unit,
+	onRetryResumes: () -> Unit,
+	onDelete: (String) -> Unit,
+	onNoticeShown: () -> Unit,
+	onSignOut: () -> Unit,
+) {
+	val noticeText = notice?.asString()
+	val snackbar = remember { SnackbarHostState() }
+	var toDelete by remember { mutableStateOf<ResumeSummary?>(null) }
+
+	LaunchedEffect(noticeText) {
+		noticeText?.let {
+			snackbar.showSnackbar(it)
+			onNoticeShown()
+		}
+	}
+
 	Scaffold(
 		topBar = {
 			TopAppBar(
@@ -57,24 +110,99 @@ fun MyResumesContent(state: UiState<Profile>, onRetry: () -> Unit, onSignOut: ()
 				actions = { AccountMenu(onSignOut = onSignOut) },
 			)
 		},
+		snackbarHost = { SnackbarHost(snackbar) },
 	) { spacing ->
-		Column(
-			modifier = Modifier.fillMaxSize().padding(spacing).padding(16.dp),
-			verticalArrangement = Arrangement.spacedBy(16.dp),
+		LazyColumn(
+			modifier = Modifier.fillMaxSize().padding(spacing),
+			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
-			when (state) {
-				UiState.Loading -> Loading(stringResource(R.string.profile_loading))
-				is UiState.Error -> ErrorMessage(state.message.asString(), onRetry = onRetry)
-				is UiState.Success -> Greeting(state.data)
+			item {
+				when (profile) {
+					is UiState.Success -> Greeting(profile.data)
+					is UiState.Error -> ErrorMessage(profile.message.asString(), onRetry = onRetryProfile)
+					else -> Unit
+				}
 			}
-			EmptyState(
-				icon = Icons.Outlined.Description,
-				title = stringResource(R.string.resumes_empty_title),
-				explanation = stringResource(R.string.resumes_empty_explanation),
-			)
+			when (resumes) {
+				UiState.Loading -> item { Loading(stringResource(R.string.resumes_loading)) }
+				is UiState.Error -> item {
+					ErrorMessage(resumes.message.asString(), onRetry = onRetryResumes)
+				}
+				UiState.Empty -> item {
+					EmptyState(
+						icon = Icons.Outlined.Description,
+						title = stringResource(R.string.resumes_empty_title),
+						explanation = stringResource(R.string.resumes_empty_explanation),
+					)
+				}
+				is UiState.Success -> items(resumes.data, key = { it.id }) { resume ->
+					ResumeCard(resume = resume, onDelete = { toDelete = resume })
+				}
+			}
+		}
+	}
+
+	toDelete?.let { resume ->
+		AlertDialog(
+			onDismissRequest = { toDelete = null },
+			icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+			title = { Text(stringResource(R.string.resume_delete_title)) },
+			text = { Text(stringResource(R.string.resume_delete_message, resume.title)) },
+			confirmButton = {
+				TextButton(onClick = {
+					onDelete(resume.id)
+					toDelete = null
+				}) { Text(stringResource(R.string.delete)) }
+			},
+			dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) } },
+		)
+	}
+}
+
+@Composable
+private fun ResumeCard(resume: ResumeSummary, onDelete: () -> Unit) {
+	var menuOpen by remember { mutableStateOf(false) }
+	Card(modifier = Modifier.fillMaxWidth()) {
+		Row(
+			modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+			Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+				Text(
+					resume.title,
+					style = MaterialTheme.typography.titleMedium,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+				Text(
+					stringResource(R.string.resume_updated_at, formatDate(resume.updatedAt)),
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+			Box {
+				IconButton(onClick = { menuOpen = true }) {
+					Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.resume_options, resume.title))
+				}
+				DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+					DropdownMenuItem(
+						text = { Text(stringResource(R.string.delete)) },
+						leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+						onClick = {
+							menuOpen = false
+							onDelete()
+						},
+					)
+				}
+			}
 		}
 	}
 }
+
+private fun formatDate(instant: String): String =
+	runCatching { Instant.parse(instant).atZone(ZoneId.systemDefault()).format(DATE_FORMAT) }.getOrDefault("")
 
 @Composable
 private fun AccountMenu(onSignOut: () -> Unit) {
