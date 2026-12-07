@@ -322,4 +322,45 @@ class ResumeEditorViewModelTest {
 
 		assertEquals(listOf(false, true), viewModel.state.value.experiences.map { it.expanded })
 	}
+
+	@Test
+	fun `suggests common first job skills`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+
+		val suggestions = viewModel.state.value.skillSuggestions
+
+		assertEquals(SKILL_SUGGESTIONS, suggestions)
+	}
+
+	@Test
+	fun `tapping a suggestion adds the skill and hides it`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		val suggestion = SKILL_SUGGESTIONS.first()
+
+		viewModel.addSkill(suggestion)
+
+		assertEquals(listOf(suggestion), viewModel.state.value.form.skills)
+		assertFalse(suggestion in viewModel.state.value.skillSuggestions)
+	}
+
+	@Test
+	fun `hides suggestions already added with another case`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData().copy(skills = listOf(SKILL_SUGGESTIONS.last().uppercase()))
+		val viewModel = ResumeEditorViewModel(repository, resumeId = "c1")
+		advanceUntilIdle()
+
+		assertFalse(SKILL_SUGGESTIONS.last() in viewModel.state.value.skillSuggestions)
+		assertEquals(SKILL_SUGGESTIONS.size - 1, viewModel.state.value.skillSuggestions.size)
+	}
+
+	@Test
+	fun `a suggestion still respects the skills limit`() {
+		val viewModel = ResumeEditorViewModel(repository, resumeId = null)
+		repeat(30) { viewModel.addSkill("Habilidade $it") }
+
+		viewModel.addSkill(SKILL_SUGGESTIONS.first())
+
+		assertEquals(30, viewModel.state.value.form.skills.size)
+		assertEquals(UiText.Resource(R.string.skills_too_many, listOf(30)), viewModel.state.value.skillError)
+	}
 }
