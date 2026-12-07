@@ -20,8 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.ui.common.DateBeingEdited
 import br.com.curriculostar.app.ui.common.DateChooser
@@ -43,14 +45,14 @@ fun EducationCard(
 
 	OutlinedCard(modifier.fillMaxWidth()) {
 		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-			Text("Formação $number", style = MaterialTheme.typography.titleMedium)
-			TextLine(form, errors, EducationField.INSTITUTION, "Instituição *", enabled) {
+			Text(stringResource(R.string.education_number, number), style = MaterialTheme.typography.titleMedium)
+			TextLine(form, errors, EducationField.INSTITUTION, stringResource(R.string.education_institution), enabled) {
 				actions.changeEducation(card.key, EducationField.INSTITUTION, it)
 			}
-			TextLine(form, errors, EducationField.COURSE, "Curso ou área *", enabled) {
+			TextLine(form, errors, EducationField.COURSE, stringResource(R.string.education_course), enabled) {
 				actions.changeEducation(card.key, EducationField.COURSE, it)
 			}
-			Text("Nível *", style = MaterialTheme.typography.titleSmall)
+			Text(stringResource(R.string.field_level), style = MaterialTheme.typography.titleSmall)
 			FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				EducationLevel.entries.forEach { level ->
 					FilterChip(
@@ -65,19 +67,19 @@ fun EducationCard(
 				Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
 			}
 			DateField(
-				label = "Início",
+				label = stringResource(R.string.education_start),
 				text = form.startDate?.monthAndYear(),
 				error = errors[EducationField.START_DATE],
 				enabled = enabled,
-				placeholder = "mês/ano",
+				placeholder = stringResource(R.string.placeholder_month_year),
 				onClear = { actions.chooseEducationStart(card.key, null) },
 			) { dateBeingEdited = DateBeingEdited.START }
 			DateField(
-				label = "Fim ou previsão de término",
+				label = stringResource(R.string.education_end),
 				text = form.endDate?.monthAndYear(),
 				error = errors[EducationField.END_DATE],
 				enabled = enabled,
-				placeholder = "mês/ano",
+				placeholder = stringResource(R.string.placeholder_month_year),
 				onClear = { actions.chooseEducationEnd(card.key, null) },
 			) { dateBeingEdited = DateBeingEdited.END }
 			TextButton(
@@ -85,7 +87,7 @@ fun EducationCard(
 				enabled = enabled,
 				modifier = Modifier.align(Alignment.End),
 			) {
-				Text("Remover", color = MaterialTheme.colorScheme.error)
+				Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
 			}
 		}
 	}

@@ -8,6 +8,7 @@ import br.com.curriculostar.app.data.analysis.awaitCompletion
 import br.com.curriculostar.app.data.analysis.dto.Analysis
 import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
 import br.com.curriculostar.app.data.analysis.dto.AtsResult
+import br.com.curriculostar.app.data.analysis.atsResult
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.runWithError
 import br.com.curriculostar.app.ui.common.serverErrorText
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 sealed interface AtsAnalysisUiState {
 	data object Opening : AtsAnalysisUiState
@@ -25,8 +25,6 @@ sealed interface AtsAnalysisUiState {
 	data class Ready(val result: AtsResult) : AtsAnalysisUiState
 	data class Failed(val message: UiText, val onOpen: Boolean = false) : AtsAnalysisUiState
 }
-
-private val json = Json { ignoreUnknownKeys = true }
 
 class AtsAnalysisViewModel(
 	private val analyses: AnalysisRepository,
@@ -71,8 +69,7 @@ class AtsAnalysisViewModel(
 
 	private fun stateOf(analysis: Analysis): AtsAnalysisUiState = when (analysis.status) {
 		AnalysisStatus.ERROR -> AtsAnalysisUiState.Failed(serverErrorText(analysis.error))
-		else -> analysis.result
-			?.let { runCatching { json.decodeFromJsonElement(AtsResult.serializer(), it) }.getOrNull() }
+		else -> analysis.atsResult()
 			?.let { AtsAnalysisUiState.Ready(it) }
 			?: AtsAnalysisUiState.Failed(ErrorReason.AiBadFormat.toUiText())
 	}

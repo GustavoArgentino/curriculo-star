@@ -11,6 +11,7 @@ import br.com.curriculostar.app.data.analysis.dto.CompatibilityResult
 import br.com.curriculostar.app.data.preferences.PreferencesStore
 import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.resume.dto.ResumeSummary
+import br.com.curriculostar.app.data.analysis.compatibilityResult
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.runWithError
 import br.com.curriculostar.app.ui.common.serverErrorText
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 sealed interface CompatibilityUiState {
 	data object Opening : CompatibilityUiState
@@ -29,8 +29,6 @@ sealed interface CompatibilityUiState {
 	data class Ready(val resume: ResumeSummary, val result: CompatibilityResult) : CompatibilityUiState
 	data class Failed(val resume: ResumeSummary?, val message: UiText) : CompatibilityUiState
 }
-
-private val json = Json { ignoreUnknownKeys = true }
 
 class CompatibilityViewModel(
 	private val analyses: AnalysisRepository,
@@ -98,8 +96,7 @@ class CompatibilityViewModel(
 
 	private fun stateOf(chosen: ResumeSummary, analysis: Analysis): CompatibilityUiState = when (analysis.status) {
 		AnalysisStatus.ERROR -> CompatibilityUiState.Failed(chosen, serverErrorText(analysis.error))
-		else -> analysis.result
-			?.let { runCatching { json.decodeFromJsonElement(CompatibilityResult.serializer(), it) }.getOrNull() }
+		else -> analysis.compatibilityResult()
 			?.let { CompatibilityUiState.Ready(chosen, it) }
 			?: CompatibilityUiState.Failed(chosen, ErrorReason.AiBadFormat.toUiText())
 	}

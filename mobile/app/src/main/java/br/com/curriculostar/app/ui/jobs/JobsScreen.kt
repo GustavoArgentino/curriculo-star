@@ -43,11 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.job.dto.JobPosting
 import br.com.curriculostar.app.ui.common.EmptyState
 import br.com.curriculostar.app.ui.common.ErrorMessage
@@ -65,7 +67,7 @@ fun JobsScreen(onOpenJob: (String) -> Unit) {
 
 	LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.updateScores() }
 
-	Scaffold(topBar = { TopAppBar(title = { Text("Vagas") }) }) { spacing ->
+	Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.jobs_title)) }) }) { spacing ->
 		Column(modifier = Modifier.fillMaxSize().padding(spacing)) {
 			SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
 				JobFilter.entries.forEachIndexed { index, filter ->
@@ -98,7 +100,7 @@ private fun Search(state: JobsUiState, viewModel: JobsViewModel, onOpenJob: (Str
 		OutlinedTextField(
 			value = state.keyword,
 			onValueChange = viewModel::changeKeyword,
-			label = { Text("Cargo ou palavra-chave") },
+			label = { Text(stringResource(R.string.jobs_keyword)) },
 			singleLine = true,
 			modifier = Modifier.fillMaxWidth(),
 			keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -108,7 +110,7 @@ private fun Search(state: JobsUiState, viewModel: JobsViewModel, onOpenJob: (Str
 			OutlinedTextField(
 				value = state.city,
 				onValueChange = viewModel::changeCity,
-				label = { Text("Cidade") },
+				label = { Text(stringResource(R.string.jobs_city)) },
 				singleLine = true,
 				modifier = Modifier.weight(1f),
 				keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -116,22 +118,22 @@ private fun Search(state: JobsUiState, viewModel: JobsViewModel, onOpenJob: (Str
 			)
 			FilledTonalButton(onClick = viewModel::search, enabled = state.search != SearchUiState.Searching) {
 				Icon(Icons.Rounded.Search, contentDescription = null)
-				Text("Buscar", modifier = Modifier.padding(start = 4.dp))
+				Text(stringResource(R.string.jobs_search), modifier = Modifier.padding(start = 4.dp))
 			}
 		}
 	}
 	when (val search = state.search) {
 		SearchUiState.Idle -> EmptyState(
 			icon = Icons.Outlined.Work,
-			title = "Busque vagas reais",
-			explanation = "Digite um cargo ou uma palavra-chave e a cidade, e toque em Buscar.",
+			title = stringResource(R.string.jobs_idle_title),
+			explanation = stringResource(R.string.jobs_idle_text),
 			modifier = Modifier.fillMaxSize(),
 		)
-		SearchUiState.Searching -> Loading("Buscando vagas…", Modifier.fillMaxSize())
+		SearchUiState.Searching -> Loading(stringResource(R.string.jobs_searching), Modifier.fillMaxSize())
 		SearchUiState.Empty -> EmptyState(
 			icon = Icons.Outlined.SearchOff,
-			title = "Nenhuma vaga encontrada",
-			explanation = "Tente outra palavra-chave, um cargo mais amplo ou deixe a cidade em branco.",
+			title = stringResource(R.string.jobs_empty_title),
+			explanation = stringResource(R.string.jobs_empty_text),
 			modifier = Modifier.fillMaxSize(),
 		)
 		is SearchUiState.Error -> ErrorMessage(search.message.asString(), onRetry = viewModel::search, modifier = Modifier.fillMaxSize())
@@ -147,11 +149,11 @@ private fun Saved(
 	onOpenJob: (String) -> Unit,
 ) {
 	when (saved) {
-		SearchUiState.Idle, SearchUiState.Searching -> Loading("Carregando as vagas salvas…", Modifier.fillMaxSize())
+		SearchUiState.Idle, SearchUiState.Searching -> Loading(stringResource(R.string.jobs_saved_loading), Modifier.fillMaxSize())
 		SearchUiState.Empty -> EmptyState(
 			icon = Icons.Outlined.BookmarkBorder,
-			title = "Nenhuma vaga salva",
-			explanation = "Abra uma vaga e toque no marcador para guardá-la aqui.",
+			title = stringResource(R.string.jobs_saved_empty_title),
+			explanation = stringResource(R.string.jobs_saved_empty_text),
 			modifier = Modifier.fillMaxSize(),
 		)
 		is SearchUiState.Error -> ErrorMessage(saved.message.asString(), onRetry = onRetry, modifier = Modifier.fillMaxSize())
@@ -169,7 +171,7 @@ private fun ResumeSelector(state: JobsUiState, onSelect: (String) -> Unit) {
 			value = selected?.title.orEmpty(),
 			onValueChange = {},
 			readOnly = true,
-			label = { Text("Currículo") },
+			label = { Text(stringResource(R.string.jobs_resume)) },
 			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
 			modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
 		)
@@ -203,7 +205,7 @@ private fun JobList(search: SearchUiState.Result, scores: Map<String, Int>, onOp
 						modifier = Modifier.size(18.dp),
 					)
 					Text(
-						"A busca externa falhou. Estas são vagas salvas antes e podem estar desatualizadas.",
+						stringResource(R.string.jobs_stale),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.error,
 					)
@@ -223,7 +225,7 @@ private fun JobCard(job: JobPosting, score: Int?, onOpen: () -> Unit) {
 				if (job.saved) {
 					Icon(
 						Icons.Rounded.Bookmark,
-						contentDescription = "Vaga salva",
+						contentDescription = stringResource(R.string.jobs_saved_icon),
 						tint = MaterialTheme.colorScheme.primary,
 						modifier = Modifier.size(20.dp),
 					)
@@ -241,7 +243,7 @@ private fun JobCard(job: JobPosting, score: Int?, onOpen: () -> Unit) {
 			}
 			score?.let {
 				Text(
-					"Compatibilidade: $it de 100",
+					stringResource(R.string.jobs_compatibility, it),
 					style = MaterialTheme.typography.labelLarge,
 					color = scoreColor(it),
 				)

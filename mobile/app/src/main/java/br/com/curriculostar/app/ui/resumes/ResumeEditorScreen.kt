@@ -126,15 +126,15 @@ fun ResumeEditorScreen(
 	if (askingToDiscard) {
 		AlertDialog(
 			onDismissRequest = { askingToDiscard = false },
-			title = { Text("Descartar alterações?") },
-			text = { Text("As alterações feitas neste currículo ainda não foram salvas.") },
+			title = { Text(stringResource(R.string.editor_discard_title)) },
+			text = { Text(stringResource(R.string.editor_discard_text)) },
 			confirmButton = {
 				TextButton(onClick = {
 					askingToDiscard = false
 					onBack()
-				}) { Text("Descartar") }
+				}) { Text(stringResource(R.string.action_discard)) }
 			},
-			dismissButton = { TextButton(onClick = { askingToDiscard = false }) { Text("Continuar editando") } },
+			dismissButton = { TextButton(onClick = { askingToDiscard = false }) { Text(stringResource(R.string.editor_keep_editing)) } },
 		)
 	}
 }
@@ -199,7 +199,7 @@ fun ResumeEditorContent(
 					FilledTonalButton(onClick = { onAnalyze(resumeId) }, modifier = Modifier.fillMaxWidth()) {
 						Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
 						Spacer(Modifier.width(8.dp))
-						Text("Analisar currículo")
+						Text(stringResource(R.string.action_analyze_resume))
 					}
 				}
 				FIELDS.forEach { configuration ->
@@ -232,7 +232,7 @@ fun ResumeEditorContent(
 
 				Text(stringResource(R.string.educations_title), style = MaterialTheme.typography.titleMedium)
 				Text(
-					"Adicione a escola, o curso técnico ou a faculdade, mesmo que ainda esteja cursando.",
+					stringResource(R.string.editor_education_hint),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
@@ -250,11 +250,11 @@ fun ResumeEditorContent(
 				) {
 					Icon(Icons.Rounded.Add, contentDescription = null)
 					Spacer(Modifier.width(8.dp))
-					Text("Adicionar formação")
+					Text(stringResource(R.string.editor_add_education))
 				}
 				if (state.educations.size >= EDUCATIONS_LIMIT) {
 					Text(
-						"Você chegou ao limite de $EDUCATIONS_LIMIT formações.",
+						stringResource(R.string.editor_education_limit, EDUCATIONS_LIMIT),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -264,12 +264,12 @@ fun ResumeEditorContent(
 				NoFormalExperienceOption(
 					marked = state.form.noFormalExperience,
 					enabled = state.canMarkNoFormalExperience,
-					hint = if (state.experiences.isEmpty()) null else "Remova as experiências para marcar esta opção.",
+					hint = if (state.experiences.isEmpty()) null else stringResource(R.string.editor_no_experience_hint),
 					onChange = actions::markNoFormalExperience,
 				)
 				if (state.showsExperiences) {
 					Text(
-						"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
+						stringResource(R.string.editor_experience_hint),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -300,7 +300,7 @@ fun ResumeEditorContent(
 				}
 				if (state.experiences.size >= EXPERIENCES_LIMIT) {
 					Text(
-						"Você chegou ao limite de $EXPERIENCES_LIMIT experiências.",
+						stringResource(R.string.editor_experience_limit, EXPERIENCES_LIMIT),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -349,7 +349,7 @@ fun ResumeEditorContent(
 				}
 				if (state.skillSuggestions.isNotEmpty()) {
 					Text(
-						"Sugestões para o primeiro emprego. Toque para adicionar:",
+						stringResource(R.string.editor_skill_suggestions),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -365,7 +365,7 @@ fun ResumeEditorContent(
 					}
 				}
 
-				Text("Idiomas", style = MaterialTheme.typography.titleMedium)
+				Text(stringResource(R.string.editor_languages), style = MaterialTheme.typography.titleMedium)
 				state.languages.forEachIndexed { index, card ->
 					key(card.key) {
 						FocusTarget(focused = card.key == state.focusedCardKey, onFocused = actions::cardFocused) {
@@ -380,19 +380,19 @@ fun ResumeEditorContent(
 				) {
 					Icon(Icons.Rounded.Add, contentDescription = null)
 					Spacer(Modifier.width(8.dp))
-					Text("Adicionar idioma")
+					Text(stringResource(R.string.editor_add_language))
 				}
 				if (state.languages.size >= LANGUAGES_LIMIT) {
 					Text(
-						"Você chegou ao limite de $LANGUAGES_LIMIT idiomas.",
+						stringResource(R.string.editor_language_limit, LANGUAGES_LIMIT),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
 				}
 
-				Text("Cursos e certificados", style = MaterialTheme.typography.titleMedium)
+				Text(stringResource(R.string.editor_courses), style = MaterialTheme.typography.titleMedium)
 				Text(
-					"Cursos online, oficinas e certificados também contam.",
+					stringResource(R.string.editor_courses_hint),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
@@ -410,11 +410,11 @@ fun ResumeEditorContent(
 				) {
 					Icon(Icons.Rounded.Add, contentDescription = null)
 					Spacer(Modifier.width(8.dp))
-					Text("Adicionar curso")
+					Text(stringResource(R.string.editor_add_course))
 				}
 				if (state.courses.size >= COURSES_LIMIT) {
 					Text(
-						"Você chegou ao limite de $COURSES_LIMIT cursos.",
+						stringResource(R.string.editor_course_limit, COURSES_LIMIT),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -466,7 +466,7 @@ private fun NoFormalExperienceOption(
 		) {
 			Checkbox(checked = marked, onCheckedChange = null, enabled = enabled)
 			Spacer(Modifier.width(8.dp))
-			Text("Ainda não tenho experiência formal", style = MaterialTheme.typography.bodyLarge)
+			Text(stringResource(R.string.editor_no_experience), style = MaterialTheme.typography.bodyLarge)
 		}
 		hint?.let {
 			Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -8,7 +8,6 @@ import br.com.curriculostar.app.data.analysis.AnalysisRepository
 import br.com.curriculostar.app.data.analysis.awaitCompletion
 import br.com.curriculostar.app.data.analysis.dto.Analysis
 import br.com.curriculostar.app.data.analysis.dto.AnalysisStatus
-import br.com.curriculostar.app.data.analysis.dto.StarSuggestion
 import br.com.curriculostar.app.data.course.dto.CourseRequest
 import br.com.curriculostar.app.data.education.dto.EducationLevel
 import br.com.curriculostar.app.data.education.dto.EducationRequest
@@ -20,6 +19,7 @@ import br.com.curriculostar.app.data.resume.ResumeRepository
 import br.com.curriculostar.app.data.resume.dto.ResumeData
 import br.com.curriculostar.app.data.resume.dto.ResumeDetail
 import br.com.curriculostar.app.data.resume.dto.ResumeRequest
+import br.com.curriculostar.app.data.analysis.starSuggestion
 import br.com.curriculostar.app.ui.common.UiText
 import br.com.curriculostar.app.ui.common.runWithError
 import br.com.curriculostar.app.ui.common.serverErrorText
@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 data class ResumeForm(
 	val values: Map<ResumeField, String> = ResumeField.entries.associateWith { "" },
@@ -99,8 +98,6 @@ const val EXPERIENCES_LIMIT = 20
 const val EDUCATIONS_LIMIT = 10
 const val LANGUAGES_LIMIT = 10
 const val COURSES_LIMIT = 20
-
-private val json = Json { ignoreUnknownKeys = true }
 
 private val LIST_ERROR = Regex("""^(experiences|educations|languages|courses)\[(\d+)]\.data\.(\w+)$""")
 
@@ -479,8 +476,7 @@ class ResumeEditorViewModel(
 	private fun improvementOf(key: Int, original: String, completed: Analysis?): ImprovementUiState = when {
 		completed == null -> ImprovementUiState.Failed(key, ErrorReason.AiTimedOut.toUiText())
 		completed.status == AnalysisStatus.ERROR -> ImprovementUiState.Failed(key, serverErrorText(completed.error))
-		else -> completed.result
-			?.let { runCatching { json.decodeFromJsonElement(StarSuggestion.serializer(), it) }.getOrNull() }
+		else -> completed.starSuggestion()
 			?.let { ImprovementUiState.Suggested(key, original, it.description) }
 			?: ImprovementUiState.Failed(key, ErrorReason.AiBadFormat.toUiText())
 	}

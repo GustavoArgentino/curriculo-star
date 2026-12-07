@@ -64,18 +64,18 @@ fun ExperienceCard(
 				modifier = Modifier.fillMaxWidth().clickable { actions.toggleExperience(card.key) },
 			) {
 				Column(Modifier.weight(1f)) {
-					Text("Experiência $number", style = MaterialTheme.typography.titleMedium)
+					Text(stringResource(R.string.experience_number, number), style = MaterialTheme.typography.titleMedium)
 					if (!card.expanded) {
 						Text(
-							form.summary(stringResource(R.string.experience_current)).ifEmpty { "Toque para preencher" },
+							form.summary(stringResource(R.string.experience_current)).ifEmpty { stringResource(R.string.experience_tap_to_fill) },
 							style = MaterialTheme.typography.bodySmall,
 							color = MaterialTheme.colorScheme.onSurfaceVariant,
 						)
-						if (errors.isNotEmpty()) FieldMessage("Revise esta experiência.")
+						if (errors.isNotEmpty()) FieldMessage(stringResource(R.string.experience_review))
 						val gaps = if (form.errors().isEmpty()) countGaps(form.toData()) else 0
 						if (gaps > 0) {
 							Text(
-								if (gaps == 1) "1 lacuna para completar" else "$gaps lacunas para completar",
+								if (gaps == 1) stringResource(R.string.experience_one_gap) else stringResource(R.string.experience_gaps, gaps),
 								style = MaterialTheme.typography.bodySmall,
 								color = MaterialTheme.colorScheme.tertiary,
 							)
@@ -84,7 +84,7 @@ fun ExperienceCard(
 				}
 				Icon(
 					if (card.expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-					contentDescription = if (card.expanded) "Recolher" else "Expandir",
+					contentDescription = if (card.expanded) stringResource(R.string.action_collapse) else stringResource(R.string.action_expand),
 				)
 			}
 			if (card.expanded) {
@@ -106,7 +106,7 @@ fun ExperienceCard(
 				LineField(form, errors, ExperienceField.ORGANIZATION, stringResource(R.string.experience_organization), enabled) {
 					actions.changeExperience(card.key, ExperienceField.ORGANIZATION, it)
 				}
-				DateField("Início *", form.startDate?.formatted(), errors[ExperienceField.START_DATE]?.asString(), enabled) {
+				DateField(stringResource(R.string.experience_start), form.startDate?.formatted(), errors[ExperienceField.START_DATE]?.asString(), enabled) {
 					dateBeingEdited = DateBeingEdited.START
 				}
 				Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +120,7 @@ fun ExperienceCard(
 				if (form.current) {
 					errors[ExperienceField.END_DATE]?.let { FieldMessage(it.asString()) }
 				} else {
-					DateField("Fim *", form.endDate?.formatted(), errors[ExperienceField.END_DATE]?.asString(), enabled) {
+					DateField(stringResource(R.string.experience_end), form.endDate?.formatted(), errors[ExperienceField.END_DATE]?.asString(), enabled) {
 						dateBeingEdited = DateBeingEdited.END
 					}
 				}
@@ -135,7 +135,7 @@ fun ExperienceCard(
 					enabled = enabled,
 					modifier = Modifier.align(Alignment.End),
 				) {
-					Text("Remover", color = MaterialTheme.colorScheme.error)
+					Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
 				}
 			}
 		}
@@ -182,14 +182,14 @@ private fun DescriptionField(form: ExperienceForm, error: UiText?, enabled: Bool
 	OutlinedTextField(
 		value = value,
 		onValueChange = onChange,
-		label = { Text("O que você fazia lá") },
-		placeholder = { Text("Conte com suas palavras o que você fazia e o que conseguiu.") },
+		label = { Text(stringResource(R.string.experience_description)) },
+		placeholder = { Text(stringResource(R.string.experience_description_placeholder)) },
 		isError = error != null,
 		enabled = enabled,
 		minLines = 5,
 		supportingText = {
 			Row(Modifier.fillMaxWidth()) {
-				Text(error?.asString() ?: "Exemplo: atendia clientes no caixa e organizei as filas.", modifier = Modifier.weight(1f))
+				Text(error?.asString() ?: stringResource(R.string.experience_description_example), modifier = Modifier.weight(1f))
 				Text("${value.trim().length}/${ExperienceField.DESCRIPTION.limit}")
 			}
 		},

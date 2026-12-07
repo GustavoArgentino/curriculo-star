@@ -16,8 +16,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.language.dto.LanguageLevel
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -33,12 +35,12 @@ fun LanguageCard(
 
 	OutlinedCard(modifier.fillMaxWidth()) {
 		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-			Text("Idioma $number", style = MaterialTheme.typography.titleMedium)
+			Text(stringResource(R.string.language_number, number), style = MaterialTheme.typography.titleMedium)
 			OutlinedTextField(
 				value = card.form.name,
 				onValueChange = { actions.changeLanguageName(card.key, it) },
-				label = { Text("Idioma *") },
-				placeholder = { Text("Inglês") },
+				label = { Text(stringResource(R.string.language_name)) },
+				placeholder = { Text(stringResource(R.string.language_placeholder)) },
 				isError = errors[LanguageField.NAME] != null,
 				enabled = enabled,
 				singleLine = true,
@@ -46,7 +48,7 @@ fun LanguageCard(
 				keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
 				modifier = Modifier.fillMaxWidth(),
 			)
-			Text("Nível *", style = MaterialTheme.typography.titleSmall)
+			Text(stringResource(R.string.field_level), style = MaterialTheme.typography.titleSmall)
 			FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				LanguageLevel.entries.forEach { level ->
 					FilterChip(
@@ -65,7 +67,7 @@ fun LanguageCard(
 				enabled = enabled,
 				modifier = Modifier.align(Alignment.End),
 			) {
-				Text("Remover", color = MaterialTheme.colorScheme.error)
+				Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
 			}
 		}
 	}

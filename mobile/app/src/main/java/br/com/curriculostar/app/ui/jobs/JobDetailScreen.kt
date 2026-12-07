@@ -67,10 +67,10 @@ fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 	Scaffold(
 		topBar = {
 			TopAppBar(
-				title = { Text("Detalhe da vaga") },
+				title = { Text(stringResource(R.string.job_detail_title)) },
 				navigationIcon = {
 					IconButton(onClick = onBack) {
-						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
+						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
 					}
 				},
 				actions = {
@@ -78,7 +78,7 @@ fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 						IconButton(onClick = viewModel::toggleSaved, enabled = !saving) {
 							Icon(
 								if (job.saved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-								contentDescription = if (job.saved) "Remover das salvas" else "Salvar vaga",
+								contentDescription = if (job.saved) stringResource(R.string.job_unsave) else stringResource(R.string.job_save),
 							)
 						}
 					}
@@ -89,7 +89,7 @@ fun JobDetailScreen(jobId: String, onBack: () -> Unit) {
 	) { spacing ->
 		val modifier = Modifier.padding(spacing)
 		when (val current = state) {
-			UiState.Loading, UiState.Empty -> Loading("Carregando a vaga…", modifier)
+			UiState.Loading, UiState.Empty -> Loading(stringResource(R.string.job_loading), modifier)
 			is UiState.Error -> ErrorMessage(current.message.asString(), onRetry = viewModel::load, modifier = modifier)
 			is UiState.Success -> Detail(current.data, modifier) {
 				CompatibilityCard(
@@ -124,13 +124,13 @@ private fun Detail(job: JobPosting, modifier: Modifier, compatibility: @Composab
 				try {
 					context.startActivity(Intent(Intent.ACTION_VIEW, job.url.toUri()))
 				} catch (e: ActivityNotFoundException) {
-					Toast.makeText(context, "Nenhum navegador encontrado.", Toast.LENGTH_SHORT).show()
+					Toast.makeText(context, context.getString(R.string.job_no_browser), Toast.LENGTH_SHORT).show()
 				}
 			},
 			modifier = Modifier.fillMaxWidth(),
 		) {
 			Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
-			Text("Ver vaga completa", modifier = Modifier.padding(start = 8.dp))
+			Text(stringResource(R.string.job_open_full), modifier = Modifier.padding(start = 8.dp))
 		}
 	}
 }

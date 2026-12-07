@@ -17,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.ui.common.asString
 
 @Composable
@@ -31,7 +33,7 @@ fun ExperienceImprovement(improvement: ImprovementUiState, canImprove: Boolean, 
 			) {
 				CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
 				Text(
-					"A IA está reescrevendo esta experiência no formato STAR. Na primeira vez pode levar alguns minutos.",
+					stringResource(R.string.improvement_processing),
 					style = MaterialTheme.typography.bodySmall,
 				)
 			}
@@ -49,7 +51,7 @@ fun ExperienceImprovement(improvement: ImprovementUiState, canImprove: Boolean, 
 				FilledTonalButton(onClick = onImprove, enabled = canImprove, modifier = Modifier.fillMaxWidth()) {
 					Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
 					Text(
-						if (improvement is ImprovementUiState.Failed) "Tentar de novo" else "Melhorar com IA",
+						if (improvement is ImprovementUiState.Failed) stringResource(R.string.action_try_again) else stringResource(R.string.improvement_action),
 						modifier = Modifier.padding(start = 8.dp),
 					)
 				}
