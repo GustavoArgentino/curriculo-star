@@ -25,10 +25,13 @@ import br.com.curriculostar.resume.dto.EducationData;
 import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
+import br.com.curriculostar.resume.dto.LanguageData;
+import br.com.curriculostar.resume.dto.LanguageResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.model.EducationLevel;
 import br.com.curriculostar.resume.model.ExperienceType;
+import br.com.curriculostar.resume.model.LanguageLevel;
 
 class CompatibilityAiTest {
 
@@ -45,7 +48,9 @@ class CompatibilityAiTest {
 	private static ResumeDetail detail() {
 		EducationResponse etec = new EducationResponse(UUID.randomUUID(), new EducationData("ETEC", "Informática",
 				EducationLevel.TECHNICAL, null, LocalDate.of(2024, 12, 1)));
-		return new ResumeDetail(UUID.randomUUID(), resume(), experiences(), List.of(etec), Instant.now());
+		return new ResumeDetail(UUID.randomUUID(), resume(), experiences(), List.of(etec),
+				List.of(new LanguageResponse(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))),
+				Instant.now());
 	}
 
 	private static List<ExperienceResponse> experiences() {
@@ -143,7 +148,8 @@ class CompatibilityAiTest {
 		ai.compare(detail(), job(null));
 
 		assertThat(model.latestData).contains("\"educations\":[{\"level\":\"TECHNICAL\",\"course\":\"Informática\","
-				+ "\"institution\":\"ETEC\",\"start\":\"\",\"end\":\"2024-12-01\"}]");
+				+ "\"institution\":\"ETEC\",\"start\":\"\",\"end\":\"2024-12-01\"}]")
+				.contains("\"languages\":[{\"name\":\"Inglês\",\"level\":\"BASIC\"}]");
 	}
 
 	private static final class FakeModel implements LanguageModel {

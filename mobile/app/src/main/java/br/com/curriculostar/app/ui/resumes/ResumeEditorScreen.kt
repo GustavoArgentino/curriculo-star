@@ -65,6 +65,7 @@ import br.com.curriculostar.app.ui.education.EducationCard
 import br.com.curriculostar.app.ui.experience.ExperienceCard
 import br.com.curriculostar.app.ui.experience.ImprovementSheet
 import br.com.curriculostar.app.ui.experience.ImprovementUiState
+import br.com.curriculostar.app.ui.language.LanguageCard
 import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
 import br.com.curriculostar.app.ui.pdf.PdfControls
 
@@ -242,6 +243,29 @@ fun ResumeEditorContent(
 				if (state.educations.size >= EDUCATIONS_LIMIT) {
 					Text(
 						"Você chegou ao limite de $EDUCATIONS_LIMIT formações.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+
+				Text("Idiomas", style = MaterialTheme.typography.titleMedium)
+				state.languages.forEachIndexed { index, card ->
+					key(card.key) {
+						LanguageCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+					}
+				}
+				OutlinedButton(
+					onClick = actions::addLanguage,
+					enabled = state.canAddLanguage,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Icon(Icons.Rounded.Add, contentDescription = null)
+					Spacer(Modifier.width(8.dp))
+					Text("Adicionar idioma")
+				}
+				if (state.languages.size >= LANGUAGES_LIMIT) {
+					Text(
+						"Você chegou ao limite de $LANGUAGES_LIMIT idiomas.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)

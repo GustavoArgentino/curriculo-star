@@ -16,10 +16,12 @@ import br.com.curriculostar.resume.dto.ResumeRequest;
 import br.com.curriculostar.resume.dto.ResumeSummary;
 import br.com.curriculostar.resume.model.Education;
 import br.com.curriculostar.resume.model.Experience;
+import br.com.curriculostar.resume.model.Language;
 import br.com.curriculostar.resume.model.Resume;
 import br.com.curriculostar.resume.model.ResumeItem;
 import br.com.curriculostar.resume.repository.EducationRepository;
 import br.com.curriculostar.resume.repository.ExperienceRepository;
+import br.com.curriculostar.resume.repository.LanguageRepository;
 import br.com.curriculostar.resume.repository.ResumeRepository;
 
 @Service
@@ -28,12 +30,14 @@ public class ResumeService {
 	private final ResumeRepository resumes;
 	private final ExperienceRepository experiences;
 	private final EducationRepository educations;
+	private final LanguageRepository languages;
 
 	public ResumeService(ResumeRepository resumes, ExperienceRepository experiences,
-			EducationRepository educations) {
+			EducationRepository educations, LanguageRepository languages) {
 		this.resumes = resumes;
 		this.experiences = experiences;
 		this.educations = educations;
+		this.languages = languages;
 	}
 
 	@Transactional(readOnly = true)
@@ -47,7 +51,7 @@ public class ResumeService {
 	public ResumeDetail search(UUID profileId, UUID id) {
 		Resume resume = findForProfile(profileId, id);
 		return ResumeDetail.from(resume, experiences.findByResumeIdOrderByPosition(id),
-				educations.findByResumeIdOrderByPosition(id));
+				educations.findByResumeIdOrderByPosition(id), languages.findByResumeIdOrderByPosition(id));
 	}
 
 	@Transactional
@@ -73,7 +77,10 @@ public class ResumeService {
 		List<Education> educationCopies = educations.saveAll(educations.findByResumeIdOrderByPosition(id).stream()
 				.map(education -> education.copyFor(copy.getId()))
 				.toList());
-		return ResumeDetail.from(copy, experienceCopies, educationCopies);
+		List<Language> languageCopies = languages.saveAll(languages.findByResumeIdOrderByPosition(id).stream()
+				.map(language -> language.copyFor(copy.getId()))
+				.toList());
+		return ResumeDetail.from(copy, experienceCopies, educationCopies, languageCopies);
 	}
 
 	@Transactional
@@ -87,7 +94,9 @@ public class ResumeService {
 				request.experiences(), (data, position) -> new Experience(resumeId, data, position));
 		List<Education> savedEducations = saveItems(educations, educations.findByResumeIdOrderByPosition(resumeId),
 				request.educations(), (data, position) -> new Education(resumeId, data, position));
-		return ResumeDetail.from(resume, savedExperiences, savedEducations);
+		List<Language> savedLanguages = saveItems(languages, languages.findByResumeIdOrderByPosition(resumeId),
+				request.languages(), (data, position) -> new Language(resumeId, data, position));
+		return ResumeDetail.from(resume, savedExperiences, savedEducations, savedLanguages);
 	}
 
 	private static <E extends ResumeItem<D>, D, R extends ItemRequest<D>> List<E> saveItems(

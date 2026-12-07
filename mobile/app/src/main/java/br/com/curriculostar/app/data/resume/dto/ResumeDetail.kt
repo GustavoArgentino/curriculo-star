@@ -2,6 +2,7 @@ package br.com.curriculostar.app.data.resume.dto
 
 import br.com.curriculostar.app.data.education.dto.Education
 import br.com.curriculostar.app.data.experience.dto.Experience
+import br.com.curriculostar.app.data.language.dto.Language
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,5 +11,6 @@ data class ResumeDetail(
 	val data: ResumeData,
 	val experiences: List<Experience>,
 	val educations: List<Education>,
+	val languages: List<Language>,
 	val updatedAt: String,
 )
