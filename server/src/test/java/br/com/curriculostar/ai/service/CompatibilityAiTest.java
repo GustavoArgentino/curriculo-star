@@ -76,6 +76,19 @@ class CompatibilityAiTest {
 	}
 
 	@Test
+	void sendsTheJobDescriptionCutAt3000Characters() {
+		model.responses.add("{\"score\":10,\"strengths\":[],\"gaps\":[]}");
+		String description = "a".repeat(2990) + "0123456789" + "b".repeat(500);
+
+		ai.compare(resume(), experiences(), job(description));
+
+		JsonNode sent = json.readTree(model.latestData.substring(model.latestData.indexOf("<job>\n") + 6,
+				model.latestData.lastIndexOf("\n</job>")));
+		assertThat(sent.get("description").asString()).hasSize(3000).endsWith("0123456789");
+		assertThat(sent.has("summary")).isFalse();
+	}
+
+	@Test
 	void scoreOutOfRangeRetries() {
 		model.responses.add("{\"score\":140,\"strengths\":[],\"gaps\":[]}");
 		model.responses.add("{\"score\":55,\"strengths\":[],\"gaps\":[]}");
