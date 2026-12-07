@@ -25,6 +25,7 @@ import br.com.curriculostar.ai.model.AnalysisType;
 import br.com.curriculostar.ai.repository.AnalysisRepository;
 import br.com.curriculostar.core.exception.ResourceNotFoundException;
 import br.com.curriculostar.resume.service.ExperienceService;
+import br.com.curriculostar.resume.service.ResumeService;
 
 class AnalysisServiceTest {
 
@@ -34,8 +35,9 @@ class AnalysisServiceTest {
 
 	private final AnalysisRepository analyses = mock(AnalysisRepository.class);
 	private final ExperienceService experiences = mock(ExperienceService.class);
-	private final AnalysisService service = new AnalysisService(analyses, experiences, mock(StarImprovementAi.class),
-			mock(TaskExecutor.class), new TransactionTemplate(mock(PlatformTransactionManager.class)));
+	private final AnalysisService service = new AnalysisService(analyses, mock(ResumeService.class), experiences,
+			mock(StarImprovementAi.class), mock(AtsAnalysisAi.class), mock(TaskExecutor.class),
+			new TransactionTemplate(mock(PlatformTransactionManager.class)));
 
 	@Test
 	void repeatedRequestReturnsTheTaskAlreadyInProgress() {
