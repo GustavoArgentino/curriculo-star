@@ -1,8 +1,8 @@
 package br.com.curriculostar.jobs.client;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,58 +12,57 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-import br.com.curriculostar.jobs.config.AdzunaProperties;
+import br.com.curriculostar.jobs.config.JSearchProperties;
 import br.com.curriculostar.jobs.dto.ExternalJob;
 import br.com.curriculostar.jobs.exception.JobSourceUnavailableException;
 
 @Component
-public class AdzunaJobSource implements JobSource {
+public class JSearchJobSource implements JobSource {
 
-	private static final Logger log = LoggerFactory.getLogger(AdzunaJobSource.class);
+	private static final Logger log = LoggerFactory.getLogger(JSearchJobSource.class);
 	private static final String NOT_RESPONDING = "A busca de vagas não está respondendo.";
-	private static final int RESULTS = 20;
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
 	private static final Duration READ_TIMEOUT = Duration.ofSeconds(15);
 
-	private final AdzunaProperties adzuna;
+	private final JSearchProperties jsearch;
 	private final RestClient restClient;
 
-	public AdzunaJobSource(AdzunaProperties adzuna) {
-		this.adzuna = adzuna;
+	public JSearchJobSource(JSearchProperties jsearch) {
+		this.jsearch = jsearch;
 		SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
 		requests.setConnectTimeout(CONNECT_TIMEOUT);
 		requests.setReadTimeout(READ_TIMEOUT);
-		this.restClient = RestClient.builder().baseUrl(adzuna.url()).requestFactory(requests).build();
+		this.restClient = RestClient.builder()
+				.baseUrl(jsearch.url())
+				.defaultHeader("X-RapidAPI-Key", jsearch.apiKey())
+				.defaultHeader("X-RapidAPI-Host", URI.create(jsearch.url()).getHost())
+				.requestFactory(requests)
+				.build();
 	}
 
 	@Override
-	public List<ExternalJob> search(String keyword, String city) {
-		if (!adzuna.configured()) {
+	public List<ExternalJob> search(String query) {
+		if (!jsearch.configured()) {
 			throw new JobSourceUnavailableException("A busca de vagas não está configurada no servidor.");
 		}
 		try {
-			AdzunaConverter.Response response = restClient.get()
-					.uri(uri -> uri.path("/jobs/br/search/1")
-							.queryParam("app_id", adzuna.appId())
-							.queryParam("app_key", adzuna.appKey())
-							.queryParam("results_per_page", RESULTS)
-							.queryParam("sort_by", "date")
-							.queryParamIfPresent("what", optionalText(keyword))
-							.queryParamIfPresent("where", optionalText(city))
+			JSearchConverter.Response response = restClient.get()
+					.uri(uri -> uri.path("/search-v2")
+							.queryParam("query", query)
+							.queryParam("page", 1)
+							.queryParam("num_pages", 1)
+							.queryParam("country", "br")
+							.queryParam("date_posted", "month")
 							.build())
 					.retrieve()
-					.body(AdzunaConverter.Response.class);
-			return AdzunaConverter.converter(response);
+					.body(JSearchConverter.Response.class);
+			return JSearchConverter.convert(response);
 		} catch (RestClientResponseException e) {
-			log.warn("Adzuna responded with status {}", e.getStatusCode().value());
+			log.warn("JSearch responded with status {}", e.getStatusCode().value());
 			throw new JobSourceUnavailableException(NOT_RESPONDING);
 		} catch (RestClientException e) {
-			log.warn("Adzuna did not respond: {}", e.getClass().getSimpleName());
+			log.warn("JSearch did not respond: {}", e.getClass().getSimpleName());
 			throw new JobSourceUnavailableException(NOT_RESPONDING);
 		}
-	}
-
-	private static Optional<String> optionalText(String text) {
-		return text == null || text.isBlank() ? Optional.empty() : Optional.of(text.strip());
 	}
 }

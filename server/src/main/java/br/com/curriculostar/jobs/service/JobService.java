@@ -39,6 +39,8 @@ public class JobService {
 	private static final String ACCENT_MARKS = "\\p{M}";
 	private static final String WORDS_SEPARATOR = "\\s+";
 	private static final String CITY_SEPARATOR = "[,/-]";
+	private static final String ANY_JOB = "vagas";
+	private static final String IN_CITY = " em ";
 
 	private final JobSource source;
 	private final JobRepository jobs;
@@ -53,10 +55,18 @@ public class JobService {
 	public JobSearchResponse search(UUID profileId, String keyword, String city) {
 		List<ExternalJob> found;
 		try {
-			found = source.search(keyword, city);
+			found = source.search(phrase(keyword, city));
 		} catch (JobSourceUnavailableException e) {
 			log.warn("External job search failed: {}", e.getMessage());
-			return searchStored(profileId, keyword, city, e);
+			List<JobResponse> stored = searchStored(profileId, keyword, city);
+			if (stored.isEmpty()) {
+				throw e;
+			}
+			return new JobSearchResponse(stored, true);
+		}
+		if (found.isEmpty()) {
+			List<JobResponse> stored = searchStored(profileId, keyword, city);
+			return new JobSearchResponse(stored, !stored.isEmpty());
 		}
 		return new JobSearchResponse(storeWithRetry(profileId, found), false);
 	}
@@ -115,8 +125,7 @@ public class JobService {
 		return jobs.saveAllAndFlush(toStore.values());
 	}
 
-	private JobSearchResponse searchStored(UUID profileId, String keyword, String city,
-			JobSourceUnavailableException failure) {
+	private List<JobResponse> searchStored(UUID profileId, String keyword, String city) {
 		List<String> words = words(keyword);
 		String searchedCity = mainCity(city);
 		List<JobResponse> found = transaction.execute(status -> respond(profileId, jobs
@@ -125,10 +134,7 @@ public class JobService {
 				.filter(job -> matches(job, words, searchedCity))
 				.limit(SEARCH_LIMIT)
 				.toList()));
-		if (found == null || found.isEmpty()) {
-			throw failure;
-		}
-		return new JobSearchResponse(found, true);
+		return found == null ? List.of() : found;
 	}
 
 	private List<JobResponse> respond(UUID profileId, List<JobPosting> list) {
@@ -153,6 +159,11 @@ public class JobService {
 
 	private static String mainCity(String city) {
 		return normalized(city).split(CITY_SEPARATOR)[0].strip();
+	}
+
+	private static String phrase(String keyword, String city) {
+		String what = keyword == null || keyword.isBlank() ? ANY_JOB : keyword.strip();
+		return city == null || city.isBlank() ? what : what + IN_CITY + city.strip();
 	}
 
 	private static String key(String source, String externalId) {
