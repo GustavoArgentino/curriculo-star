@@ -14,9 +14,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import br.com.curriculostar.app.R
 
 @Composable
 fun CourseCard(
@@ -29,19 +31,19 @@ fun CourseCard(
 	val errors = card.visibleErrors
 	OutlinedCard(modifier.fillMaxWidth()) {
 		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-			Text("Curso $number", style = MaterialTheme.typography.titleMedium)
-			CourseLine(card, errors, CourseField.NAME, "Nome do curso *", enabled, actions)
-			CourseLine(card, errors, CourseField.INSTITUTION, "Instituição", enabled, actions)
+			Text(stringResource(R.string.course_number, number), style = MaterialTheme.typography.titleMedium)
+			CourseLine(card, errors, CourseField.NAME, stringResource(R.string.course_name), enabled, actions)
+			CourseLine(card, errors, CourseField.INSTITUTION, stringResource(R.string.course_institution), enabled, actions)
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				CourseLine(card, errors, CourseField.YEAR, "Ano", enabled, actions, Modifier.weight(1f))
-				CourseLine(card, errors, CourseField.HOURS, "Carga horária (h)", enabled, actions, Modifier.weight(1f))
+				CourseLine(card, errors, CourseField.YEAR, stringResource(R.string.course_year), enabled, actions, Modifier.weight(1f))
+				CourseLine(card, errors, CourseField.HOURS, stringResource(R.string.course_hours), enabled, actions, Modifier.weight(1f))
 			}
 			TextButton(
 				onClick = { actions.removeCourse(card.key) },
 				enabled = enabled,
 				modifier = Modifier.align(Alignment.End),
 			) {
-				Text("Remover", color = MaterialTheme.colorScheme.error)
+				Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
 			}
 		}
 	}

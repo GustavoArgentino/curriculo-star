@@ -21,7 +21,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.curriculostar.app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,27 +42,27 @@ fun ImprovementSheet(suggested: ImprovementUiState.Suggested, onAccept: () -> Un
 		) {
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 				Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-				Text("Sugestão da IA", style = MaterialTheme.typography.titleLarge)
+				Text(stringResource(R.string.improvement_title), style = MaterialTheme.typography.titleLarge)
 			}
 			Text(
-				"Compare com o seu texto. Trechos entre [colchetes] são dados que só você sabe: complete antes de salvar.",
+				stringResource(R.string.improvement_explanation),
 				style = MaterialTheme.typography.bodySmall,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 			HorizontalDivider()
-			Text("Seu texto", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-			Text(suggested.original.ifBlank { "(vazio)" }, style = MaterialTheme.typography.bodyMedium)
+			Text(stringResource(R.string.improvement_your_text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+			Text(suggested.original.ifBlank { stringResource(R.string.improvement_empty) }, style = MaterialTheme.typography.bodyMedium)
 			HorizontalDivider()
-			Text("Sugestão", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+			Text(stringResource(R.string.improvement_suggestion), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 			Text(suggested.suggestion, style = MaterialTheme.typography.bodyMedium)
 			Text(
-				"Usar a sugestão troca o texto do card. Depois toque em \"Salvar\" para guardar.",
+				stringResource(R.string.improvement_save_hint),
 				style = MaterialTheme.typography.bodySmall,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-				OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) { Text("Descartar") }
-				Button(onClick = onAccept, modifier = Modifier.weight(1f)) { Text("Usar sugestão") }
+				OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_discard)) }
+				Button(onClick = onAccept, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.improvement_accept)) }
 			}
 		}
 	}

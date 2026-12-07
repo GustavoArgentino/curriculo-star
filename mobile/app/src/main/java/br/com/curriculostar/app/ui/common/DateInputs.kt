@@ -45,7 +45,7 @@ fun DateField(
 			trailingIcon = {
 				if (onClear != null && text != null) {
 					IconButton(onClick = onClear, enabled = enabled) {
-						Icon(Icons.Rounded.Close, contentDescription = "Limpar $label")
+						Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear_field, label))
 					}
 				} else {
 					Icon(Icons.Outlined.CalendarMonth, contentDescription = null)

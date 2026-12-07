@@ -24,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.analysis.dto.CompatibilityResult
 import br.com.curriculostar.app.ui.common.asString
 
@@ -42,31 +44,31 @@ fun CompatibilityCard(
 		Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				Icon(Icons.Outlined.Rule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-				Text("Compatibilidade", style = MaterialTheme.typography.titleMedium)
+				Text(stringResource(R.string.compatibility_title), style = MaterialTheme.typography.titleMedium)
 			}
 			when (state) {
 				CompatibilityUiState.Opening -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 				CompatibilityUiState.NoResume -> {
 					Text(
-						"Crie um currículo na aba Currículos para calcular o quanto ele combina com esta vaga.",
+						stringResource(R.string.compatibility_no_resume),
 						style = MaterialTheme.typography.bodyMedium,
 					)
 					FilledTonalButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-						Text("Calcular compatibilidade")
+						Text(stringResource(R.string.compatibility_calculate))
 					}
 				}
 				is CompatibilityUiState.NoCalculation -> {
 					Text(
-						"Compare o currículo \"${state.resume.title}\" com esta vaga.",
+						stringResource(R.string.compatibility_compare, state.resume.title),
 						style = MaterialTheme.typography.bodyMedium,
 					)
 					FilledTonalButton(onClick = onCalculate, modifier = Modifier.fillMaxWidth()) {
-						Text("Calcular compatibilidade")
+						Text(stringResource(R.string.compatibility_calculate))
 					}
 				}
 				is CompatibilityUiState.Calculating -> {
 					Text(
-						"Comparando \"${state.resume.title}\" com a vaga. Isso pode levar alguns segundos…",
+						stringResource(R.string.compatibility_processing, state.resume.title),
 						style = MaterialTheme.typography.bodyMedium,
 					)
 					LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -74,13 +76,13 @@ fun CompatibilityCard(
 				is CompatibilityUiState.Ready -> {
 					Result(state.resume.title, state.result)
 					OutlinedButton(onClick = onCalculate, modifier = Modifier.fillMaxWidth()) {
-						Text("Calcular de novo")
+						Text(stringResource(R.string.compatibility_again))
 					}
 				}
 				is CompatibilityUiState.Failed -> {
 					Text(state.message.asString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 					OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
-						Text("Tentar de novo")
+						Text(stringResource(R.string.action_try_again))
 					}
 				}
 			}
@@ -97,15 +99,15 @@ private fun Result(title: String, result: CompatibilityResult) {
 			fontWeight = FontWeight.Bold,
 			color = scoreColor(result.score),
 		)
-		Text("de 100", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 6.dp))
+		Text(stringResource(R.string.score_of_100), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 6.dp))
 	}
 	Text(
-		"Currículo \"$title\"",
+		stringResource(R.string.compatibility_resume, title),
 		style = MaterialTheme.typography.bodySmall,
 		color = MaterialTheme.colorScheme.onSurfaceVariant,
 	)
-	Listing("Pontos fortes", result.strengths, Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary)
-	Listing("Lacunas", result.gaps, Icons.Outlined.ReportProblem, MaterialTheme.colorScheme.error)
+	Listing(stringResource(R.string.section_strengths), result.strengths, Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary)
+	Listing(stringResource(R.string.compatibility_gaps), result.gaps, Icons.Outlined.ReportProblem, MaterialTheme.colorScheme.error)
 	Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
 		Icon(
 			Icons.Outlined.Info,
@@ -114,7 +116,7 @@ private fun Result(title: String, result: CompatibilityResult) {
 			modifier = Modifier.size(16.dp),
 		)
 		Text(
-			"Baseado na descrição da vaga.",
+			stringResource(R.string.compatibility_based_on_description),
 			style = MaterialTheme.typography.bodySmall,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)

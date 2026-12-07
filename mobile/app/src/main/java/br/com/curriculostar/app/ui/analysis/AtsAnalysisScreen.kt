@@ -37,10 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.analysis.dto.AtsResult
 import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
@@ -58,10 +60,10 @@ fun AtsAnalysisScreen(resumeId: String, onBack: () -> Unit) {
 	Scaffold(
 		topBar = {
 			TopAppBar(
-				title = { Text("Análise da IA") },
+				title = { Text(stringResource(R.string.ats_title)) },
 				navigationIcon = {
 					IconButton(onClick = onBack) {
-						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
+						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
 					}
 				},
 			)
@@ -69,9 +71,9 @@ fun AtsAnalysisScreen(resumeId: String, onBack: () -> Unit) {
 	) { spacing ->
 		val modifier = Modifier.padding(spacing)
 		when (val current = state) {
-			AtsAnalysisUiState.Opening -> Loading("Buscando a última análise…", modifier)
+			AtsAnalysisUiState.Opening -> Loading(stringResource(R.string.ats_loading_latest), modifier)
 			AtsAnalysisUiState.Analyzing -> Loading(
-				"A IA está lendo o seu currículo como um sistema de triagem. Isso pode levar até um minuto.",
+				stringResource(R.string.ats_processing),
 				modifier,
 			)
 			is AtsAnalysisUiState.Failed -> ErrorMessage(current.message.asString(), onRetry = viewModel::retry, modifier = modifier)
@@ -89,14 +91,14 @@ private fun Invite(onAnalyze: () -> Unit, modifier: Modifier) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-		Text("Veja como um ATS lê você", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+		Text(stringResource(R.string.ats_intro_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
 		Text(
-			"A IA lê o currículo inteiro como um sistema de triagem e dá uma nota de 0 a 100, com o que está bom e o que ajustar primeiro.",
+			stringResource(R.string.ats_intro_text),
 			style = MaterialTheme.typography.bodyMedium,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 			textAlign = TextAlign.Center,
 		)
-		Button(onClick = onAnalyze) { Text("Analisar currículo") }
+		Button(onClick = onAnalyze) { Text(stringResource(R.string.action_analyze_resume)) }
 	}
 }
 
@@ -116,37 +118,37 @@ private fun Result(result: AtsResult, onAnalyze: () -> Unit, modifier: Modifier)
 				horizontalAlignment = Alignment.CenterHorizontally,
 				verticalArrangement = Arrangement.spacedBy(4.dp),
 			) {
-				Text("Nota final", style = MaterialTheme.typography.labelLarge)
+				Text(stringResource(R.string.ats_final_score), style = MaterialTheme.typography.labelLarge)
 				Text(
 					"${result.scores.finalScore}",
 					style = MaterialTheme.typography.displayMedium,
 					fontWeight = FontWeight.Bold,
 				)
 				Text(
-					"Nota ATS ${result.scores.ats} · Completude ${result.scores.completeness}",
+					stringResource(R.string.ats_score_breakdown, result.scores.ats, result.scores.completeness),
 					style = MaterialTheme.typography.bodyMedium,
 				)
 				Text(
-					"70% da nota ATS + 30% da completude",
+					stringResource(R.string.ats_score_formula),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
 				)
 			}
 		}
 
-		Section("Nota ATS: ${result.scores.ats} de 100") {
-			Criterion("Clareza STAR", result.criteria.starClarity)
-			Criterion("Resultados mensuráveis", result.criteria.measurableResults)
-			Criterion("Palavras-chave e habilidades", result.criteria.keywords)
-			Criterion("Coerência com o objetivo", result.criteria.objectiveCoherence)
+		Section(stringResource(R.string.ats_score_section, result.scores.ats)) {
+			Criterion(stringResource(R.string.ats_criterion_star), result.criteria.starClarity)
+			Criterion(stringResource(R.string.ats_criterion_results), result.criteria.measurableResults)
+			Criterion(stringResource(R.string.ats_criterion_keywords), result.criteria.keywords)
+			Criterion(stringResource(R.string.ats_criterion_objective), result.criteria.objectiveCoherence)
 		}
 
-		Section("Como o ATS te lê") {
-			Labeled("Cargo-alvo", result.extracted.targetRole.ifBlank { "Não identificado" })
-			Labeled("Tempo de experiência", result.extracted.experienceDuration)
-			Text("Habilidades reconhecidas", style = MaterialTheme.typography.labelLarge)
+		Section(stringResource(R.string.ats_reading_section)) {
+			Labeled(stringResource(R.string.ats_target_role), result.extracted.targetRole.ifBlank { stringResource(R.string.ats_not_identified) })
+			Labeled(stringResource(R.string.ats_experience_duration), result.extracted.experienceDuration)
+			Text(stringResource(R.string.ats_skills_found), style = MaterialTheme.typography.labelLarge)
 			if (result.extracted.skills.isEmpty()) {
-				Text("Nenhuma habilidade reconhecida.", style = MaterialTheme.typography.bodyMedium)
+				Text(stringResource(R.string.ats_no_skills), style = MaterialTheme.typography.bodyMedium)
 			} else {
 				FlowRow(
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -158,19 +160,19 @@ private fun Result(result: AtsResult, onAnalyze: () -> Unit, modifier: Modifier)
 		}
 
 		if (result.strengths.isNotEmpty()) {
-			Section("Pontos fortes") {
+			Section(stringResource(R.string.section_strengths)) {
 				result.strengths.forEach { Item(Icons.Outlined.CheckCircle, it, MaterialTheme.colorScheme.primary) }
 			}
 		}
 
 		if (result.alerts.isNotEmpty()) {
-			Section("Alertas") {
+			Section(stringResource(R.string.ats_alerts)) {
 				result.alerts.forEach { Item(Icons.Outlined.ReportProblem, it, MaterialTheme.colorScheme.error) }
 			}
 		}
 
 		if (result.adjustments.isNotEmpty()) {
-			Section("Ajustes, em ordem de prioridade") {
+			Section(stringResource(R.string.ats_adjustments)) {
 				result.adjustments.forEachIndexed { index, adjustment ->
 					Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 						Text(
@@ -189,7 +191,7 @@ private fun Result(result: AtsResult, onAnalyze: () -> Unit, modifier: Modifier)
 		}
 
 		if (result.byExperience.isNotEmpty()) {
-			Section("Por experiência") {
+			Section(stringResource(R.string.ats_by_experience)) {
 				result.byExperience.forEachIndexed { index, comment ->
 					if (index > 0) HorizontalDivider()
 					Text(comment.title, style = MaterialTheme.typography.labelLarge)
@@ -198,7 +200,7 @@ private fun Result(result: AtsResult, onAnalyze: () -> Unit, modifier: Modifier)
 			}
 		}
 
-		OutlinedButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) { Text("Analisar de novo") }
+		OutlinedButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ats_analyze_again)) }
 	}
 }
 

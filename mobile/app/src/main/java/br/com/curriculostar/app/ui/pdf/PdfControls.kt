@@ -28,9 +28,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.gap.dto.Gap
 import br.com.curriculostar.app.data.pdf.PdfFile
 import br.com.curriculostar.app.ui.common.asString
@@ -51,7 +53,7 @@ fun PdfControls(viewModel: GeneratePdfViewModel, onOpenGap: (resumeId: String, g
 			text = {
 				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 					CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-					Text("Gerando o PDF do currículo…")
+					Text(stringResource(R.string.pdf_generating))
 				}
 			},
 		)
@@ -70,7 +72,7 @@ fun PdfControls(viewModel: GeneratePdfViewModel, onOpenGap: (resumeId: String, g
 		is GeneratePdfUiState.Error -> AlertDialog(
 			onDismissRequest = viewModel::complete,
 			icon = { Icon(Icons.Outlined.ErrorOutline, contentDescription = null) },
-			title = { Text("Não foi possível gerar o PDF") },
+			title = { Text(stringResource(R.string.pdf_failed)) },
 			text = { Text(current.message.asString()) },
 			confirmButton = { TextButton(onClick = viewModel::complete) { Text("OK") } },
 		)
@@ -82,11 +84,11 @@ private fun GapsDialog(gaps: List<Gap>, onOpen: (Gap) -> Unit, onClose: () -> Un
 	AlertDialog(
 		onDismissRequest = onClose,
 		icon = { Icon(Icons.Outlined.EditNote, contentDescription = null) },
-		title = { Text("Complete antes de gerar o PDF") },
+		title = { Text(stringResource(R.string.pdf_gaps_title)) },
 		text = {
 			Column(Modifier.verticalScroll(rememberScrollState())) {
 				Text(
-					"O PDF não pode sair com trechos [entre colchetes]. Toque num item para completar:",
+					stringResource(R.string.pdf_gaps_text),
 					style = MaterialTheme.typography.bodyMedium,
 				)
 				gaps.forEach { gap ->
@@ -108,7 +110,7 @@ private fun GapsDialog(gaps: List<Gap>, onOpen: (Gap) -> Unit, onClose: () -> Un
 				}
 			}
 		},
-		confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
+		confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) } },
 	)
 }
 
