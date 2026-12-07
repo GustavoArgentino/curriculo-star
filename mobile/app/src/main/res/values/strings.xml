@@ -102,4 +102,6 @@
 	<string name="star_action_question">O que você fez, passo a passo?</string>
 	<string name="star_result">Resultado</string>
 	<string name="star_result_question">O que mudou? Use números sempre que puder.</string>
+	<string name="duplicate">Duplicar</string>
+	<string name="resume_duplicating">Criando uma cópia…</string>
 </resources>

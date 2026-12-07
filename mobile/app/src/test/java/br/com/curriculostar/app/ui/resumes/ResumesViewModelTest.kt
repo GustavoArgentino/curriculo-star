@@ -95,4 +95,35 @@ class ResumesViewModelTest {
 			viewModel.state.value,
 		)
 	}
+
+	@Test
+	fun `duplicate shows progress and adds the copy to the list`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData("Estágio em TI")
+		val viewModel = ResumesViewModel(repository)
+		viewModel.load()
+		advanceUntilIdle()
+
+		viewModel.duplicate("c1")
+		assertEquals("c1", viewModel.duplicating.value)
+		advanceUntilIdle()
+
+		assertNull(viewModel.duplicating.value)
+		val titles = (viewModel.state.value as UiState.Success).data.map { it.title }
+		assertEquals(listOf("Estágio em TI", "Estágio em TI (cópia)"), titles)
+	}
+
+	@Test
+	fun `warns when duplication fails`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData("Estágio em TI")
+		val viewModel = ResumesViewModel(repository)
+		viewModel.load()
+		advanceUntilIdle()
+
+		repository.failure = ErrorReason.Server("O recurso não foi encontrado.")
+		viewModel.duplicate("c1")
+		advanceUntilIdle()
+
+		assertNull(viewModel.duplicating.value)
+		assertEquals(UiText.Plain("O recurso não foi encontrado."), viewModel.notice.value)
+	}
 }

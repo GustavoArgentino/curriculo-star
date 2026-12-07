@@ -65,6 +65,12 @@ public class Experience {
 		update(data);
 	}
 
+	public Experience copyFor(UUID otherResumeId) {
+		Experience copy = new Experience(otherResumeId, data());
+		copy.createdAt = createdAt;
+		return copy;
+	}
+
 	public void update(ExperienceData data) {
 		this.type = data.type();
 		this.organization = data.organization().trim();
