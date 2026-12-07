@@ -8,5 +8,4 @@ enum class ExperienceType {
 	INTERNSHIP,
 	ACADEMIC_PROJECT,
 	VOLUNTEERING,
-	COURSE,
 }

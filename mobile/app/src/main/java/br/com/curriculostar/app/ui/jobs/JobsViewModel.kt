@@ -152,11 +152,15 @@ class JobsViewModel(
 			val data = resumes.search(id).data
 			_state.update {
 				if (keepWhatWasTyped && (it.keyword.isNotEmpty() || it.city.isNotEmpty())) it
-				else it.copy(keyword = data.title, city = data.city.orEmpty())
+				else it.copy(keyword = searchKeyword(data.title), city = data.city.orEmpty())
 			}
 		}
 	}
 }
+
+private val INTERNSHIP_PREFIX = Regex("""^(est[aá]gio|vaga)\s+(em|de|na|no)\s+""", RegexOption.IGNORE_CASE)
+
+internal fun searchKeyword(title: String): String = title.trim().replace(INTERNSHIP_PREFIX, "")
 
 private fun SearchUiState.shownJobs(): List<JobPosting> =
 	if (this is SearchUiState.Result) jobs else emptyList()

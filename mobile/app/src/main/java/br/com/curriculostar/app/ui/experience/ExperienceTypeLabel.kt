@@ -11,5 +11,4 @@ val ExperienceType.labelRes: Int
 		ExperienceType.INTERNSHIP -> R.string.experience_type_internship
 		ExperienceType.ACADEMIC_PROJECT -> R.string.experience_type_academic_project
 		ExperienceType.VOLUNTEERING -> R.string.experience_type_volunteering
-		ExperienceType.COURSE -> R.string.experience_type_course
 	}

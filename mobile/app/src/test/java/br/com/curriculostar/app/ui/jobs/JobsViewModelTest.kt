@@ -44,10 +44,20 @@ class JobsViewModelTest {
 
 		val state = viewModel.state.value
 		assertEquals("c2", state.selectedResume)
-		assertEquals("Estágio em TI", state.keyword)
+		assertEquals("TI", state.keyword)
 		assertEquals("Campinas", state.city)
 		assertEquals(emptyList<Pair<String, String>>(), jobs.searches)
 		assertEquals(SearchUiState.Idle, state.search)
+	}
+
+	@Test
+	fun `drops the internship prefix from the title to fill the keyword`() = runTest(mainRule.dispatcher) {
+		resumes.resumes["c1"] = sampleData("Estágio em Desenvolvimento Android")
+
+		val viewModel = create()
+		advanceUntilIdle()
+
+		assertEquals("Desenvolvimento Android", viewModel.state.value.keyword)
 	}
 
 	@Test
@@ -73,7 +83,7 @@ class JobsViewModelTest {
 		advanceUntilIdle()
 
 		assertEquals("c2", preferences.selected)
-		assertEquals("Estágio em TI", viewModel.state.value.keyword)
+		assertEquals("TI", viewModel.state.value.keyword)
 		assertEquals("", viewModel.state.value.city)
 		assertEquals(emptyList<Pair<String, String>>(), jobs.searches)
 	}
