@@ -102,6 +102,15 @@ class JobServiceTest {
 	}
 
 	@Test
+	void searchWithoutKeywordLooksForAnyJobInTheCity() {
+		when(source.search(anyString())).thenReturn(List.of());
+
+		service.search(profile, "", "Campinas");
+
+		verify(source).search("vagas em Campinas");
+	}
+
+	@Test
 	void whenTheSourceFailsTheStoredJobsComeMarkedAsOutdated() {
 		JobPosting stored = job("1", "Estágio em TI");
 		when(source.search(anyString())).thenThrow(new JobSourceUnavailableException("fora do ar"));

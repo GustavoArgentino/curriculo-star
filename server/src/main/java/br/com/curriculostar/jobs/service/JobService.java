@@ -40,6 +40,7 @@ public class JobService {
 	private static final String WORDS_SEPARATOR = "\\s+";
 	private static final String CITY_SEPARATOR = "[,/-]";
 	private static final String ANY_JOB = "vagas";
+	private static final String IN_CITY = " em ";
 
 	private final JobSource source;
 	private final JobRepository jobs;
@@ -162,7 +163,7 @@ public class JobService {
 
 	private static String phrase(String keyword, String city) {
 		String what = keyword == null || keyword.isBlank() ? ANY_JOB : keyword.strip();
-		return city == null || city.isBlank() ? what : what + " em " + city.strip();
+		return city == null || city.isBlank() ? what : what + IN_CITY + city.strip();
 	}
 
 	private static String key(String source, String externalId) {

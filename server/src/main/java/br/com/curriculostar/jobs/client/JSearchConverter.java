@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -14,6 +15,7 @@ import br.com.curriculostar.jobs.dto.ExternalJob;
 public final class JSearchConverter {
 
 	public static final String SOURCE = "JSEARCH";
+	private static final String MONTHLY = "MONTH";
 
 	private JSearchConverter() {
 	}
@@ -35,31 +37,35 @@ public final class JSearchConverter {
 			@JsonProperty("job_city") String city,
 			@JsonProperty("job_min_salary") BigDecimal minSalary,
 			@JsonProperty("job_max_salary") BigDecimal maxSalary,
+			@JsonProperty("job_salary_period") String salaryPeriod,
 			@JsonProperty("job_description") String description,
 			@JsonProperty("job_apply_link") String applyLink,
 			@JsonProperty("job_google_link") String listingLink,
 			@JsonProperty("job_posted_at_datetime_utc") String postedAt) {
 	}
 
-	public static List<ExternalJob> converter(Response response) {
+	public static List<ExternalJob> convert(Response response) {
 		if (response == null || response.data() == null || response.data().jobs() == null) {
 			return List.of();
 		}
 		return response.data().jobs().stream()
 				.filter(Objects::nonNull)
-				.filter(job -> filled(job.uid()) && filled(job.title()) && link(job) != null)
 				.map(JSearchConverter::job)
+				.flatMap(Optional::stream)
 				.toList();
 	}
 
-	private static ExternalJob job(Job job) {
-		return new ExternalJob(SOURCE, job.uid().strip(), text(job.title()), text(job.employer()),
-				firstFilled(job.location(), job.city()), job.minSalary(), job.maxSalary(), text(job.description()),
-				link(job), date(job.postedAt()));
-	}
-
-	private static String link(Job job) {
-		return firstFilled(job.applyLink(), job.listingLink());
+	private static Optional<ExternalJob> job(Job job) {
+		String id = text(job.uid());
+		String title = text(job.title());
+		String link = firstFilled(job.applyLink(), job.listingLink());
+		if (id == null || title == null || link == null) {
+			return Optional.empty();
+		}
+		boolean monthly = job.salaryPeriod() == null || MONTHLY.equalsIgnoreCase(job.salaryPeriod().strip());
+		return Optional.of(new ExternalJob(SOURCE, id, title, text(job.employer()),
+				firstFilled(job.location(), job.city()), monthly ? job.minSalary() : null,
+				monthly ? job.maxSalary() : null, text(job.description()), link, date(job.postedAt())));
 	}
 
 	private static String firstFilled(String preferred, String fallback) {
@@ -84,9 +90,5 @@ public final class JSearchConverter {
 		} catch (DateTimeParseException e) {
 			return null;
 		}
-	}
-
-	private static boolean filled(String value) {
-		return value != null && !value.isBlank();
 	}
 }

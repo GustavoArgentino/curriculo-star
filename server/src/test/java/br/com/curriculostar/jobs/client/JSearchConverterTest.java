@@ -1,6 +1,7 @@
 package br.com.curriculostar.jobs.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,16 +17,16 @@ class JSearchConverterTest {
 
 	private final JsonMapper json = JsonMapper.builder().build();
 
-	private List<ExternalJob> converter(String response) {
-		return JSearchConverter.converter(json.readValue(response, JSearchConverter.Response.class));
+	private List<ExternalJob> convert(String response) {
+		return JSearchConverter.convert(json.readValue(response, JSearchConverter.Response.class));
 	}
 
 	@Test
 	void convertsACompleteJobKeepingTheFullDescription() {
-		List<ExternalJob> jobs = converter("""
+		List<ExternalJob> jobs = convert("""
 				{"status":"OK","data":{"jobs":[{"job_id":"d3lY:token-da-busca","job_uid":"wyXKplS_F3aQWffeAAAAAA==",
 				"job_title":" Desenvolvedor Backend Java ","employer_name":"Empresa X","job_location":"Campinas, SP",
-				"job_city":"Campinas","job_min_salary":3000,"job_max_salary":4500.5,
+				"job_city":"Campinas","job_min_salary":3000,"job_max_salary":4500.5,"job_salary_period":"MONTH",
 				"job_description":"Sobre nós\\n\\nVaga para Java e Spring.","job_apply_link":"https://vagas.com/1",
 				"job_google_link":"https://google.com/1","job_posted_at_datetime_utc":"2026-12-01T00:00:00.000Z"}],
 				"cursor":"abc"}}
@@ -39,7 +40,7 @@ class JSearchConverterTest {
 
 	@Test
 	void missingOptionalFieldsBecomeNullAndTheListingLinkReplacesTheApplyLink() {
-		List<ExternalJob> jobs = converter("""
+		List<ExternalJob> jobs = convert("""
 				{"data":{"jobs":[{"job_uid":"7","job_title":"Auxiliar","job_google_link":"https://google.com/7",
 				"job_posted_at_datetime_utc":"data ruim"}]}}
 				""");
@@ -49,8 +50,19 @@ class JSearchConverterTest {
 	}
 
 	@Test
+	void aSalaryThatIsNotMonthlyIsLeftOut() {
+		List<ExternalJob> jobs = convert("""
+				{"data":{"jobs":[{"job_uid":"9","job_title":"Analista","job_apply_link":"https://a/9",
+				"job_min_salary":60000,"job_max_salary":80000,"job_salary_period":"YEAR"}]}}
+				""");
+
+		assertThat(jobs).extracting(ExternalJob::minSalary, ExternalJob::maxSalary)
+				.containsExactly(tuple(null, null));
+	}
+
+	@Test
 	void theCityIsUsedWhenThereIsNoLocation() {
-		List<ExternalJob> jobs = converter("""
+		List<ExternalJob> jobs = convert("""
 				{"data":{"jobs":[{"job_uid":"8","job_title":"Caixa","job_city":"Hortolândia",
 				"job_apply_link":"https://a/8"}]}}
 				""");
@@ -60,7 +72,7 @@ class JSearchConverterTest {
 
 	@Test
 	void ignoresJobsWithoutIdTitleOrLink() {
-		List<ExternalJob> jobs = converter("""
+		List<ExternalJob> jobs = convert("""
 				{"data":{"jobs":[{"job_title":"Sem id","job_apply_link":"https://a"},
 				{"job_uid":"2","job_apply_link":"https://b"},{"job_uid":"3","job_title":"Sem link"},
 				{"job_uid":"4","job_title":"Ok","job_apply_link":"https://d"}]}}
@@ -71,7 +83,7 @@ class JSearchConverterTest {
 
 	@Test
 	void responseWithoutJobsBecomesEmptyList() {
-		assertThat(converter("{\"status\":\"OK\"}")).isEmpty();
-		assertThat(converter("{\"data\":{}}")).isEmpty();
+		assertThat(convert("{\"status\":\"OK\"}")).isEmpty();
+		assertThat(convert("{\"data\":{}}")).isEmpty();
 	}
 }

@@ -22,7 +22,7 @@ public class JSearchJobSource implements JobSource {
 	private static final Logger log = LoggerFactory.getLogger(JSearchJobSource.class);
 	private static final String NOT_RESPONDING = "A busca de vagas não está respondendo.";
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
-	private static final Duration READ_TIMEOUT = Duration.ofSeconds(20);
+	private static final Duration READ_TIMEOUT = Duration.ofSeconds(15);
 
 	private final JSearchProperties jsearch;
 	private final RestClient restClient;
@@ -56,7 +56,7 @@ public class JSearchJobSource implements JobSource {
 							.build())
 					.retrieve()
 					.body(JSearchConverter.Response.class);
-			return JSearchConverter.converter(response);
+			return JSearchConverter.convert(response);
 		} catch (RestClientResponseException e) {
 			log.warn("JSearch responded with status {}", e.getStatusCode().value());
 			throw new JobSourceUnavailableException(NOT_RESPONDING);
