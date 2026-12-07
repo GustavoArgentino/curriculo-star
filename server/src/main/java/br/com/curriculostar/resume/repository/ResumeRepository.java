@@ -13,4 +13,6 @@ public interface ResumeRepository extends JpaRepository<Resume, UUID> {
 	List<Resume> findByProfileIdOrderByUpdatedAtDesc(UUID profileId);
 
 	Optional<Resume> findByIdAndProfileId(UUID id, UUID profileId);
+
+	boolean existsByIdAndProfileId(UUID id, UUID profileId);
 }

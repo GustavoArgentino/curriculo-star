@@ -49,7 +49,7 @@ class AtsAnalysisAiTest {
 
 	private static ExperienceResponse experience(String organization, LocalDate start, String result) {
 		return new ExperienceResponse(UUID.randomUUID(), new ExperienceData(ExperienceType.INTERNSHIP, organization,
-				"Estagiária", start, null, "Contexto", "Tarefa", "Ação", result));
+				"Estagiária", start, null, "Contexto. Tarefa. Ação. " + result));
 	}
 
 	@Test
@@ -107,8 +107,8 @@ class AtsAnalysisAiTest {
 		model.responses.add(VALID_RESPONSE);
 		ExperienceResponse current = experience("Atual", LocalDate.of(2020, 1, 1), "Efeito.");
 		ExperienceResponse finished = new ExperienceResponse(UUID.randomUUID(), new ExperienceData(
-				ExperienceType.COURSE, "Encerrada", null, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 6, 1), null,
-				null, null, null));
+				ExperienceType.VOLUNTEERING, "Encerrada", null, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 6, 1),
+				null));
 
 		ai.analyze(resume(), List.of(finished, current));
 
@@ -122,7 +122,7 @@ class AtsAnalysisAiTest {
 
 		JsonNode result = json.readTree(ai.analyze(resume(), List.of(withGap)));
 
-		assertThat(result.at("/alerts/0").asString()).contains("1 lacuna").contains("Resultado");
+		assertThat(result.at("/alerts/0").asString()).contains("1 lacuna").contains("O que você fazia");
 		assertThat(result.at("/alerts/1").asString()).isEqualTo("Nenhum resultado com número");
 	}
 

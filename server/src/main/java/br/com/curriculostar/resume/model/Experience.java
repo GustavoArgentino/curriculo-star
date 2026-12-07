@@ -42,13 +42,10 @@ public class Experience {
 	@Column(name = "end_date")
 	private LocalDate endDate;
 
-	private String situation;
+	private String description;
 
-	private String task;
-
-	private String action;
-
-	private String result;
+	@Column(nullable = false)
+	private int position;
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -59,28 +56,26 @@ public class Experience {
 	protected Experience() {
 	}
 
-	public Experience(UUID resumeId, ExperienceData data) {
+	public Experience(UUID resumeId, ExperienceData data, int position) {
 		this.resumeId = resumeId;
 		this.createdAt = Instant.now();
-		update(data);
+		update(data, position);
 	}
 
 	public Experience copyFor(UUID otherResumeId) {
-		Experience copy = new Experience(otherResumeId, data());
+		Experience copy = new Experience(otherResumeId, data(), position);
 		copy.createdAt = createdAt;
 		return copy;
 	}
 
-	public void update(ExperienceData data) {
+	public void update(ExperienceData data, int position) {
+		this.position = position;
 		this.type = data.type();
 		this.organization = data.organization().trim();
 		this.role = Texts.textOrNull(data.role());
 		this.startDate = data.startDate();
 		this.endDate = data.endDate();
-		this.situation = Texts.textOrNull(data.situation());
-		this.task = Texts.textOrNull(data.task());
-		this.action = Texts.textOrNull(data.action());
-		this.result = Texts.textOrNull(data.result());
+		this.description = Texts.textOrNull(data.description());
 		this.updatedAt = Instant.now();
 	}
 
@@ -89,6 +84,6 @@ public class Experience {
 	}
 
 	public ExperienceData data() {
-		return new ExperienceData(type, organization, role, startDate, endDate, situation, task, action, result);
+		return new ExperienceData(type, organization, role, startDate, endDate, description);
 	}
 }

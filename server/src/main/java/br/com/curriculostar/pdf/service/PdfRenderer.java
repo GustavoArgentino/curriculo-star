@@ -30,9 +30,7 @@ public class PdfRenderer {
 			.experiencia { margin-bottom: 4mm; page-break-inside: avoid; }
 			.titulo { font-weight: bold; }
 			.subtitulo { color: #555; font-size: 9.5pt; margin-bottom: 1mm; }
-			.contexto { margin: 1mm 0; }
-			ul { margin: 1mm 0 0 0; padding-left: 5mm; }
-			li { margin-bottom: 0.8mm; }
+			.descricao { margin: 1mm 0; }
 			p { margin: 0; }
 			""";
 
@@ -73,14 +71,8 @@ public class PdfRenderer {
 			for (DocumentExperience experience : document.experiences()) {
 				html.append("<div class=\"experiencia\"><p class=\"titulo\">").append(escape(experience.title()))
 						.append("</p><p class=\"subtitulo\">").append(escape(experience.subtitle())).append("</p>");
-				if (experience.context() != null) {
-					html.append("<p class=\"contexto\">").append(escape(experience.context())).append("</p>");
-				}
-				if (!experience.topics().isEmpty()) {
-					html.append("<ul>");
-					experience.topics().forEach(t -> html.append("<li>").append(escape(t)).append("</li>"));
-					html.append("</ul>");
-				}
+				experience.paragraphs().forEach(
+						p -> html.append("<p class=\"descricao\">").append(escape(p)).append("</p>"));
 				html.append("</div>");
 			}
 		}

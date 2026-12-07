@@ -4,8 +4,7 @@ public enum ExperienceType {
 	JOB("Emprego"),
 	INTERNSHIP("Estágio"),
 	ACADEMIC_PROJECT("Projeto acadêmico"),
-	VOLUNTEERING("Voluntariado"),
-	COURSE("Curso");
+	VOLUNTEERING("Voluntariado");
 
 	private final String label;
 
