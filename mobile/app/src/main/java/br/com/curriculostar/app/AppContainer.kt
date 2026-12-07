@@ -12,9 +12,14 @@ import br.com.curriculostar.app.data.auth.RemoteAuthRepository
 import br.com.curriculostar.app.data.experience.ExperienceApi
 import br.com.curriculostar.app.data.experience.ExperienceRepository
 import br.com.curriculostar.app.data.experience.RemoteExperienceRepository
+import br.com.curriculostar.app.data.job.JobApi
+import br.com.curriculostar.app.data.job.JobRepository
+import br.com.curriculostar.app.data.job.RemoteJobRepository
 import br.com.curriculostar.app.data.pdf.PdfApi
 import br.com.curriculostar.app.data.pdf.PdfRepository
 import br.com.curriculostar.app.data.pdf.RemotePdfRepository
+import br.com.curriculostar.app.data.preferences.DataStorePreferencesStore
+import br.com.curriculostar.app.data.preferences.PreferencesStore
 import br.com.curriculostar.app.data.profile.ProfileApi
 import br.com.curriculostar.app.data.profile.ProfileRepository
 import br.com.curriculostar.app.data.profile.RemoteProfileRepository
@@ -77,4 +82,8 @@ class AppContainer(context: Context, serverUrl: String = BuildConfig.SERVER_URL)
 		RemoteAnalysisRepository(retrofit.create(AnalysisApi::class.java), json)
 
 	val pdfRepository: PdfRepository = RemotePdfRepository(retrofit.create(PdfApi::class.java), json)
+
+	val jobRepository: JobRepository = RemoteJobRepository(retrofit.create(JobApi::class.java), json)
+
+	val preferencesStore: PreferencesStore = DataStorePreferencesStore(context.applicationContext)
 }
