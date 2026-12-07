@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.curriculostar.app.data.job.dto.JobPosting
 import br.com.curriculostar.app.ui.common.EmptyState
@@ -57,9 +59,11 @@ import br.com.curriculostar.app.ui.common.asString
 @Composable
 fun JobsScreen(onOpenJob: (String) -> Unit) {
 	val viewModel = appViewModel {
-		JobsViewModel(it.resumeRepository, it.jobRepository, it.preferencesStore)
+		JobsViewModel(it.resumeRepository, it.jobRepository, it.preferencesStore, it.analysisRepository)
 	}
 	val state by viewModel.state.collectAsStateWithLifecycle()
+
+	LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.updateScores() }
 
 	Scaffold(topBar = { TopAppBar(title = { Text("Vagas") }) }) { spacing ->
 		Column(modifier = Modifier.fillMaxSize().padding(spacing)) {
@@ -76,7 +80,7 @@ fun JobsScreen(onOpenJob: (String) -> Unit) {
 			}
 			when (state.filter) {
 				JobFilter.Search -> Search(state, viewModel, onOpenJob)
-				JobFilter.Saved -> Saved(state.saved, viewModel::loadSaved, onOpenJob)
+				JobFilter.Saved -> Saved(state.saved, state.scores, viewModel::loadSaved, onOpenJob)
 			}
 		}
 	}
@@ -131,12 +135,17 @@ private fun Search(state: JobsUiState, viewModel: JobsViewModel, onOpenJob: (Str
 			modifier = Modifier.fillMaxSize(),
 		)
 		is SearchUiState.Error -> ErrorMessage(search.message.asString(), onRetry = viewModel::search, modifier = Modifier.fillMaxSize())
-		is SearchUiState.Result -> JobList(search, onOpenJob)
+		is SearchUiState.Result -> JobList(search, state.scores, onOpenJob)
 	}
 }
 
 @Composable
-private fun Saved(saved: SearchUiState, onRetry: () -> Unit, onOpenJob: (String) -> Unit) {
+private fun Saved(
+	saved: SearchUiState,
+	scores: Map<String, Int>,
+	onRetry: () -> Unit,
+	onOpenJob: (String) -> Unit,
+) {
 	when (saved) {
 		SearchUiState.Idle, SearchUiState.Searching -> Loading("Carregando as vagas salvas…", Modifier.fillMaxSize())
 		SearchUiState.Empty -> EmptyState(
@@ -146,7 +155,7 @@ private fun Saved(saved: SearchUiState, onRetry: () -> Unit, onOpenJob: (String)
 			modifier = Modifier.fillMaxSize(),
 		)
 		is SearchUiState.Error -> ErrorMessage(saved.message.asString(), onRetry = onRetry, modifier = Modifier.fillMaxSize())
-		is SearchUiState.Result -> JobList(saved, onOpenJob)
+		is SearchUiState.Result -> JobList(saved, scores, onOpenJob)
 	}
 }
 
@@ -179,7 +188,7 @@ private fun ResumeSelector(state: JobsUiState, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun JobList(search: SearchUiState.Result, onOpenJob: (String) -> Unit) {
+private fun JobList(search: SearchUiState.Result, scores: Map<String, Int>, onOpenJob: (String) -> Unit) {
 	LazyColumn(
 		contentPadding = PaddingValues(16.dp),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -201,12 +210,12 @@ private fun JobList(search: SearchUiState.Result, onOpenJob: (String) -> Unit) {
 				}
 			}
 		}
-		items(search.jobs, key = { it.id }) { job -> JobCard(job) { onOpenJob(job.id) } }
+		items(search.jobs, key = { it.id }) { job -> JobCard(job, scores[job.id]) { onOpenJob(job.id) } }
 	}
 }
 
 @Composable
-private fun JobCard(job: JobPosting, onOpen: () -> Unit) {
+private fun JobCard(job: JobPosting, score: Int?, onOpen: () -> Unit) {
 	Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
 		Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
@@ -229,6 +238,13 @@ private fun JobCard(job: JobPosting, onOpen: () -> Unit) {
 			}
 			job.formattedSalary()?.let {
 				Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+			}
+			score?.let {
+				Text(
+					"Compatibilidade: $it de 100",
+					style = MaterialTheme.typography.labelLarge,
+					color = scoreColor(it),
+				)
 			}
 		}
 	}
