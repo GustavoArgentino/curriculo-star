@@ -27,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import br.com.curriculostar.ai.repository.AnalysisRepository;
 import br.com.curriculostar.resume.model.Resume;
 import br.com.curriculostar.resume.repository.ResumeRepository;
 
@@ -48,6 +49,9 @@ class ResumeControllerTest {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@MockitoBean
+	private AnalysisRepository analyses;
 
 	@MockitoBean
 	private ResumeRepository resumes;
