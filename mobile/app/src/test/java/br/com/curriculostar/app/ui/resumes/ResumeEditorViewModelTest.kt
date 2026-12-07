@@ -328,16 +328,52 @@ class ResumeEditorViewModelTest {
 	}
 
 	@Test
-	fun `opening the editor from an experience expands its card`() = runTest(mainRule.dispatcher) {
+	fun `opening the editor from an experience gap expands and focuses its card`() = runTest(mainRule.dispatcher) {
 		repository.resumes["c1"] = sampleData()
 		repository.experiences["c1"] = listOf(
 			Experience("e1", sampleExperience("IFSP")),
 			Experience("e2", sampleExperience("Prefeitura")),
 		)
-		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1", focusedExperienceId = "e2")
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1", focusedCardId = "e2")
 		advanceUntilIdle()
 
-		assertEquals(listOf(false, true), viewModel.state.value.experiences.map { it.expanded })
+		val state = viewModel.state.value
+		assertEquals(listOf(false, true), state.experiences.map { it.expanded })
+		assertEquals(state.experiences[1].key, state.focusedCardKey)
+	}
+
+	@Test
+	fun `opening the editor from a gap focuses the card of any list`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData()
+		repository.educations["c1"] = listOf(Education("f1", sampleEducation("ETEC")))
+		repository.languages["c1"] = listOf(Language("l1", LanguageData("Inglês", LanguageLevel.BASIC)))
+		repository.courses["c1"] = listOf(Course("k1", CourseData("Excel", null, null, null)))
+
+		listOf("f1", "l1", "k1").forEach { id ->
+			val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1", focusedCardId = id)
+			advanceUntilIdle()
+
+			val state = viewModel.state.value
+			val focused = (state.educations.map { it.id to it.key } + state.languages.map { it.id to it.key } +
+				state.courses.map { it.id to it.key }).toMap()
+			assertEquals(focused[id], state.focusedCardKey)
+		}
+	}
+
+	@Test
+	fun `tapping a gap inside the editor expands and focuses the card once`() = runTest(mainRule.dispatcher) {
+		repository.resumes["c1"] = sampleData()
+		repository.experiences["c1"] = listOf(Experience("e1", sampleExperience("IFSP")))
+		val viewModel = ResumeEditorViewModel(repository, analyses, resumeId = "c1")
+		advanceUntilIdle()
+
+		viewModel.focusCard("e1")
+		val card = viewModel.state.value.experiences.single()
+		assertTrue(card.expanded)
+		assertEquals(card.key, viewModel.state.value.focusedCardKey)
+
+		viewModel.cardFocused()
+		assertEquals(null, viewModel.state.value.focusedCardKey)
 	}
 
 	@Test

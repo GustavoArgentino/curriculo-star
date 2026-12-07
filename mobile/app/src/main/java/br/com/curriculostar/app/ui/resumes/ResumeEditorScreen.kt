@@ -2,7 +2,9 @@ package br.com.curriculostar.app.ui.resumes
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -48,11 +52,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -94,13 +100,13 @@ private val FIELDS = listOf(
 @Composable
 fun ResumeEditorScreen(
 	resumeId: String?,
-	focusedExperienceId: String?,
+	focusedCardId: String?,
 	onBack: () -> Unit,
 	onAnalyze: (resumeId: String) -> Unit,
 ) {
-	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, it.analysisRepository, resumeId, focusedExperienceId) }
+	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, it.analysisRepository, resumeId, focusedCardId) }
 	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.pdfRepository) }
-	PdfControls(pdf, onOpenGap = { _, gap -> gap.experienceId?.let(viewModel::expandExperience) })
+	PdfControls(pdf, onOpenGap = { _, gap -> gap.cardId?.let(viewModel::focusCard) })
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	var askingToDiscard by rememberSaveable { mutableStateOf(false) }
 	val leave = { if (state.hasUnsavedChanges && !state.saved) askingToDiscard = true else onBack() }
@@ -232,7 +238,9 @@ fun ResumeEditorContent(
 				)
 				state.educations.forEachIndexed { index, card ->
 					key(card.key) {
-						EducationCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+						FocusTarget(focused = card.key == state.focusedCardKey, onFocused = actions::cardFocused) {
+							EducationCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+						}
 					}
 				}
 				OutlinedButton(
@@ -252,52 +260,47 @@ fun ResumeEditorContent(
 					)
 				}
 
-				Text("Idiomas", style = MaterialTheme.typography.titleMedium)
-				state.languages.forEachIndexed { index, card ->
-					key(card.key) {
-						LanguageCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
-					}
-				}
-				OutlinedButton(
-					onClick = actions::addLanguage,
-					enabled = state.canAddLanguage,
-					modifier = Modifier.fillMaxWidth(),
-				) {
-					Icon(Icons.Rounded.Add, contentDescription = null)
-					Spacer(Modifier.width(8.dp))
-					Text("Adicionar idioma")
-				}
-				if (state.languages.size >= LANGUAGES_LIMIT) {
+				Text(stringResource(R.string.experiences_title), style = MaterialTheme.typography.titleMedium)
+				NoFormalExperienceOption(
+					marked = state.form.noFormalExperience,
+					enabled = state.canMarkNoFormalExperience,
+					hint = if (state.experiences.isEmpty()) null else "Remova as experiências para marcar esta opção.",
+					onChange = actions::markNoFormalExperience,
+				)
+				if (state.showsExperiences) {
 					Text(
-						"Você chegou ao limite de $LANGUAGES_LIMIT idiomas.",
+						"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
-				}
-
-				Text("Cursos e certificados", style = MaterialTheme.typography.titleMedium)
-				Text(
-					"Cursos online, oficinas e certificados também contam.",
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-				)
-				state.courses.forEachIndexed { index, card ->
-					key(card.key) {
-						CourseCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+					state.experiences.forEachIndexed { index, card ->
+						key(card.key) {
+							FocusTarget(focused = card.key == state.focusedCardKey, onFocused = actions::cardFocused) {
+								ExperienceCard(
+									number = index + 1,
+									card = card,
+									enabled = !state.saving,
+									actions = actions,
+									improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
+									canImprove = state.canImprove(card),
+									improvementHint = state.improvementHint(card),
+								)
+							}
+						}
 					}
 				}
 				OutlinedButton(
-					onClick = actions::addCourse,
-					enabled = state.canAddCourse,
+					onClick = actions::addExperience,
+					enabled = state.canAddExperience,
 					modifier = Modifier.fillMaxWidth(),
 				) {
 					Icon(Icons.Rounded.Add, contentDescription = null)
 					Spacer(Modifier.width(8.dp))
-					Text("Adicionar curso")
+					Text(stringResource(R.string.experience_add))
 				}
-				if (state.courses.size >= COURSES_LIMIT) {
+				if (state.experiences.size >= EXPERIENCES_LIMIT) {
 					Text(
-						"Você chegou ao limite de $COURSES_LIMIT cursos.",
+						"Você chegou ao limite de $EXPERIENCES_LIMIT experiências.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -362,45 +365,56 @@ fun ResumeEditorContent(
 					}
 				}
 
-				Text(stringResource(R.string.experiences_title), style = MaterialTheme.typography.titleMedium)
-				NoFormalExperienceOption(
-					marked = state.form.noFormalExperience,
-					enabled = state.canMarkNoFormalExperience,
-					hint = if (state.experiences.isEmpty()) null else "Remova as experiências para marcar esta opção.",
-					onChange = actions::markNoFormalExperience,
-				)
-				if (state.showsExperiences) {
-					Text(
-						"Adicione onde você trabalhou, estagiou, estudou em projetos ou foi voluntário.",
-						style = MaterialTheme.typography.bodySmall,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-					)
-					state.experiences.forEachIndexed { index, card ->
-						key(card.key) {
-							ExperienceCard(
-								number = index + 1,
-								card = card,
-								enabled = !state.saving,
-								actions = actions,
-								improvement = state.improvement.takeIf { it.experienceKey == card.key } ?: ImprovementUiState.Idle,
-								canImprove = state.canImprove(card),
-								improvementHint = state.improvementHint(card),
-							)
+				Text("Idiomas", style = MaterialTheme.typography.titleMedium)
+				state.languages.forEachIndexed { index, card ->
+					key(card.key) {
+						FocusTarget(focused = card.key == state.focusedCardKey, onFocused = actions::cardFocused) {
+							LanguageCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
 						}
 					}
 				}
 				OutlinedButton(
-					onClick = actions::addExperience,
-					enabled = state.canAddExperience,
+					onClick = actions::addLanguage,
+					enabled = state.canAddLanguage,
 					modifier = Modifier.fillMaxWidth(),
 				) {
 					Icon(Icons.Rounded.Add, contentDescription = null)
 					Spacer(Modifier.width(8.dp))
-					Text(stringResource(R.string.experience_add))
+					Text("Adicionar idioma")
 				}
-				if (state.experiences.size >= EXPERIENCES_LIMIT) {
+				if (state.languages.size >= LANGUAGES_LIMIT) {
 					Text(
-						"Você chegou ao limite de $EXPERIENCES_LIMIT experiências.",
+						"Você chegou ao limite de $LANGUAGES_LIMIT idiomas.",
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+
+				Text("Cursos e certificados", style = MaterialTheme.typography.titleMedium)
+				Text(
+					"Cursos online, oficinas e certificados também contam.",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				state.courses.forEachIndexed { index, card ->
+					key(card.key) {
+						FocusTarget(focused = card.key == state.focusedCardKey, onFocused = actions::cardFocused) {
+							CourseCard(number = index + 1, card = card, enabled = !state.saving, actions = actions)
+						}
+					}
+				}
+				OutlinedButton(
+					onClick = actions::addCourse,
+					enabled = state.canAddCourse,
+					modifier = Modifier.fillMaxWidth(),
+				) {
+					Icon(Icons.Rounded.Add, contentDescription = null)
+					Spacer(Modifier.width(8.dp))
+					Text("Adicionar curso")
+				}
+				if (state.courses.size >= COURSES_LIMIT) {
+					Text(
+						"Você chegou ao limite de $COURSES_LIMIT cursos.",
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -458,4 +472,18 @@ private fun NoFormalExperienceOption(
 			Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 		}
 	}
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FocusTarget(focused: Boolean, onFocused: () -> Unit, content: @Composable () -> Unit) {
+	val requester = remember { BringIntoViewRequester() }
+	LaunchedEffect(focused) {
+		if (focused) {
+			withFrameNanos { }
+			requester.bringIntoView()
+			onFocused()
+		}
+	}
+	Box(Modifier.bringIntoViewRequester(requester)) { content() }
 }

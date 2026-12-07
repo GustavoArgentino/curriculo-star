@@ -121,6 +121,7 @@ data class ResumeEditorUiState(
 	val saveError: UiText? = null,
 	val saved: Boolean = false,
 	val improvement: ImprovementUiState = ImprovementUiState.Idle,
+	val focusedCardKey: Int? = null,
 ) {
 	val visibleErrors: Map<ResumeField, UiText>
 		get() = serverErrors.mapValues { UiText.Plain(it.value) } + form.errors().filterKeys { it in touchedFields }
@@ -130,6 +131,10 @@ data class ResumeEditorUiState(
 
 	val showsExperiences: Boolean
 		get() = !form.noFormalExperience
+
+	fun cardKey(id: String): Int? =
+		experiences.firstOrNull { it.id == id }?.key ?: educations.firstOrNull { it.id == id }?.key
+			?: languages.firstOrNull { it.id == id }?.key ?: courses.firstOrNull { it.id == id }?.key
 
 	val canMarkNoFormalExperience: Boolean
 		get() = experiences.isEmpty() && !saving
@@ -174,7 +179,7 @@ class ResumeEditorViewModel(
 	private val repository: ResumeRepository,
 	private val analyses: AnalysisRepository,
 	private val resumeId: String?,
-	private val focusedExperienceId: String? = null,
+	private val focusedCardId: String? = null,
 ) : ViewModel(), ResumeEditorActions {
 
 	private val _state = MutableStateFlow(ResumeEditorUiState(loading = resumeId != null))
@@ -214,7 +219,7 @@ class ResumeEditorViewModel(
 				key = nextKey++,
 				id = experience.id,
 				form = ExperienceForm.from(experience.data),
-				expanded = experience.id == focusedExperienceId,
+				expanded = experience.id == focusedCardId,
 			)
 		}
 		val educationCards = resume.educations.map { education ->
@@ -235,7 +240,10 @@ class ResumeEditorViewModel(
 				languages = languageCards,
 				courses = courseCards,
 			)
-			loaded.copy(savedContent = loaded.content())
+			loaded.copy(
+				savedContent = loaded.content(),
+				focusedCardKey = focusedCardId?.let(loaded::cardKey),
+			)
 		}
 	}
 
@@ -302,10 +310,17 @@ class ResumeEditorViewModel(
 		}
 	}
 
-	fun expandExperience(id: String) {
+	fun focusCard(id: String) {
 		_state.update { state ->
-			state.copy(experiences = state.experiences.map { if (it.id == id) it.copy(expanded = true) else it })
+			state.copy(
+				experiences = state.experiences.map { if (it.id == id) it.copy(expanded = true) else it },
+				focusedCardKey = state.cardKey(id),
+			)
 		}
+	}
+
+	override fun cardFocused() {
+		_state.update { it.copy(focusedCardKey = null) }
 	}
 
 	override fun toggleExperience(key: Int) {

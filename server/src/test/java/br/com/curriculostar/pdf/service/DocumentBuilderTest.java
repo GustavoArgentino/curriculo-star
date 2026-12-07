@@ -116,22 +116,23 @@ class DocumentBuilderTest {
 	}
 
 	@Test
-	void findsTheGapsAndSaysWhereTheyAre() {
+	void findsTheGapsAndPointsToTheCardTheyAreIn() {
 		ExperienceResponse ong = experience("Voluntária", "ONG Bairro Feliz", LocalDate.of(2025, 3, 1), null,
 				"Organizei as senhas. Com isso, [qual foi o efeito?]");
-
 		EducationResponse etec = education("Informática", "[qual escola?]", null, null);
 		CourseResponse excel = new CourseResponse(UUID.randomUUID(), new CourseData("Excel [qual nível?]", "[qual escola?]", null, null));
+		LanguageResponse english = new LanguageResponse(UUID.randomUUID(), new LanguageData("[qual idioma?]", LanguageLevel.BASIC));
 
 		List<Gap> gaps = builder.gaps(detail(resume("Atuar em [qual área?]", List.of("Excel")),
-				List.of(ong), List.of(etec), List.of(), List.of(excel)));
+				List.of(ong), List.of(etec), List.of(english), List.of(excel)));
 
 		assertThat(gaps).containsExactly(
-				new Gap("Currículo", null, null, null, "Objetivo", "[qual área?]"),
-				new Gap("Voluntária — ONG Bairro Feliz", ong.id(), null, null, "O que você fazia", "[qual foi o efeito?]"),
-				new Gap("Informática — [qual escola?]", null, etec.id(), null, "Instituição", "[qual escola?]"),
-				new Gap("Excel [qual nível?]", null, null, excel.id(), "Nome do curso", "[qual nível?]"),
-				new Gap("Excel [qual nível?]", null, null, excel.id(), "Instituição", "[qual escola?]"));
+				new Gap("Currículo", null, "Objetivo", "[qual área?]"),
+				new Gap("Voluntária — ONG Bairro Feliz", ong.id(), "O que você fazia", "[qual foi o efeito?]"),
+				new Gap("Informática — [qual escola?]", etec.id(), "Instituição", "[qual escola?]"),
+				new Gap("Excel [qual nível?]", excel.id(), "Nome do curso", "[qual nível?]"),
+				new Gap("Excel [qual nível?]", excel.id(), "Instituição", "[qual escola?]"),
+				new Gap("[qual idioma?]", english.id(), "Idioma", "[qual idioma?]"));
 	}
 
 	@Test
@@ -182,5 +183,17 @@ class DocumentBuilderTest {
 				new DocumentCourse("Excel básico", "Fundação Bradesco · 2024 · 20 h"),
 				new DocumentCourse("Primeiros socorros", null));
 		assertThat(document.sections()).containsExactly("Formação", "Cursos e certificados", "Idiomas", "Habilidades");
+	}
+
+	@Test
+	void buildsEverySectionInTheFinalOrder() {
+		ResumeDocument document = builder.build(detail(resume("Atuar com atendimento", List.of("Excel")),
+				List.of(experience("Voluntária", "ONG", LocalDate.of(2025, 3, 1), null, null)),
+				List.of(education("Informática", "ETEC", null, null)),
+				List.of(new LanguageResponse(UUID.randomUUID(), new LanguageData("Inglês", LanguageLevel.BASIC))),
+				List.of(new CourseResponse(UUID.randomUUID(), new CourseData("Excel básico", null, null, null)))));
+
+		assertThat(document.sections()).containsExactly("Objetivo", "Experiências", "Formação",
+				"Cursos e certificados", "Idiomas", "Habilidades");
 	}
 }

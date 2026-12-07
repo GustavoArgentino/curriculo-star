@@ -58,25 +58,29 @@ public class DocumentBuilder {
 				new Field("Telefone", resume.phone()), new Field("LinkedIn", resume.linkedin()),
 				new Field("Objetivo", resume.objective()),
 				new Field("Habilidades", String.join(", ", resume.skills())))
-				.forEach(field -> search(gaps, WHERE_IN_RESUME, null, null, null, field));
+				.forEach(field -> search(gaps, WHERE_IN_RESUME, null, field));
 		for (ExperienceResponse experience : detail.experiences()) {
 			ExperienceData data = experience.data();
 			String where = title(data);
 			fields(new Field("Organização", data.organization()), new Field("Cargo", data.role()),
 					new Field("O que você fazia", data.description()))
-					.forEach(field -> search(gaps, where, experience.id(), null, null, field));
+					.forEach(field -> search(gaps, where, experience.id(), field));
 		}
 		for (EducationResponse education : detail.educations()) {
 			EducationData data = education.data();
 			String where = title(data);
 			fields(new Field("Instituição", data.institution()), new Field("Curso ou área", data.course()))
-					.forEach(field -> search(gaps, where, null, education.id(), null, field));
+					.forEach(field -> search(gaps, where, education.id(), field));
 		}
 		for (CourseResponse course : detail.courses()) {
 			CourseData data = course.data();
 			String where = data.name().trim();
 			fields(new Field("Nome do curso", data.name()), new Field("Instituição", data.institution()))
-					.forEach(field -> search(gaps, where, null, null, course.id(), field));
+					.forEach(field -> search(gaps, where, course.id(), field));
+		}
+		for (LanguageResponse language : detail.languages()) {
+			String name = language.data().name();
+			search(gaps, name.trim(), language.id(), new Field("Idioma", name));
 		}
 		return gaps;
 	}
@@ -149,14 +153,13 @@ public class DocumentBuilder {
 		return List.of(fields);
 	}
 
-	private static void search(List<Gap> gaps, String where, UUID experienceId, UUID educationId, UUID courseId,
-			Field field) {
+	private static void search(List<Gap> gaps, String where, UUID cardId, Field field) {
 		if (field.value() == null) {
 			return;
 		}
 		Matcher found = GAP.matcher(field.value());
 		while (found.find()) {
-			gaps.add(new Gap(where, experienceId, educationId, courseId, field.label(), found.group()));
+			gaps.add(new Gap(where, cardId, field.label(), found.group()));
 		}
 	}
 

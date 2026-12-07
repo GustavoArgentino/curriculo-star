@@ -38,7 +38,7 @@ data object ResumesRoute : Route
 data object JobsRoute : Route
 
 @Serializable
-data class ResumeEditorRoute(val resumeId: String? = null, val experienceId: String? = null) : Route
+data class ResumeEditorRoute(val resumeId: String? = null, val cardId: String? = null) : Route
 
 @Serializable
 data class JobDetailRoute(val jobId: String) : Route
@@ -91,14 +91,14 @@ fun CurriculoStarNavHost(onSignOut: () -> Unit) {
 				MyResumesScreen(
 					onSignOut = onSignOut,
 					onCreate = { navController.navigate(ResumeEditorRoute()) },
-					onEdit = { resumeId, experienceId -> navController.navigate(ResumeEditorRoute(resumeId, experienceId)) },
+					onEdit = { resumeId, cardId -> navController.navigate(ResumeEditorRoute(resumeId, cardId)) },
 				)
 			}
 			composable<ResumeEditorRoute> { entry ->
 				val route = entry.toRoute<ResumeEditorRoute>()
 				ResumeEditorScreen(
 					resumeId = route.resumeId,
-					focusedExperienceId = route.experienceId,
+					focusedCardId = route.cardId,
 					onBack = { navController.goBackIfOn(ResumeEditorRoute::class) },
 					onAnalyze = { resumeId -> navController.navigate(AtsAnalysisRoute(resumeId)) },
 				)

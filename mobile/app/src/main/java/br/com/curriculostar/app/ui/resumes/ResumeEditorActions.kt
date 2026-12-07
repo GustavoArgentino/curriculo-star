@@ -19,4 +19,5 @@ interface ResumeEditorActions : ExperienceCardActions, EducationCardActions, Lan
 	fun acceptImprovement()
 	fun discardImprovement()
 	fun save()
+	fun cardFocused()
 }
