@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.ui.resumes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +15,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +63,7 @@ import java.time.format.DateTimeFormatter
 private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @Composable
-fun MyResumesScreen(onSignOut: () -> Unit) {
+fun MyResumesScreen(onSignOut: () -> Unit, onCreate: () -> Unit, onEdit: (String) -> Unit) {
 	val profileViewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
 	val resumesViewModel = appViewModel { ResumesViewModel(it.resumeRepository) }
 	val profile by profileViewModel.state.collectAsStateWithLifecycle()
@@ -77,6 +81,8 @@ fun MyResumesScreen(onSignOut: () -> Unit) {
 		onDelete = resumesViewModel::delete,
 		onNoticeShown = resumesViewModel::noticeShown,
 		onSignOut = onSignOut,
+		onCreate = onCreate,
+		onEdit = onEdit,
 	)
 }
 
@@ -91,6 +97,8 @@ fun MyResumesContent(
 	onDelete: (String) -> Unit,
 	onNoticeShown: () -> Unit,
 	onSignOut: () -> Unit,
+	onCreate: () -> Unit,
+	onEdit: (String) -> Unit,
 ) {
 	val noticeText = notice?.asString()
 	val snackbar = remember { SnackbarHostState() }
@@ -108,6 +116,13 @@ fun MyResumesContent(
 			TopAppBar(
 				title = { Text(stringResource(R.string.resumes_title)) },
 				actions = { AccountMenu(onSignOut = onSignOut) },
+			)
+		},
+		floatingActionButton = {
+			ExtendedFloatingActionButton(
+				onClick = onCreate,
+				icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+				text = { Text(stringResource(R.string.resume_new)) },
 			)
 		},
 		snackbarHost = { SnackbarHost(snackbar) },
@@ -137,7 +152,11 @@ fun MyResumesContent(
 					)
 				}
 				is UiState.Success -> items(resumes.data, key = { it.id }) { resume ->
-					ResumeCard(resume = resume, onDelete = { toDelete = resume })
+					ResumeCard(
+						resume = resume,
+						onEdit = { onEdit(resume.id) },
+						onDelete = { toDelete = resume },
+					)
 				}
 			}
 		}
@@ -161,9 +180,9 @@ fun MyResumesContent(
 }
 
 @Composable
-private fun ResumeCard(resume: ResumeSummary, onDelete: () -> Unit) {
+private fun ResumeCard(resume: ResumeSummary, onEdit: () -> Unit, onDelete: () -> Unit) {
 	var menuOpen by remember { mutableStateOf(false) }
-	Card(modifier = Modifier.fillMaxWidth()) {
+	Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
 		Row(
 			modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
 			verticalAlignment = Alignment.CenterVertically,
@@ -187,6 +206,14 @@ private fun ResumeCard(resume: ResumeSummary, onDelete: () -> Unit) {
 					Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.resume_options, resume.title))
 				}
 				DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+					DropdownMenuItem(
+						text = { Text(stringResource(R.string.edit)) },
+						leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+						onClick = {
+							menuOpen = false
+							onEdit()
+						},
+					)
 					DropdownMenuItem(
 						text = { Text(stringResource(R.string.delete)) },
 						leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },

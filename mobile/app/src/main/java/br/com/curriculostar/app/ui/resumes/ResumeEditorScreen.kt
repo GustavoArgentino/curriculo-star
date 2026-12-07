@@ -1,0 +1,226 @@
+package br.com.curriculostar.app.ui.resumes
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.R
+import br.com.curriculostar.app.ui.common.ErrorMessage
+import br.com.curriculostar.app.ui.common.Loading
+import br.com.curriculostar.app.ui.common.appViewModel
+import br.com.curriculostar.app.ui.common.asString
+
+private data class FieldConfiguration(
+	val field: ResumeField,
+	@StringRes val label: Int,
+	val keyboard: KeyboardType = KeyboardType.Text,
+	val lines: Int = 1,
+	val capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+)
+
+private val FIELDS = listOf(
+	FieldConfiguration(ResumeField.TITLE, R.string.resume_field_title),
+	FieldConfiguration(ResumeField.FULL_NAME, R.string.resume_field_full_name, capitalization = KeyboardCapitalization.Words),
+	FieldConfiguration(ResumeField.EMAIL, R.string.resume_field_email, KeyboardType.Email, capitalization = KeyboardCapitalization.None),
+	FieldConfiguration(ResumeField.PHONE, R.string.resume_field_phone, KeyboardType.Phone),
+	FieldConfiguration(ResumeField.CITY, R.string.resume_field_city, capitalization = KeyboardCapitalization.Words),
+	FieldConfiguration(ResumeField.LINKEDIN, R.string.resume_field_linkedin, KeyboardType.Uri, capitalization = KeyboardCapitalization.None),
+	FieldConfiguration(ResumeField.OBJECTIVE, R.string.resume_field_objective, lines = 3),
+	FieldConfiguration(ResumeField.EDUCATION, R.string.resume_field_education, lines = 4),
+)
+
+@Composable
+fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
+	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
+	val state by viewModel.state.collectAsStateWithLifecycle()
+
+	LaunchedEffect(state.saved) { if (state.saved) onBack() }
+
+	ResumeEditorContent(state = state, editing = viewModel.editing, actions = viewModel, onBack = onBack)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ResumeEditorContent(
+	state: ResumeEditorUiState,
+	editing: Boolean,
+	actions: ResumeEditorActions,
+	onBack: () -> Unit,
+) {
+	var newSkill by rememberSaveable { mutableStateOf("") }
+
+	Scaffold(
+		topBar = {
+			TopAppBar(
+				title = { Text(stringResource(if (editing) R.string.resume_edit_title else R.string.resume_new)) },
+				navigationIcon = {
+					IconButton(onClick = onBack) {
+						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
+					}
+				},
+			)
+		},
+	) { spacing ->
+		when {
+			state.loading -> Loading(stringResource(R.string.resume_loading), Modifier.padding(spacing))
+			state.notFound -> ErrorMessage(
+				stringResource(R.string.resume_not_found),
+				onRetry = onBack,
+				buttonText = stringResource(R.string.back),
+				modifier = Modifier.padding(spacing),
+			)
+			state.loadError != null -> ErrorMessage(
+				state.loadError?.asString().orEmpty(),
+				onRetry = actions::load,
+				modifier = Modifier.padding(spacing),
+			)
+			else -> Column(
+				modifier = Modifier
+					.fillMaxSize()
+					.padding(spacing)
+					.imePadding()
+					.verticalScroll(rememberScrollState())
+					.padding(16.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				FIELDS.forEach { configuration ->
+					val value = state.form.value(configuration.field)
+					val error = state.visibleErrors[configuration.field]
+					OutlinedTextField(
+						value = value,
+						onValueChange = { actions.change(configuration.field, it) },
+						label = { Text(stringResource(configuration.label)) },
+						isError = error != null,
+						enabled = !state.saving,
+						supportingText = {
+							Row(Modifier.fillMaxWidth()) {
+								Text(error?.asString().orEmpty(), modifier = Modifier.weight(1f))
+								if (configuration.field.showCounter) {
+									Text("${value.length}/${configuration.field.limit}")
+								}
+							}
+						},
+						singleLine = configuration.lines == 1,
+						minLines = configuration.lines,
+						keyboardOptions = KeyboardOptions(
+							keyboardType = configuration.keyboard,
+							capitalization = configuration.capitalization,
+							imeAction = if (configuration.lines == 1) ImeAction.Next else ImeAction.Default,
+						),
+						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+
+				Text(stringResource(R.string.skills_title), style = MaterialTheme.typography.titleMedium)
+				Text(
+					stringResource(R.string.skills_hint),
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				val add = {
+					if (actions.addSkill(newSkill)) newSkill = ""
+				}
+				OutlinedTextField(
+					value = newSkill,
+					onValueChange = { newSkill = it },
+					label = { Text(stringResource(R.string.skill_new)) },
+					isError = state.skillError != null,
+					enabled = !state.saving,
+					supportingText = {
+						Row(Modifier.fillMaxWidth()) {
+							Text(state.skillError?.asString().orEmpty(), modifier = Modifier.weight(1f))
+							Text("${state.form.skills.size}/$SKILLS_LIMIT")
+						}
+					},
+					singleLine = true,
+					trailingIcon = {
+						IconButton(onClick = add) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.skill_add)) }
+					},
+					keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+					keyboardActions = KeyboardActions(onDone = { add() }),
+					modifier = Modifier.fillMaxWidth(),
+				)
+				FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					state.form.skills.forEach { skill ->
+						InputChip(
+							selected = false,
+							onClick = { actions.removeSkill(skill) },
+							label = { Text(skill) },
+							trailingIcon = {
+								Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.skill_remove, skill), Modifier.size(18.dp))
+							},
+						)
+					}
+				}
+
+				state.saveError?.asString()?.let {
+					Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+				}
+				Spacer(Modifier.height(8.dp))
+				Button(
+					onClick = actions::save,
+					enabled = state.canSave,
+					modifier = Modifier.fillMaxWidth().height(52.dp),
+				) {
+					if (state.saving) {
+						CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+						Spacer(Modifier.size(12.dp))
+						Text(stringResource(R.string.saving))
+					} else {
+						Text(stringResource(R.string.save))
+					}
+				}
+				if (!state.canSave && !state.saving) {
+					Text(
+						stringResource(R.string.resume_save_hint),
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier.align(Alignment.CenterHorizontally),
+					)
+				}
+			}
+		}
+	}
+}

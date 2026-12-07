@@ -5,6 +5,7 @@ import br.com.curriculostar.app.data.ErrorReason
 import br.com.curriculostar.app.data.resume.dto.ResumeSummary
 import br.com.curriculostar.app.testutil.FakeResumeRepository
 import br.com.curriculostar.app.testutil.MainDispatcherRule
+import br.com.curriculostar.app.testutil.sampleData
 import br.com.curriculostar.app.ui.common.UiState
 import br.com.curriculostar.app.ui.common.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,7 +26,7 @@ class ResumesViewModelTest {
 
 	@Test
 	fun `loads the resume list`() = runTest(mainRule.dispatcher) {
-		repository.resumes["c1"] = "Estágio em TI"
+		repository.resumes["c1"] = sampleData("Estágio em TI")
 		val viewModel = ResumesViewModel(repository)
 
 		viewModel.load()
@@ -61,8 +62,8 @@ class ResumesViewModelTest {
 
 	@Test
 	fun `delete removes the resume and refreshes the list`() = runTest(mainRule.dispatcher) {
-		repository.resumes["c1"] = "Estágio em TI"
-		repository.resumes["c2"] = "Atendimento"
+		repository.resumes["c1"] = sampleData("Estágio em TI")
+		repository.resumes["c2"] = sampleData("Atendimento")
 		val viewModel = ResumesViewModel(repository)
 		viewModel.load()
 		advanceUntilIdle()
@@ -79,7 +80,7 @@ class ResumesViewModelTest {
 
 	@Test
 	fun `warns when deletion fails and keeps the list`() = runTest(mainRule.dispatcher) {
-		repository.resumes["c1"] = "Estágio em TI"
+		repository.resumes["c1"] = sampleData("Estágio em TI")
 		val viewModel = ResumesViewModel(repository)
 		viewModel.load()
 		advanceUntilIdle()
