@@ -15,11 +15,12 @@ public record JobResponse(
 		BigDecimal maxSalary,
 		String summary,
 		String url,
-		Instant publishedAt) {
+		Instant publishedAt,
+		boolean saved) {
 
-	public static JobResponse from(JobPosting job) {
+	public static JobResponse from(JobPosting job, boolean saved) {
 		return new JobResponse(job.getId(), job.getTitle(), job.getCompany(), job.getCity(),
 				job.getMinSalary(), job.getMaxSalary(), job.getSummary(), job.getUrl(),
-				job.getPublishedAt());
+				job.getPublishedAt(), saved);
 	}
 }
