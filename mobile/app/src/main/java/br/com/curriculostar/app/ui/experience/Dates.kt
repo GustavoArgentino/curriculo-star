@@ -1,8 +1,5 @@
 package br.com.curriculostar.app.ui.experience
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import br.com.curriculostar.app.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -14,9 +11,8 @@ private val DAY_MONTH_YEAR = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 private fun monthAndYear(data: String): String = runCatching { LocalDate.parse(data).format(MONTH_AND_YEAR) }.getOrDefault(data)
 
-@Composable
-fun describePeriod(start: String, end: String?): String =
-	stringResource(R.string.experience_period, monthAndYear(start), end?.let(::monthAndYear) ?: stringResource(R.string.experience_current))
+fun describePeriod(start: String, end: String?, currentLabel: String): String =
+	"${monthAndYear(start)} – ${end?.let(::monthAndYear) ?: currentLabel}"
 
 fun LocalDate.formatted(): String = format(DAY_MONTH_YEAR)
 

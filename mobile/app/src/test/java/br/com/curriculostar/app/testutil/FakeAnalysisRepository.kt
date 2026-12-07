@@ -12,8 +12,6 @@ import br.com.curriculostar.app.data.analysis.dto.AtsResult
 import br.com.curriculostar.app.data.analysis.dto.AtsScores
 import br.com.curriculostar.app.data.analysis.dto.ExperienceComment
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -88,20 +86,6 @@ fun completedCompatibility(score: Int) = Analysis(
 		putJsonArray("strengths") { add("Mesma área") }
 		putJsonArray("gaps") { add("Falta React") }
 	},
-)
-
-fun completedAnalysis(situation: String, task: String, action: String, result: String) = Analysis(
-	id = "a1",
-	type = "STAR_IMPROVEMENT",
-	status = AnalysisStatus.COMPLETED,
-	result = JsonObject(
-		mapOf(
-			"situation" to JsonPrimitive(situation),
-			"task" to JsonPrimitive(task),
-			"action" to JsonPrimitive(action),
-			"result" to JsonPrimitive(result),
-		),
-	),
 )
 
 fun analysisInProgress() = Analysis(id = "a1", type = "STAR_IMPROVEMENT", status = AnalysisStatus.PROCESSING)

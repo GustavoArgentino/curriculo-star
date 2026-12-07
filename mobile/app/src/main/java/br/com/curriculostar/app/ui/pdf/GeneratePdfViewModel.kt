@@ -2,7 +2,6 @@ package br.com.curriculostar.app.ui.pdf
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import br.com.curriculostar.app.data.experience.ExperienceRepository
 import br.com.curriculostar.app.data.gap.dto.Gap
 import br.com.curriculostar.app.data.gap.findGaps
 import br.com.curriculostar.app.data.pdf.PdfFile
@@ -26,7 +25,6 @@ sealed interface GeneratePdfUiState {
 
 class GeneratePdfViewModel(
 	private val resumes: ResumeRepository,
-	private val experiences: ExperienceRepository,
 	private val pdfs: PdfRepository,
 ) : ViewModel() {
 
@@ -44,10 +42,8 @@ class GeneratePdfViewModel(
 					GeneratePdfUiState.Error(error.toUiText())
 				}
 			}) {
-				val gaps = findGaps(
-					resumes.search(resumeId).data,
-					experiences.list(resumeId),
-				)
+				val resume = resumes.search(resumeId)
+				val gaps = findGaps(resume.data, resume.experiences)
 				_state.value = if (gaps.isNotEmpty()) {
 					GeneratePdfUiState.WithGaps(resumeId, gaps)
 				} else {
