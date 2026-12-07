@@ -1,7 +1,7 @@
 # Upply
 
 App Android que ajuda quem está começando a montar o currículo no formato **STAR**
-(Situação, Tarefa, Ação, Resultado), com uma IA local que dá nota, reescreve experiências
+(Situação, Tarefa, Ação, Resultado), com uma IA que dá nota, reescreve experiências
 e calcula a compatibilidade com vagas reais.
 
 Projeto final da disciplina de Desenvolvimento Mobile — IFSP Hortolândia.
@@ -19,6 +19,7 @@ emulador ou num celular na mesma rede Wi-Fi.
 - JDK 21
 - Android Studio (com o Android SDK 36)
 - Um projeto no [Supabase](https://supabase.com)
+- Uma chave da API da [OpenAI](https://platform.openai.com)
 
 ## 1. Servidor
 
@@ -69,26 +70,22 @@ valida o JWT do Supabase em todas as rotas, exceto `/actuator/health` e `/auth/g
 O login precisa de um Google Play Services atualizado. Emuladores antigos (ex.: Android 10
 sem atualizações) não funcionam; use um celular ou um emulador recente com Google Play.
 
-## 3. IA local (Ollama)
+## 3. IA (OpenAI)
 
-A melhoria das experiências no formato STAR usa uma IA que roda no próprio PC, pelo
-[Ollama](https://ollama.com), com o modelo **Qwen3 8B** (cerca de 5 GB; funciona bem numa
-GPU com 8 GB ou mais).
+A melhoria das experiências no formato STAR, a análise ATS e a compatibilidade com vagas
+usam a API da OpenAI, com o modelo **GPT-6 Luna**. Cada pessoa que roda o servidor usa a
+própria chave; cada análise custa uma fração de centavo.
 
-1. Instale o Ollama ([ollama.com/download](https://ollama.com/download) ou
-   `winget install --id Ollama.Ollama -e`). Ele fica rodando em segundo plano em
-   `http://localhost:11434`.
-2. Baixe o modelo:
+1. Entre em [platform.openai.com](https://platform.openai.com) e, em **Settings → Billing**,
+   adicione créditos (a API é pré-paga e separada da assinatura do ChatGPT). Deixe a recarga
+   automática desligada.
+2. Em **Settings → Limits**, defina um limite mensal de gasto (por exemplo, US$ 5).
+3. Em **API keys → Create new secret key**, crie a chave e copie na hora (ela só aparece uma vez).
+4. No `server/.env`, preencha `AI_API_KEY` com a chave. `AI_BASE_URL` e `AI_MODEL` já vêm
+   com o endereço da OpenAI e o `gpt-6-luna`.
 
-   ```powershell
-   ollama pull qwen3:8b
-   ```
-
-3. Confira: `ollama run qwen3:8b "Responda só: ok"`.
-
-Se o Ollama estiver em outro endereço, ajuste `OLLAMA_URL` no `server/.env`. Com o Ollama
-fechado, o app continua funcionando e a melhoria termina com o aviso "A IA local não está
-respondendo".
+A chave nunca vai para o Git nem para os logs. Sem `AI_API_KEY`, o servidor sobe e o resto do
+app funciona; só as funções de IA avisam "A IA não está configurada neste servidor.".
 
 ## 4. App
 
