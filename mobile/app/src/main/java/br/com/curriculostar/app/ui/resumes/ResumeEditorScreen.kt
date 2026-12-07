@@ -73,7 +73,11 @@ private val FIELDS = listOf(
 )
 
 @Composable
-fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
+fun ResumeEditorScreen(
+	resumeId: String?,
+	onBack: () -> Unit,
+	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
+) {
 	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
 	val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -84,7 +88,7 @@ fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
 		editing = viewModel.editing,
 		actions = viewModel,
 		onBack = onBack,
-		experiences = { ExperiencesSection(resumeId = resumeId) },
+		experiences = { ExperiencesSection(resumeId = resumeId, onOpenExperience = onOpenExperience) },
 	)
 }
 

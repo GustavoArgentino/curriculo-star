@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.ui.experience
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.WorkHistory
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -17,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +46,10 @@ import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 
 @Composable
-fun ExperiencesSection(resumeId: String?) {
+fun ExperiencesSection(
+	resumeId: String?,
+	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
+) {
 	Text(stringResource(R.string.experiences_title), style = MaterialTheme.typography.titleMedium)
 	if (resumeId == null) {
 		Text(
@@ -63,6 +70,7 @@ fun ExperiencesSection(resumeId: String?) {
 		state = state,
 		notice = notice,
 		onRetry = viewModel::load,
+		onOpen = { experienceId -> onOpenExperience(resumeId, experienceId) },
 		onDelete = viewModel::delete,
 	)
 }
@@ -72,6 +80,7 @@ fun ExperiencesContent(
 	state: UiState<List<Experience>>,
 	notice: UiText?,
 	onRetry: () -> Unit,
+	onOpen: (experienceId: String?) -> Unit,
 	onDelete: (experienceId: String) -> Unit,
 ) {
 	var toDelete by remember { mutableStateOf<Experience?>(null) }
@@ -88,12 +97,17 @@ fun ExperiencesContent(
 			is UiState.Success -> state.data.forEach { experience ->
 				ExperienceCard(
 					experience = experience,
+					onEdit = { onOpen(experience.id) },
 					onDelete = { toDelete = experience },
 				)
 			}
 		}
 		notice?.asString()?.let {
 			Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+		}
+		OutlinedButton(onClick = { onOpen(null) }, modifier = Modifier.fillMaxWidth()) {
+			Icon(Icons.Rounded.Add, contentDescription = null)
+			Text(stringResource(R.string.experience_add), modifier = Modifier.padding(start = 8.dp))
 		}
 	}
 
@@ -115,10 +129,10 @@ fun ExperiencesContent(
 }
 
 @Composable
-private fun ExperienceCard(experience: Experience, onDelete: () -> Unit) {
+private fun ExperienceCard(experience: Experience, onEdit: () -> Unit, onDelete: () -> Unit) {
 	var menuOpen by remember { mutableStateOf(false) }
 	val data = experience.data
-	Card(modifier = Modifier.fillMaxWidth()) {
+	Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
 		Row(
 			modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
 			verticalAlignment = Alignment.CenterVertically,
@@ -144,6 +158,14 @@ private fun ExperienceCard(experience: Experience, onDelete: () -> Unit) {
 					)
 				}
 				DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+					DropdownMenuItem(
+						text = { Text(stringResource(R.string.edit)) },
+						leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+						onClick = {
+							menuOpen = false
+							onEdit()
+						},
+					)
 					DropdownMenuItem(
 						text = { Text(stringResource(R.string.delete)) },
 						leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
