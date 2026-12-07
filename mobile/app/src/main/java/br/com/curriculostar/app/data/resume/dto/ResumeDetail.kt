@@ -1,5 +1,6 @@
 package br.com.curriculostar.app.data.resume.dto
 
+import br.com.curriculostar.app.data.course.dto.Course
 import br.com.curriculostar.app.data.education.dto.Education
 import br.com.curriculostar.app.data.experience.dto.Experience
 import br.com.curriculostar.app.data.language.dto.Language
@@ -12,5 +13,6 @@ data class ResumeDetail(
 	val experiences: List<Experience>,
 	val educations: List<Education>,
 	val languages: List<Language>,
+	val courses: List<Course>,
 	val updatedAt: String,
 )

@@ -32,7 +32,7 @@ import br.com.curriculostar.resume.model.Resume;
 import br.com.curriculostar.resume.repository.ResumeRepository;
 
 @SpringBootTest(properties = {
-		"spring.datasource.url=jdbc:h2:mem:resumes;DB_CLOSE_DELAY=-1",
+		"spring.datasource.url=jdbc:h2:mem:resumes;DB_CLOSE_DELAY=-1;NON_KEYWORDS=YEAR",
 		"spring.datasource.username=sa",
 		"spring.datasource.password=",
 		"spring.flyway.enabled=false",
