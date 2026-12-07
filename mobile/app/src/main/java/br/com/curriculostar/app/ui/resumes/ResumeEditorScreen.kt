@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -52,6 +53,8 @@ import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 import br.com.curriculostar.app.ui.experience.ExperiencesSection
+import br.com.curriculostar.app.ui.pdf.GeneratePdfViewModel
+import br.com.curriculostar.app.ui.pdf.PdfControls
 
 private data class FieldConfiguration(
 	val field: ResumeField,
@@ -79,6 +82,8 @@ fun ResumeEditorScreen(
 	onOpenExperience: (resumeId: String, experienceId: String?) -> Unit,
 ) {
 	val viewModel = appViewModel { ResumeEditorViewModel(it.resumeRepository, resumeId) }
+	val pdf = appViewModel { GeneratePdfViewModel(it.resumeRepository, it.experienceRepository, it.pdfRepository) }
+	PdfControls(pdf, onOpenGap = { id, gap -> gap.experienceId?.let { onOpenExperience(id, it) } })
 	val state by viewModel.state.collectAsStateWithLifecycle()
 
 	LaunchedEffect(state.saved) { if (state.saved) onBack() }
@@ -88,6 +93,7 @@ fun ResumeEditorScreen(
 		editing = viewModel.editing,
 		actions = viewModel,
 		onBack = onBack,
+		onGeneratePdf = resumeId?.let { id -> { pdf.generate(id) } },
 		experiences = { ExperiencesSection(resumeId = resumeId, onOpenExperience = onOpenExperience) },
 	)
 }
@@ -99,6 +105,7 @@ fun ResumeEditorContent(
 	editing: Boolean,
 	actions: ResumeEditorActions,
 	onBack: () -> Unit,
+	onGeneratePdf: (() -> Unit)?,
 	experiences: @Composable () -> Unit,
 ) {
 	var newSkill by rememberSaveable { mutableStateOf("") }
@@ -110,6 +117,13 @@ fun ResumeEditorContent(
 				navigationIcon = {
 					IconButton(onClick = onBack) {
 						Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
+					}
+				},
+				actions = {
+					if (onGeneratePdf != null) {
+						IconButton(onClick = onGeneratePdf) {
+							Icon(Icons.Outlined.PictureAsPdf, contentDescription = stringResource(R.string.resume_generate_pdf))
+						}
 					}
 				},
 			)
