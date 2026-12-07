@@ -37,7 +37,7 @@ public class CompatibilityAi {
 	private static final int ATTEMPTS = 2;
 	private static final int MAX_STRENGTHS = 3;
 	private static final int MAX_GAPS = 5;
-	private static final int MAX_DESCRIPTION = 3000;
+	private static final int DESCRIPTION_LIMIT = 3000;
 
 	private final LanguageModel model;
 	private final JsonMapper json;
@@ -78,8 +78,7 @@ public class CompatibilityAi {
 	private static Map<String, String> jobData(JobResponse job) {
 		Map<String, String> data = new LinkedHashMap<>();
 		data.put("title", truncate(job.title()));
-		String description = textOrEmpty(job.description());
-		data.put("description", description.length() > MAX_DESCRIPTION ? description.substring(0, MAX_DESCRIPTION) : description);
+		data.put("description", truncate(textOrEmpty(job.description()), DESCRIPTION_LIMIT));
 		return data;
 	}
 }
