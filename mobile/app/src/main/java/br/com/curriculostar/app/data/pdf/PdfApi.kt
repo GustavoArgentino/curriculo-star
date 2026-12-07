@@ -1,0 +1,13 @@
+package br.com.curriculostar.app.data.pdf
+
+import okhttp3.ResponseBody
+import retrofit2.Response
+import retrofit2.http.GET
+import retrofit2.http.Path
+import retrofit2.http.Streaming
+
+interface PdfApi {
+	@Streaming
+	@GET("resumes/{id}/pdf")
+	suspend fun download(@Path("id") resumeId: String): Response<ResponseBody>
+}
