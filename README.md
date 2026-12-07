@@ -87,7 +87,19 @@ própria chave; cada análise custa uma fração de centavo.
 A chave nunca vai para o Git nem para os logs. Sem `AI_API_KEY`, o servidor sobe e o resto do
 app funciona; só as funções de IA avisam "A IA não está configurada neste servidor.".
 
-## 4. App
+## 4. Busca de vagas (JSearch)
+
+A busca de vagas usa a [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch), pela
+RapidAPI, com vagas do Brasil publicadas no último mês.
+
+1. Crie uma conta na [RapidAPI](https://rapidapi.com) e assine o plano gratuito (Basic) da JSearch.
+2. Copie a sua chave (`X-RapidAPI-Key`), que aparece nos exemplos de chamada da página da JSearch.
+3. No `server/.env`, preencha `JSEARCH_API_KEY` com a chave.
+
+Sem a chave, ou com a JSearch fora do ar, o app mostra as vagas já gravadas com o aviso de
+desatualizado.
+
+## 5. App
 
 Abra a pasta `mobile/` no Android Studio e rode no emulador ou no celular.
 
