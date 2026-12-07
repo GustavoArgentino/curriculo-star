@@ -59,7 +59,7 @@ class OpenAiLanguageModelTest {
 	void returnsTheContentAndAsksForJsonWithoutReasoning() {
 		respond(200, COMPLETION);
 
-		String content = model("test-key").respondInJson("Responda em JSON.", "dados", 0.2);
+		String content = call("test-key");
 
 		assertThat(content).isEqualTo("{\"ok\": true}");
 		JsonNode request = JsonMapper.builder().build().readTree(requests.getFirst());
@@ -91,11 +91,19 @@ class OpenAiLanguageModelTest {
 	}
 
 	@Test
+	void withoutConnectionTheAiIsUnavailable() {
+		respond(200, COMPLETION);
+		server.stop(0);
+
+		assertUnavailable();
+	}
+
+	@Test
 	void aSlowAnswerMeansTheAiTookTooLong() {
 		respond(200, COMPLETION);
 		delayMillis = 3000;
 
-		assertThatThrownBy(() -> model("test-key").respondInJson("Responda em JSON.", "dados", 0.2))
+		assertThatThrownBy(() -> call("test-key"))
 				.isInstanceOf(AiFailureException.class)
 				.hasMessage("A IA demorou demais para responder. Tente de novo em instantes.");
 	}
@@ -104,7 +112,7 @@ class OpenAiLanguageModelTest {
 	void withoutAKeyTheAiIsNotConfiguredAndNothingIsCalled() {
 		respond(200, COMPLETION);
 
-		assertThatThrownBy(() -> model("").respondInJson("Responda em JSON.", "dados", 0.2))
+		assertThatThrownBy(() -> call(""))
 				.isInstanceOf(AiFailureException.class)
 				.hasMessage("A IA não está configurada neste servidor.");
 		assertThat(requests).isEmpty();
@@ -114,13 +122,13 @@ class OpenAiLanguageModelTest {
 	void theFailureNeverCarriesTheProviderErrorWithTheKey() {
 		respond(401, ERROR);
 
-		assertThatThrownBy(() -> model("test-key").respondInJson("Responda em JSON.", "dados", 0.2))
+		assertThatThrownBy(() -> call("test-key"))
 				.isInstanceOf(AiFailureException.class)
 				.hasNoCause();
 	}
 
 	private void assertUnavailable() {
-		assertThatThrownBy(() -> model("test-key").respondInJson("Responda em JSON.", "dados", 0.2))
+		assertThatThrownBy(() -> call("test-key"))
 				.isInstanceOf(AiFailureException.class)
 				.hasMessage("A IA está indisponível no momento. Tente de novo mais tarde.");
 	}
@@ -128,6 +136,10 @@ class OpenAiLanguageModelTest {
 	private void respond(int status, String body) {
 		this.status = status;
 		this.responseBody = body;
+	}
+
+	private String call(String apiKey) {
+		return model(apiKey).respondInJson("Responda em JSON.", "dados", 0.2);
 	}
 
 	private OpenAiLanguageModel model(String apiKey) {

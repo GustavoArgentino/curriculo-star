@@ -1,7 +1,10 @@
 package br.com.curriculostar.ai.client;
 
 import java.io.InterruptedIOException;
+import java.net.ConnectException;
 import java.net.http.HttpTimeoutException;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,33 +48,33 @@ public class OpenAiLanguageModel implements LanguageModel {
 					.content();
 		} catch (RuntimeException e) {
 			if (tookTooLong(e)) {
-				log.warn("The AI call timed out");
+				log.warn("The AI call timed out: {}", summaryWithoutProviderMessage(e));
 				throw new AiFailureException("A IA demorou demais para responder. Tente de novo em instantes.", null);
 			}
-			log.warn("The AI call failed: {}", describe(e));
+			log.warn("The AI call failed: {}", summaryWithoutProviderMessage(e));
 			throw new AiFailureException("A IA está indisponível no momento. Tente de novo mais tarde.", null);
 		}
 	}
 
-	private static String describe(Throwable error) {
-		for (Throwable current = error; current != null; current = current.getCause()) {
-			if (current instanceof OpenAIServiceException service) {
-				return "status " + service.statusCode() + " (" + service.getClass().getSimpleName() + ")";
-			}
-		}
-		Throwable root = error;
-		while (root.getCause() != null) {
-			root = root.getCause();
-		}
-		return root.getClass().getSimpleName();
+	private static String summaryWithoutProviderMessage(Throwable error) {
+		return causes(error)
+				.filter(OpenAIServiceException.class::isInstance)
+				.map(OpenAIServiceException.class::cast)
+				.findFirst()
+				.map(service -> "status " + service.statusCode() + " " + service.getClass().getSimpleName()
+						+ " type=" + service.type().orElse("-") + " code=" + service.code().orElse("-"))
+				.orElseGet(() -> causes(error).reduce((first, second) -> second).orElseThrow().getClass().getSimpleName());
 	}
 
 	private static boolean tookTooLong(Throwable error) {
-		for (Throwable current = error; current != null; current = current.getCause()) {
-			if (current instanceof InterruptedIOException || current instanceof HttpTimeoutException) {
-				return true;
-			}
+		if (causes(error).anyMatch(ConnectException.class::isInstance)) {
+			return false;
 		}
-		return false;
+		return causes(error).anyMatch(cause -> cause instanceof InterruptedIOException
+				|| cause instanceof HttpTimeoutException);
+	}
+
+	private static Stream<Throwable> causes(Throwable error) {
+		return Stream.iterate(error, Objects::nonNull, Throwable::getCause);
 	}
 }
