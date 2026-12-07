@@ -1,7 +1,6 @@
 package br.com.curriculostar.auth.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import br.com.curriculostar.auth.client.SupabaseAuthClient;
 import br.com.curriculostar.auth.dto.LoginResponse;
@@ -20,7 +19,6 @@ public class AuthService {
 		this.profiles = profiles;
 	}
 
-	@Transactional
 	public LoginResponse signInWithGoogle(String idToken) {
 		SupabaseSession session = supabase.exchangeGoogleIdToken(idToken);
 		profiles.saveOrUpdate(session.userId(), session.name(), session.email());
