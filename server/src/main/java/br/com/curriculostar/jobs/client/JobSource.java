@@ -6,5 +6,5 @@ import br.com.curriculostar.jobs.dto.ExternalJob;
 
 public interface JobSource {
 
-	List<ExternalJob> search(String keyword, String city);
+	List<ExternalJob> search(String query);
 }
