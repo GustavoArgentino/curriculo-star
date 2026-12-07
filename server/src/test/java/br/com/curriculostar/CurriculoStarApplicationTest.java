@@ -1,5 +1,6 @@
 package br.com.curriculostar;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,8 +34,8 @@ class CurriculoStarApplicationTest {
 	}
 
 	@Test
-	void unknownRouteReturnsNotFoundProblemInPortuguese() throws Exception {
-		mvc.perform(get("/rota-que-nao-existe"))
+	void unknownRouteForSignedInUserReturnsNotFoundProblemInPortuguese() throws Exception {
+		mvc.perform(get("/rota-que-nao-existe").with(jwt()))
 				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
