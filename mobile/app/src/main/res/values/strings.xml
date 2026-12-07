@@ -23,7 +23,7 @@
 	<string name="resume_updated_at">Atualizado em %1$s</string>
 	<string name="resume_options">Opções de %1$s</string>
 	<string name="resume_delete_title">Excluir currículo?</string>
-	<string name="resume_delete_message">\"%1$s\" será apagado. Isso não pode ser desfeito.</string>
+	<string name="resume_delete_message">\"%1$s\" e todas as experiências dele serão apagados. Isso não pode ser desfeito.</string>
 	<string name="delete">Excluir</string>
 	<string name="cancel">Cancelar</string>
 	<string name="back">Voltar</string>
@@ -57,4 +57,19 @@
 	<string name="skill_too_long">Cada habilidade pode ter no máximo %1$d caracteres.</string>
 	<string name="skill_duplicate">Essa habilidade já está na lista.</string>
 	<string name="skills_too_many">Use no máximo %1$d habilidades.</string>
+	<string name="experiences_title">Experiências</string>
+	<string name="experiences_save_first">Salve o currículo para começar a adicionar experiências.</string>
+	<string name="experiences_loading">Carregando experiências…</string>
+	<string name="experiences_empty_title">Nenhuma experiência ainda</string>
+	<string name="experiences_empty_explanation">Projetos da faculdade, trabalho voluntário e cursos também contam. Escreva cada um no formato STAR.</string>
+	<string name="experience_options">Opções de %1$s</string>
+	<string name="experience_delete_title">Excluir experiência?</string>
+	<string name="experience_delete_message">\"%1$s\" será apagada deste currículo. Isso não pode ser desfeito.</string>
+	<string name="experience_period">%1$s – %2$s</string>
+	<string name="experience_current">atual</string>
+	<string name="experience_type_job">Emprego</string>
+	<string name="experience_type_internship">Estágio</string>
+	<string name="experience_type_academic_project">Projeto acadêmico</string>
+	<string name="experience_type_volunteering">Voluntariado</string>
+	<string name="experience_type_course">Curso</string>
 </resources>

@@ -51,6 +51,7 @@ import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
+import br.com.curriculostar.app.ui.experience.ExperiencesSection
 
 private data class FieldConfiguration(
 	val field: ResumeField,
@@ -78,7 +79,13 @@ fun ResumeEditorScreen(resumeId: String?, onBack: () -> Unit) {
 
 	LaunchedEffect(state.saved) { if (state.saved) onBack() }
 
-	ResumeEditorContent(state = state, editing = viewModel.editing, actions = viewModel, onBack = onBack)
+	ResumeEditorContent(
+		state = state,
+		editing = viewModel.editing,
+		actions = viewModel,
+		onBack = onBack,
+		experiences = { ExperiencesSection(resumeId = resumeId) },
+	)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -88,6 +95,7 @@ fun ResumeEditorContent(
 	editing: Boolean,
 	actions: ResumeEditorActions,
 	onBack: () -> Unit,
+	experiences: @Composable () -> Unit,
 ) {
 	var newSkill by rememberSaveable { mutableStateOf("") }
 
@@ -194,6 +202,8 @@ fun ResumeEditorContent(
 						)
 					}
 				}
+
+				experiences()
 
 				state.saveError?.asString()?.let {
 					Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
