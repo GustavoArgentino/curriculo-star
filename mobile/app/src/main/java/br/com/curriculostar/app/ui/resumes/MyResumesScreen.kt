@@ -1,91 +1,110 @@
 package br.com.curriculostar.app.ui.resumes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import br.com.curriculostar.app.data.status.dto.ServerStatus
+import br.com.curriculostar.app.R
+import br.com.curriculostar.app.data.profile.dto.Profile
 import br.com.curriculostar.app.ui.common.EmptyState
 import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
 import br.com.curriculostar.app.ui.common.UiState
-import br.com.curriculostar.app.ui.common.appContainer
+import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
 
 @Composable
-fun MyResumesScreen() {
-	val container = appContainer()
-	val viewModel: ServerStatusViewModel = viewModel(
-		factory = viewModelFactory { initializer { ServerStatusViewModel(container.statusRepository) } },
-	)
+fun MyResumesScreen(onSignOut: () -> Unit) {
+	val viewModel = appViewModel { MyProfileViewModel(it.profileRepository) }
 	val state by viewModel.state.collectAsStateWithLifecycle()
 
-	MyResumesContent(state, onRetry = viewModel::load)
+	MyResumesContent(state, onRetry = viewModel::load, onSignOut = onSignOut)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyResumesContent(state: UiState<ServerStatus>, onRetry: () -> Unit) {
-	Scaffold(topBar = { TopAppBar(title = { Text("Meus currículos") }) }) { spacing ->
+fun MyResumesContent(state: UiState<Profile>, onRetry: () -> Unit, onSignOut: () -> Unit) {
+	Scaffold(
+		topBar = {
+			TopAppBar(
+				title = { Text(stringResource(R.string.resumes_title)) },
+				actions = { AccountMenu(onSignOut = onSignOut) },
+			)
+		},
+	) { spacing ->
 		Column(
 			modifier = Modifier.fillMaxSize().padding(spacing).padding(16.dp),
 			verticalArrangement = Arrangement.spacedBy(16.dp),
 		) {
 			when (state) {
-				UiState.Loading -> Loading("Conectando ao servidor…")
+				UiState.Loading -> Loading(stringResource(R.string.profile_loading))
 				is UiState.Error -> ErrorMessage(state.message.asString(), onRetry = onRetry)
-				is UiState.Success -> ServerConnected(state.data)
+				is UiState.Success -> Greeting(state.data)
 			}
 			EmptyState(
 				icon = Icons.Outlined.Description,
-				title = "Seus currículos vão aparecer aqui",
-				explanation = "Em breve você poderá criar e editar currículos no formato STAR.",
+				title = stringResource(R.string.resumes_empty_title),
+				explanation = stringResource(R.string.resumes_empty_explanation),
 			)
 		}
 	}
 }
 
 @Composable
-private fun ServerConnected(status: ServerStatus) {
+private fun AccountMenu(onSignOut: () -> Unit) {
+	var open by remember { mutableStateOf(false) }
+	Box {
+		IconButton(onClick = { open = true }) {
+			Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more_options))
+		}
+		DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+			DropdownMenuItem(
+				text = { Text(stringResource(R.string.sign_out)) },
+				leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null) },
+				onClick = {
+					open = false
+					onSignOut()
+				},
+			)
+		}
+	}
+}
+
+@Composable
+private fun Greeting(profile: Profile) {
 	Card(
 		modifier = Modifier.fillMaxWidth(),
 		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
 	) {
-		Row(
-			modifier = Modifier.padding(16.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(12.dp),
-		) {
-			Icon(Icons.Outlined.CheckCircle, contentDescription = null)
-			Column {
-				Text("Conectado", style = MaterialTheme.typography.titleMedium)
-				Text(
-					"Servidor e banco de dados no ar",
-					style = MaterialTheme.typography.bodyMedium,
-				)
-			}
+		Column(Modifier.padding(16.dp)) {
+			Text(stringResource(R.string.profile_greeting, profile.name.substringBefore(' ')), style = MaterialTheme.typography.titleLarge)
+			Text(profile.email, style = MaterialTheme.typography.bodyMedium)
 		}
 	}
 }

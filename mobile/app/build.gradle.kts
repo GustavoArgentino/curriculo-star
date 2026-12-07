@@ -15,6 +15,7 @@ val localProperties = Properties().apply {
 val serverUrl: String = (localProperties.getProperty("server.url") ?: "http://10.0.2.2:8080/")
 	.let { if (it.endsWith("/")) it else "$it/" }
 val serverHost: String = URI(serverUrl).host
+val googleWebClientId: String = localProperties.getProperty("google.webClientId") ?: ""
 
 android {
 	namespace = "br.com.curriculostar.app"
@@ -27,6 +28,7 @@ android {
 		versionCode = 1
 		versionName = "0.1.0"
 		buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
+		buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
 	}
 
 	buildTypes {
@@ -41,6 +43,9 @@ android {
 	buildFeatures {
 		compose = true
 		buildConfig = true
+	}
+	testOptions {
+		unitTests.isReturnDefaultValues = true
 	}
 }
 
@@ -99,6 +104,10 @@ dependencies {
 	implementation(libs.retrofit.kotlinx.serialization)
 	implementation(libs.okhttp)
 	implementation(libs.kotlinx.serialization.json)
+	implementation(libs.androidx.credentials)
+	implementation(libs.androidx.credentials.play.services)
+	implementation(libs.googleid)
+	implementation(libs.androidx.datastore.preferences)
 	debugImplementation(libs.androidx.compose.ui.tooling)
 
 	testImplementation(libs.junit)

@@ -1,4 +1,4 @@
-package br.com.curriculostar.app.ui.resumes
+package br.com.curriculostar.app.ui.login
 
 import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.ErrorReason
