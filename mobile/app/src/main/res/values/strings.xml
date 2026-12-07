@@ -81,4 +81,8 @@
 	<string name="error_ai_timed_out">A IA demorou mais que o esperado. Tente de novo.</string>
 	<string name="error_ai_bad_format">A IA respondeu de um jeito inesperado. Tente de novo.</string>
 	<string name="resume_generate_pdf">Gerar PDF</string>
+	<string name="job_description_title">Descrição da vaga</string>
+	<string name="job_description_missing">A fonte não enviou a descrição desta vaga.</string>
+	<string name="job_description_show_more">Ver mais</string>
+	<string name="job_description_show_less">Ver menos</string>
 </resources>

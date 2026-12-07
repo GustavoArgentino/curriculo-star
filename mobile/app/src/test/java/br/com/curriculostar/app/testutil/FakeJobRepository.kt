@@ -69,6 +69,6 @@ fun sampleJob(id: String, title: String = "Estágio em TI") = JobPosting(
 	city = "Campinas, São Paulo",
 	minSalary = 1500.0,
 	maxSalary = 2000.0,
-	summary = "Vaga para estudante de TI.",
+	description = "Vaga para estudante de TI.\n\nRequisitos: Kotlin e Git.",
 	url = "https://www.adzuna.com.br/land/ad/$id",
 )

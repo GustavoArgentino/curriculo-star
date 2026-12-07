@@ -42,9 +42,9 @@ class CompatibilityAiTest {
 				"Loja X", "Estagiária", LocalDate.of(2024, 1, 1), null, "Contexto. Tarefa. Ação. Resultado.")));
 	}
 
-	private static JobResponse job(String summary) {
+	private static JobResponse job(String description) {
 		return new JobResponse(UUID.randomUUID(), "Estágio em Desenvolvimento", "Empresa X", "Campinas, São Paulo",
-				null, null, summary, "https://a/1", null, false);
+				null, null, description, "https://a/1", null, false);
 	}
 
 	@Test

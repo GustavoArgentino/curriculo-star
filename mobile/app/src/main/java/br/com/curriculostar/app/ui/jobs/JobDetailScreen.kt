@@ -31,9 +31,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.R
 import br.com.curriculostar.app.data.job.dto.JobPosting
 import br.com.curriculostar.app.ui.common.ErrorMessage
 import br.com.curriculostar.app.ui.common.Loading
@@ -115,11 +117,8 @@ private fun Detail(job: JobPosting, modifier: Modifier, compatibility: @Composab
 			Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 		}
 		compatibility()
-		Text("Resumo da descrição", style = MaterialTheme.typography.titleMedium)
-		Text(
-			job.summary ?: "A fonte não enviou o resumo desta vaga.",
-			style = MaterialTheme.typography.bodyMedium,
-		)
+		Text(stringResource(R.string.job_description_title), style = MaterialTheme.typography.titleMedium)
+		JobDescription(job.description)
 		Button(
 			onClick = {
 				try {

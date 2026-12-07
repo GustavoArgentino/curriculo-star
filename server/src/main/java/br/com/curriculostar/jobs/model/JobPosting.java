@@ -40,7 +40,7 @@ public class JobPosting {
 	@Column(name = "max_salary")
 	private BigDecimal maxSalary;
 
-	private String summary;
+	private String description;
 
 	@Column(nullable = false)
 	private String url;
@@ -68,7 +68,7 @@ public class JobPosting {
 		this.city = external.city();
 		this.minSalary = external.minSalary();
 		this.maxSalary = external.maxSalary();
-		this.summary = external.summary();
+		this.description = external.description();
 		this.url = external.url();
 		this.publishedAt = external.publishedAt();
 		this.updatedAt = Instant.now();
@@ -106,8 +106,8 @@ public class JobPosting {
 		return maxSalary;
 	}
 
-	public String getSummary() {
-		return summary;
+	public String getDescription() {
+		return description;
 	}
 
 	public String getUrl() {
