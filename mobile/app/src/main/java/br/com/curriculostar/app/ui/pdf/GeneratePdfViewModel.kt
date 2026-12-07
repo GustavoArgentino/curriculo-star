@@ -43,7 +43,7 @@ class GeneratePdfViewModel(
 				}
 			}) {
 				val resume = resumes.search(resumeId)
-				val gaps = findGaps(resume.data, resume.experiences)
+				val gaps = findGaps(resume)
 				_state.value = if (gaps.isNotEmpty()) {
 					GeneratePdfUiState.WithGaps(resumeId, gaps)
 				} else {
