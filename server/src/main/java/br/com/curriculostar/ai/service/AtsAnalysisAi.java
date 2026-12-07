@@ -7,9 +7,11 @@ import static br.com.curriculostar.ai.service.ResumeForAi.truncate;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -43,6 +45,8 @@ public class AtsAnalysisAi {
 	private static final int MAX_ALERTS = 5;
 	private static final int MAX_ADJUSTMENTS = 5;
 	private static final int MAX_GAPS_IN_ALERT = 3;
+	private static final List<String> MISSING_EXPERIENCE_WORDS = List.of("experiencia", "estagio");
+	private static final String NO_FORMAL_EXPERIENCE = "Sem experiência formal ainda";
 
 	private final LanguageModel model;
 	private final JsonMapper json;
@@ -81,16 +85,20 @@ public class AtsAnalysisAi {
 	}
 
 	private AtsResult result(AtsResponse response, ResumeDetail resume, List<ExperienceResponse> recent) {
+		boolean noFormalExperience = resume.data().noFormalExperience();
 		List<String> alerts = new ArrayList<>(automaticAlerts(resume));
 		texts(response.alerts()).stream()
+				.filter(alert -> !noFormalExperience || !mentionsExperience(alert))
 				.limit(Math.max(0, MAX_ALERTS - alerts.size()))
 				.forEach(alerts::add);
 		List<AtsResponse.Adjustment> adjustments = response.adjustments().stream()
+				.filter(adjustment -> !noFormalExperience || !isAboutExperiences(adjustment))
 				.map(adjustment -> new AtsResponse.Adjustment(truncate(adjustment.target()), truncate(adjustment.text())))
 				.limit(MAX_ADJUSTMENTS)
 				.toList();
 		AtsResponse.Extracted extracted = new AtsResponse.Extracted(truncate(response.extracted().targetRole()),
-				texts(response.extracted().skills()), truncate(response.extracted().experienceDuration()));
+				texts(response.extracted().skills()),
+				noFormalExperience ? NO_FORMAL_EXPERIENCE : truncate(response.extracted().experienceDuration()));
 		return new AtsResult(
 				ScoreCalculation.calculate(response.criteria(), resume.data(), resume.experiences().size(),
 						resume.educations().size()),
@@ -100,6 +108,18 @@ public class AtsAnalysisAi {
 				alerts,
 				adjustments,
 				comments(response.byExperience(), recent));
+	}
+
+	private static boolean mentionsExperience(String text) {
+		if (text == null) {
+			return false;
+		}
+		String plain = Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+		return MISSING_EXPERIENCE_WORDS.stream().anyMatch(plain::contains);
+	}
+
+	private static boolean isAboutExperiences(AtsResponse.Adjustment adjustment) {
+		return mentionsExperience(adjustment.target());
 	}
 
 	private List<String> automaticAlerts(ResumeDetail resume) {
@@ -115,7 +135,7 @@ public class AtsAnalysisAi {
 			String remaining = gaps.size() > MAX_GAPS_IN_ALERT ? "; e outras" : "";
 			alerts.add("Há " + amount + " [entre colchetes] para completar: " + where + remaining + ".");
 		}
-		if (resume.experiences().isEmpty()) {
+		if (resume.experiences().isEmpty() && !resume.data().noFormalExperience()) {
 			alerts.add("Nenhuma experiência cadastrada: inclua estágios, projetos acadêmicos, cursos ou voluntariado.");
 		}
 		return alerts;

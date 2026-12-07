@@ -34,7 +34,7 @@ class DocumentBuilderTest {
 
 	private static ResumeData resume(String objective, List<String> skills) {
 		return new ResumeData("Estágio em TI", "Ana Souza", "Hortolândia", "ana@exemplo.com", "19 99999-0000",
-				"linkedin.com/in/ana", objective, skills);
+				"linkedin.com/in/ana", objective, skills, false);
 	}
 
 	private static ResumeDetail detail(ResumeData resume, List<ExperienceResponse> experiences,

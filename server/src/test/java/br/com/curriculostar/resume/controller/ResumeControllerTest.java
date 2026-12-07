@@ -42,7 +42,7 @@ import br.com.curriculostar.resume.repository.ResumeRepository;
 class ResumeControllerTest {
 
 	private static final String VALID_RESUME = """
-			{"data":{"title":"Estágio em TI","fullName":"Ana Souza","email":"ana@email.com","skills":["Excel"]},"experiences":[],"educations":[],"languages":[],"courses":[]}
+			{"data":{"title":"Estágio em TI","fullName":"Ana Souza","email":"ana@email.com","skills":["Excel"],"noFormalExperience":false},"experiences":[],"educations":[],"languages":[],"courses":[]}
 			""";
 
 	private final UUID profile = UUID.randomUUID();
@@ -91,7 +91,7 @@ class ResumeControllerTest {
 		mvc.perform(post("/resumes").with(jwt().jwt(token -> token.subject(profile.toString())))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"data":{"title":"","fullName":"Ana Souza","email":"sem-arroba","skills":[]},"experiences":[],"educations":[],"languages":[],"courses":[]}
+								{"data":{"title":"","fullName":"Ana Souza","email":"sem-arroba","skills":[],"noFormalExperience":false},"experiences":[],"educations":[],"languages":[],"courses":[]}
 								"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.fields[*].field").value(hasItem("data.title")))
