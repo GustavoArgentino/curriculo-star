@@ -18,7 +18,7 @@ class DataStoreSessionStore(private val context: Context, scope: CoroutineScope)
 
 	private val tokenKey = stringPreferencesKey("access_token")
 	private val expiresAtKey = longPreferencesKey("expires_at")
-	private val lastLogoutReason = MutableStateFlow<String?>(null)
+	private val lastLogoutReason = MutableStateFlow<LogoutReason?>(null)
 
 	override val state: StateFlow<SessionState> =
 		combine(context.sessionDataStore.data, lastLogoutReason) { preferences, reason ->
@@ -28,7 +28,7 @@ class DataStoreSessionStore(private val context: Context, scope: CoroutineScope)
 				token == null || expiresAt == null -> SessionState.LoggedOut(reason)
 				Session(token, expiresAt).valid(System.currentTimeMillis() / 1000) ->
 					SessionState.LoggedIn(Session(token, expiresAt))
-				else -> SessionState.LoggedOut(SESSION_EXPIRED)
+				else -> SessionState.LoggedOut(LogoutReason.Expired)
 			}
 		}.stateIn(scope, SharingStarted.Eagerly, SessionState.Checking)
 
@@ -48,7 +48,7 @@ class DataStoreSessionStore(private val context: Context, scope: CoroutineScope)
 	override suspend fun expire(tokenRejected: String) {
 		context.sessionDataStore.edit {
 			if (it[tokenKey] == tokenRejected) {
-				lastLogoutReason.value = SESSION_EXPIRED
+				lastLogoutReason.value = LogoutReason.Expired
 				it.clear()
 			}
 		}

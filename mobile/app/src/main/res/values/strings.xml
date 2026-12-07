@@ -3,4 +3,21 @@
 	<string name="error_no_connection">Não foi possível conectar ao servidor.</string>
 	<string name="error_database_down">O servidor está no ar, mas o banco de dados não está respondendo.</string>
 	<string name="error_unexpected">Ocorreu um erro inesperado. Tente de novo.</string>
+	<string name="retry">Tentar de novo</string>
+	<string name="more_options">Mais opções</string>
+	<string name="login_tagline">Monte seu currículo no formato STAR e descubra o quanto ele combina com cada vaga.</string>
+	<string name="login_sign_in">Entrar com Google</string>
+	<string name="login_signing_in">Entrando…</string>
+	<string name="login_google_cancelled">Você cancelou o login com o Google.</string>
+	<string name="login_google_not_configured">O login com Google ainda não foi configurado neste app.</string>
+	<string name="login_google_unexpected">O Google respondeu de um jeito inesperado. Tente de novo.</string>
+	<string name="login_google_no_account">Nenhuma conta Google foi encontrada neste aparelho.</string>
+	<string name="login_google_unavailable">Não foi possível falar com o Google. Tente de novo.</string>
+	<string name="session_expired">Sua sessão expirou. Entre novamente.</string>
+	<string name="resumes_title">Meus currículos</string>
+	<string name="resumes_empty_title">Seus currículos vão aparecer aqui</string>
+	<string name="resumes_empty_explanation">Em breve você poderá criar e editar currículos no formato STAR.</string>
+	<string name="profile_loading">Carregando seu perfil…</string>
+	<string name="profile_greeting">Olá, %1$s!</string>
+	<string name="sign_out">Sair</string>
 </resources>

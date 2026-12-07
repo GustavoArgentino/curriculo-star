@@ -3,6 +3,8 @@ package br.com.curriculostar.app
 import android.content.Context
 import br.com.curriculostar.app.data.auth.AuthApi
 import br.com.curriculostar.app.data.auth.AuthRepository
+import br.com.curriculostar.app.data.auth.GoogleSignIn
+import br.com.curriculostar.app.data.auth.GoogleSignInClient
 import br.com.curriculostar.app.data.auth.RemoteAuthRepository
 import br.com.curriculostar.app.data.profile.ProfileApi
 import br.com.curriculostar.app.data.profile.ProfileRepository
@@ -24,7 +26,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 class AppContainer(context: Context, serverUrl: String = BuildConfig.SERVER_URL) {
 
-	val googleWebClientId: String = BuildConfig.GOOGLE_WEB_CLIENT_ID
+	val googleSignIn: GoogleSignIn = GoogleSignInClient(BuildConfig.GOOGLE_WEB_CLIENT_ID)
 
 	private val scope = CoroutineScope(SupervisorJob())
 

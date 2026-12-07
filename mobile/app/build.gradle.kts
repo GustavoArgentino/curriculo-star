@@ -44,6 +44,9 @@ android {
 		compose = true
 		buildConfig = true
 	}
+	testOptions {
+		unitTests.isReturnDefaultValues = true
+	}
 }
 
 abstract class GenerateNetworkConfig : DefaultTask() {

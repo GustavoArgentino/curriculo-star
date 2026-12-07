@@ -1,7 +1,5 @@
 package br.com.curriculostar.app.ui.login
 
-import android.content.Context
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,46 +23,45 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.curriculostar.app.R
+import br.com.curriculostar.app.data.session.LogoutReason
+import br.com.curriculostar.app.data.status.dto.ServerStatus
 import br.com.curriculostar.app.ui.common.UiState
-import br.com.curriculostar.app.ui.common.appContainer
 import br.com.curriculostar.app.ui.common.appViewModel
 import br.com.curriculostar.app.ui.common.asString
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScreen(logoutReason: String?) {
-	val container = appContainer()
-	val loginViewModel = appViewModel { LoginViewModel(it.authRepository) }
+fun LoginScreen(logoutReason: LogoutReason?) {
+	val loginViewModel = appViewModel { LoginViewModel(it.authRepository, it.googleSignIn) }
 	val statusViewModel = appViewModel { ServerStatusViewModel(it.statusRepository) }
 	val loginState by loginViewModel.state.collectAsStateWithLifecycle()
 	val serverState by statusViewModel.state.collectAsStateWithLifecycle()
 	val context = LocalContext.current
-	val scope = rememberCoroutineScope()
 
-	val signIn: () -> Unit = {
-		scope.launch {
-			when (val result = getGoogleIdToken(context, container.googleWebClientId)) {
-				is GoogleResult.Token -> loginViewModel.signInWithToken(result.idToken)
-				GoogleResult.Cancelled -> loginViewModel.googleCancelled()
-				is GoogleResult.Failure -> loginViewModel.googleFailed(result.message)
-			}
-		}
-	}
+	LoginContent(
+		loginState = loginState,
+		serverState = serverState,
+		logoutReason = logoutReason,
+		onSignIn = { loginViewModel.signIn(context) },
+		onRetryServer = statusViewModel::load,
+	)
+}
 
+@Composable
+fun LoginContent(
+	loginState: LoginUiState,
+	serverState: UiState<ServerStatus>,
+	logoutReason: LogoutReason?,
+	onSignIn: () -> Unit,
+	onRetryServer: () -> Unit,
+) {
 	Column(
 		modifier = Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -77,37 +74,37 @@ fun LoginScreen(logoutReason: String?) {
 			modifier = Modifier.size(72.dp),
 		)
 		Spacer(Modifier.height(16.dp))
-		Text("Currículo Star", style = MaterialTheme.typography.headlineMedium)
+		Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 		Spacer(Modifier.height(8.dp))
 		Text(
-			"Monte seu currículo no formato STAR e descubra o quanto ele combina com cada vaga.",
+			stringResource(R.string.login_tagline),
 			style = MaterialTheme.typography.bodyLarge,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 			textAlign = TextAlign.Center,
 		)
 		Spacer(Modifier.height(32.dp))
 
-		when (val server = serverState) {
-			is UiState.Error -> ServerNotice(server.message.asString(), onRetry = statusViewModel::load)
-			else -> Unit
+		if (serverState is UiState.Error) {
+			ServerNotice(serverState.message.asString(), onRetry = onRetryServer)
 		}
 
 		val signingIn = loginState == LoginUiState.SigningIn
 		Button(
-			onClick = signIn,
+			onClick = onSignIn,
 			enabled = !signingIn && serverState is UiState.Success,
 			modifier = Modifier.fillMaxWidth().height(52.dp),
 		) {
 			if (signingIn) {
 				CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
 				Spacer(Modifier.size(12.dp))
-				Text("Entrando…")
+				Text(stringResource(R.string.login_signing_in))
 			} else {
-				Text("Entrar com Google")
+				Text(stringResource(R.string.login_sign_in))
 			}
 		}
 
-		val message = (loginState as? LoginUiState.Error)?.message?.asString() ?: logoutReason
+		val message = (loginState as? LoginUiState.Error)?.message?.asString()
+			?: logoutReason?.let { stringResource(it.messageId()) }
 		message?.let { text ->
 			Spacer(Modifier.height(16.dp))
 			Card(
@@ -124,6 +121,10 @@ fun LoginScreen(logoutReason: String?) {
 	}
 }
 
+private fun LogoutReason.messageId(): Int = when (this) {
+	LogoutReason.Expired -> R.string.session_expired
+}
+
 @Composable
 private fun ServerNotice(message: String, onRetry: () -> Unit) {
 	Column(
@@ -133,37 +134,6 @@ private fun ServerNotice(message: String, onRetry: () -> Unit) {
 		Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
 		Spacer(Modifier.height(8.dp))
 		Text(message, textAlign = TextAlign.Center)
-		TextButton(onClick = onRetry) { Text("Tentar de novo") }
-	}
-}
-
-private sealed interface GoogleResult {
-	data class Token(val idToken: String) : GoogleResult
-	data object Cancelled : GoogleResult
-	data class Failure(val message: String) : GoogleResult
-}
-
-private suspend fun getGoogleIdToken(context: Context, webClientId: String): GoogleResult {
-	if (webClientId.isBlank()) {
-		return GoogleResult.Failure("O login com Google ainda não foi configurado neste app.")
-	}
-	val request = GetCredentialRequest.Builder()
-		.addCredentialOption(GetSignInWithGoogleOption.Builder(webClientId).build())
-		.build()
-	return try {
-		val credential = CredentialManager.create(context).getCredential(context, request).credential
-		if (credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-			GoogleResult.Token(GoogleIdTokenCredential.createFrom(credential.data).idToken)
-		} else {
-			GoogleResult.Failure("O Google respondeu de um jeito inesperado. Tente de novo.")
-		}
-	} catch (e: GetCredentialCancellationException) {
-		GoogleResult.Cancelled
-	} catch (e: NoCredentialException) {
-		Log.w("LoginGoogle", "No Google credential available", e)
-		GoogleResult.Failure("Nenhuma conta Google foi encontrada neste aparelho.")
-	} catch (e: GetCredentialException) {
-		Log.w("LoginGoogle", "Failed to get the Google credential: ${e.type}", e)
-		GoogleResult.Failure("Não foi possível falar com o Google. Tente de novo.")
+		TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
 	}
 }
