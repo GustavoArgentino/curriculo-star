@@ -114,7 +114,7 @@ private fun Result(title: String, result: CompatibilityResult) {
 			modifier = Modifier.size(16.dp),
 		)
 		Text(
-			"Baseado no resumo da vaga.",
+			"Baseado na descrição da vaga.",
 			style = MaterialTheme.typography.bodySmall,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)

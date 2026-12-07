@@ -62,10 +62,14 @@ public final class ResumeForAi {
 	}
 
 	public static String truncate(String text) {
+		return truncate(text, TEXT_LIMIT);
+	}
+
+	public static String truncate(String text, int limit) {
 		String clean = text.strip();
-		return clean.codePointCount(0, clean.length()) <= TEXT_LIMIT
+		return clean.codePointCount(0, clean.length()) <= limit
 				? clean
-				: clean.substring(0, clean.offsetByCodePoints(0, TEXT_LIMIT)).strip();
+				: clean.substring(0, clean.offsetByCodePoints(0, limit)).strip();
 	}
 
 	public static boolean filled(String text) {
