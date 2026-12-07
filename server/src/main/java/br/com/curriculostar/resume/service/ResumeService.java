@@ -3,17 +3,22 @@ package br.com.curriculostar.resume.service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.curriculostar.core.exception.ResourceNotFoundException;
-import br.com.curriculostar.resume.dto.ExperienceRequest;
+import br.com.curriculostar.resume.dto.ItemRequest;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.dto.ResumeRequest;
 import br.com.curriculostar.resume.dto.ResumeSummary;
+import br.com.curriculostar.resume.model.Education;
 import br.com.curriculostar.resume.model.Experience;
 import br.com.curriculostar.resume.model.Resume;
+import br.com.curriculostar.resume.model.ResumeItem;
+import br.com.curriculostar.resume.repository.EducationRepository;
 import br.com.curriculostar.resume.repository.ExperienceRepository;
 import br.com.curriculostar.resume.repository.ResumeRepository;
 
@@ -22,10 +27,13 @@ public class ResumeService {
 
 	private final ResumeRepository resumes;
 	private final ExperienceRepository experiences;
+	private final EducationRepository educations;
 
-	public ResumeService(ResumeRepository resumes, ExperienceRepository experiences) {
+	public ResumeService(ResumeRepository resumes, ExperienceRepository experiences,
+			EducationRepository educations) {
 		this.resumes = resumes;
 		this.experiences = experiences;
+		this.educations = educations;
 	}
 
 	@Transactional(readOnly = true)
@@ -38,30 +46,34 @@ public class ResumeService {
 	@Transactional(readOnly = true)
 	public ResumeDetail search(UUID profileId, UUID id) {
 		Resume resume = findForProfile(profileId, id);
-		return ResumeDetail.from(resume, experiences.findByResumeIdOrderByPosition(id));
+		return ResumeDetail.from(resume, experiences.findByResumeIdOrderByPosition(id),
+				educations.findByResumeIdOrderByPosition(id));
 	}
 
 	@Transactional
 	public ResumeDetail create(UUID profileId, ResumeRequest request) {
 		Resume resume = resumes.save(new Resume(profileId, request.data()));
-		return ResumeDetail.from(resume, saveExperiences(resume, request.experiences()));
+		return saveLists(resume, request);
 	}
 
 	@Transactional
 	public ResumeDetail update(UUID profileId, UUID id, ResumeRequest request) {
 		Resume resume = findForProfile(profileId, id);
 		resume.update(request.data());
-		return ResumeDetail.from(resume, saveExperiences(resume, request.experiences()));
+		return saveLists(resume, request);
 	}
 
 	@Transactional
 	public ResumeDetail duplicate(UUID profileId, UUID id) {
 		Resume original = findForProfile(profileId, id);
 		Resume copy = resumes.save(new Resume(profileId, original.data().asCopy()));
-		List<Experience> copies = experiences.saveAll(experiences.findByResumeIdOrderByPosition(id).stream()
+		List<Experience> experienceCopies = experiences.saveAll(experiences.findByResumeIdOrderByPosition(id).stream()
 				.map(experience -> experience.copyFor(copy.getId()))
 				.toList());
-		return ResumeDetail.from(copy, copies);
+		List<Education> educationCopies = educations.saveAll(educations.findByResumeIdOrderByPosition(id).stream()
+				.map(education -> education.copyFor(copy.getId()))
+				.toList());
+		return ResumeDetail.from(copy, experienceCopies, educationCopies);
 	}
 
 	@Transactional
@@ -69,22 +81,31 @@ public class ResumeService {
 		resumes.delete(findForProfile(profileId, id));
 	}
 
-	private List<Experience> saveExperiences(Resume resume, List<ExperienceRequest> sent) {
-		Reconciliation<Experience, ExperienceRequest> reconciliation = ListReconciliation.reconcile(
-				experiences.findByResumeIdOrderByPosition(resume.getId()), Experience::getId, sent,
-				ExperienceRequest::id);
-		experiences.deleteAll(reconciliation.removed());
-		List<Experience> saved = new ArrayList<>();
-		for (ReconciledItem<Experience, ExperienceRequest> item : reconciliation.items()) {
+	private ResumeDetail saveLists(Resume resume, ResumeRequest request) {
+		UUID resumeId = resume.getId();
+		List<Experience> savedExperiences = saveItems(experiences, experiences.findByResumeIdOrderByPosition(resumeId),
+				request.experiences(), (data, position) -> new Experience(resumeId, data, position));
+		List<Education> savedEducations = saveItems(educations, educations.findByResumeIdOrderByPosition(resumeId),
+				request.educations(), (data, position) -> new Education(resumeId, data, position));
+		return ResumeDetail.from(resume, savedExperiences, savedEducations);
+	}
+
+	private static <E extends ResumeItem<D>, D, R extends ItemRequest<D>> List<E> saveItems(
+			JpaRepository<E, UUID> repository, List<E> current, List<R> sent, BiFunction<D, Integer, E> create) {
+		Reconciliation<E, R> reconciliation = ListReconciliation.reconcile(current, ResumeItem::getId, sent,
+				ItemRequest::id);
+		repository.deleteAll(reconciliation.removed());
+		List<E> saved = new ArrayList<>();
+		for (ReconciledItem<E, R> item : reconciliation.items()) {
 			int position = saved.size();
 			if (item.saved() == null) {
-				saved.add(new Experience(resume.getId(), item.sent().data(), position));
+				saved.add(create.apply(item.sent().data(), position));
 			} else {
 				item.saved().update(item.sent().data(), position);
 				saved.add(item.saved());
 			}
 		}
-		return experiences.saveAll(saved);
+		return repository.saveAll(saved);
 	}
 
 	private Resume findForProfile(UUID profileId, UUID id) {

@@ -11,6 +11,7 @@ import org.springframework.web.util.HtmlUtils;
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder.FontStyle;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 
+import br.com.curriculostar.pdf.dto.DocumentEducation;
 import br.com.curriculostar.pdf.dto.DocumentExperience;
 import br.com.curriculostar.pdf.dto.ResumeDocument;
 
@@ -76,8 +77,12 @@ public class PdfRenderer {
 				html.append("</div>");
 			}
 		}
-		if (document.education() != null) {
-			html.append("<h2>Formação</h2><p>").append(escape(document.education())).append("</p>");
+		if (!document.educations().isEmpty()) {
+			html.append("<h2>Formação</h2>");
+			for (DocumentEducation education : document.educations()) {
+				html.append("<div class=\"experiencia\"><p class=\"titulo\">").append(escape(education.title()))
+						.append("</p><p class=\"subtitulo\">").append(escape(education.subtitle())).append("</p></div>");
+			}
 		}
 		if (!document.skills().isEmpty()) {
 			html.append("<h2>Habilidades</h2><p>").append(escape(String.join(" · ", document.skills())))

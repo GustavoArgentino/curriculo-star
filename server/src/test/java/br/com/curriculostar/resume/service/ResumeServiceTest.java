@@ -19,15 +19,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import br.com.curriculostar.core.exception.ResourceNotFoundException;
+import br.com.curriculostar.resume.dto.EducationData;
+import br.com.curriculostar.resume.dto.EducationRequest;
+import br.com.curriculostar.resume.dto.EducationResponse;
 import br.com.curriculostar.resume.dto.ExperienceData;
 import br.com.curriculostar.resume.dto.ExperienceRequest;
 import br.com.curriculostar.resume.dto.ExperienceResponse;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.dto.ResumeDetail;
 import br.com.curriculostar.resume.dto.ResumeRequest;
+import br.com.curriculostar.resume.model.Education;
+import br.com.curriculostar.resume.model.EducationLevel;
 import br.com.curriculostar.resume.model.Experience;
 import br.com.curriculostar.resume.model.ExperienceType;
 import br.com.curriculostar.resume.model.Resume;
+import br.com.curriculostar.resume.repository.EducationRepository;
 import br.com.curriculostar.resume.repository.ExperienceRepository;
 import br.com.curriculostar.resume.repository.ResumeRepository;
 
@@ -36,7 +42,8 @@ class ResumeServiceTest {
 	private final UUID profile = UUID.randomUUID();
 	private final ResumeRepository resumes = mock(ResumeRepository.class);
 	private final ExperienceRepository experiences = mock(ExperienceRepository.class);
-	private final ResumeService service = new ResumeService(resumes, experiences);
+	private final EducationRepository educations = mock(EducationRepository.class);
+	private final ResumeService service = new ResumeService(resumes, experiences, educations);
 	private final Resume resume = new Resume(profile, data());
 	private final UUID resumeId = UUID.randomUUID();
 
@@ -46,15 +53,26 @@ class ResumeServiceTest {
 		when(resumes.findByIdAndProfileId(resumeId, profile)).thenReturn(Optional.of(resume));
 		when(resumes.save(any(Resume.class))).thenAnswer(call -> call.getArgument(0));
 		when(experiences.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
+		when(educations.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 	}
 
 	private static ResumeData data() {
-		return new ResumeData("Estágio em TI", "Ana Souza", null, "ana@email.com", null, null, null, null, List.of());
+		return new ResumeData("Estágio em TI", "Ana Souza", null, "ana@email.com", null, null, null, List.of());
 	}
 
 	private static ExperienceData experience(String organization) {
 		return new ExperienceData(ExperienceType.JOB, organization, "Atendente", LocalDate.of(2024, 1, 1), null,
 				null);
+	}
+
+	private static EducationData education(String course) {
+		return new EducationData("ETEC", course, EducationLevel.TECHNICAL, null, null);
+	}
+
+	private Education savedEducation(String course, int position) {
+		Education education = new Education(resumeId, education(course), position);
+		ReflectionTestUtils.setField(education, "id", UUID.randomUUID());
+		return education;
 	}
 
 	private Experience saved(String organization, int position) {
@@ -71,7 +89,7 @@ class ResumeServiceTest {
 
 		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(data(), List.of(
 				new ExperienceRequest(null, experience("Padaria")),
-				new ExperienceRequest(store.getId(), experience("Loja Nova")))));
+				new ExperienceRequest(store.getId(), experience("Loja Nova"))), List.of()));
 
 		assertThat(detail.experiences()).extracting(item -> item.data().organization())
 				.containsExactly("Padaria", "Loja Nova");
@@ -84,24 +102,53 @@ class ResumeServiceTest {
 		when(experiences.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
 
 		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(),
-				List.of(new ExperienceRequest(UUID.randomUUID(), experience("Loja"))))))
+				List.of(new ExperienceRequest(UUID.randomUUID(), experience("Loja"))), List.of())))
 				.isInstanceOf(ResourceNotFoundException.class);
 		verify(experiences, never()).saveAll(anyList());
 	}
 
 	@Test
 	void resumeOfAnotherProfileIsNotFound() {
-		assertThatThrownBy(() -> service.update(UUID.randomUUID(), resumeId, new ResumeRequest(data(), List.of())))
+		assertThatThrownBy(() -> service.update(UUID.randomUUID(), resumeId, new ResumeRequest(data(), List.of(), List.of())))
 				.isInstanceOf(ResourceNotFoundException.class);
 	}
 
 	@Test
-	void duplicateCopiesTheExperiences() {
+	void updateReconcilesTheEducationsLikeTheExperiences() {
+		Education etec = savedEducation("Informática", 0);
+		Education senac = savedEducation("Administração", 1);
+		when(educations.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(etec, senac));
+
+		ResumeDetail detail = service.update(profile, resumeId, new ResumeRequest(data(), List.of(), List.of(
+				new EducationRequest(null, education("Análise de Sistemas")),
+				new EducationRequest(etec.getId(), education("Desenvolvimento de Sistemas")))));
+
+		assertThat(detail.educations()).extracting(item -> item.data().course())
+				.containsExactly("Análise de Sistemas", "Desenvolvimento de Sistemas");
+		assertThat(detail.educations().get(1).id()).isEqualTo(etec.getId());
+		verify(educations).deleteAll(List.of(senac));
+	}
+
+	@Test
+	void educationFromAnotherResumeIsNotFound() {
+		when(educations.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of());
+
+		assertThatThrownBy(() -> service.update(profile, resumeId, new ResumeRequest(data(), List.of(),
+				List.of(new EducationRequest(UUID.randomUUID(), education("Informática"))))))
+				.isInstanceOf(ResourceNotFoundException.class);
+		verify(educations, never()).saveAll(anyList());
+	}
+
+	@Test
+	void duplicateCopiesTheExperiencesAndEducations() {
 		when(experiences.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(saved("Loja", 0)));
+		when(educations.findByResumeIdOrderByPosition(resumeId)).thenReturn(List.of(savedEducation("Informática", 0)));
 
 		ResumeDetail copy = service.duplicate(profile, resumeId);
 
 		assertThat(copy.experiences()).extracting(ExperienceResponse::data).extracting(ExperienceData::organization)
 				.containsExactly("Loja");
+		assertThat(copy.educations()).extracting(EducationResponse::data).extracting(EducationData::course)
+				.containsExactly("Informática");
 	}
 }

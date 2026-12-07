@@ -17,17 +17,17 @@ public final class ScoreCalculation {
 	private ScoreCalculation() {
 	}
 
-	public static Scores calculate(Criteria criteria, ResumeData resume, int experienceCount) {
+	public static Scores calculate(Criteria criteria, ResumeData resume, int experienceCount, int educationCount) {
 		int ats = criteria.sum();
-		int completeness = completeness(resume, experienceCount);
+		int completeness = completeness(resume, experienceCount, educationCount);
 		int finalScore = (int) Math.round(ATS_WEIGHT * ats + COMPLETENESS_WEIGHT * completeness);
 		return new Scores(ats, completeness, finalScore);
 	}
 
-	private static int completeness(ResumeData resume, int experienceCount) {
+	private static int completeness(ResumeData resume, int experienceCount, int educationCount) {
 		long completeItems = Stream.of(
 				filled(resume.objective()),
-				filled(resume.education()),
+				educationCount > 0,
 				skills(resume.skills()) >= SKILLS_MIN,
 				filled(resume.city()) && filled(resume.email()) && filled(resume.phone()),
 				experienceCount > 0)
