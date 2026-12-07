@@ -27,9 +27,9 @@ private fun search(where: String, cardId: String?, fields: List<Pair<String, Str
 fun findGaps(detail: ResumeDetail): List<Gap> {
 	val resume = detail.data
 	val ofResume = search(
-		WHERE_IN_RESUME,
-		null,
-		listOf(
+		where = WHERE_IN_RESUME,
+		cardId = null,
+		fields = listOf(
 			"Título" to resume.title,
 			"Nome completo" to resume.fullName,
 			"Cidade" to resume.city,
