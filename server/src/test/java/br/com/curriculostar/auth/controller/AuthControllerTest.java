@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import br.com.curriculostar.ai.repository.AnalysisRepository;
 import br.com.curriculostar.auth.client.SupabaseAuthClient;
 
 @SpringBootTest(properties = {
@@ -29,6 +30,9 @@ class AuthControllerTest {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@MockitoBean
+	private AnalysisRepository analyses;
 
 	@MockitoBean
 	private SupabaseAuthClient supabase;

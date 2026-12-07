@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import br.com.curriculostar.ai.repository.AnalysisRepository;
 import br.com.curriculostar.resume.dto.ResumeData;
 import br.com.curriculostar.resume.model.Resume;
 import br.com.curriculostar.resume.repository.ResumeRepository;
@@ -42,6 +43,9 @@ class ExperienceControllerTest {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@MockitoBean
+	private AnalysisRepository analyses;
 
 	@MockitoBean
 	private ResumeRepository resumes;
