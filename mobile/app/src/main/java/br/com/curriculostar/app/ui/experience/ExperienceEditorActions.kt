@@ -11,4 +11,9 @@ interface ExperienceEditorActions {
 	fun chooseEndDate(data: LocalDate)
 	fun markAsCurrent(current: Boolean)
 	fun save()
+	fun improveWithAi()
+	fun acceptSuggestion(field: ExperienceField)
+	fun acceptAll()
+	fun discardSuggestion()
+	fun completeSuggestion()
 }

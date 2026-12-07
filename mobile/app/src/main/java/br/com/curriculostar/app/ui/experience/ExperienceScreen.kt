@@ -72,7 +72,9 @@ private enum class DateBeingEdited { START, END }
 
 @Composable
 fun ExperienceScreen(resumeId: String, experienceId: String?, onBack: () -> Unit) {
-	val viewModel = appViewModel { ExperienceEditorViewModel(it.experienceRepository, resumeId, experienceId) }
+	val viewModel = appViewModel {
+		ExperienceEditorViewModel(it.experienceRepository, it.analysisRepository, resumeId, experienceId)
+	}
 	val state by viewModel.state.collectAsStateWithLifecycle()
 
 	LaunchedEffect(state.saved) { if (state.saved) onBack() }
@@ -184,6 +186,14 @@ fun ExperienceContent(
 					stringResource(R.string.star_hint),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				ImprovementPanel(
+					state = state,
+					onImprove = actions::improveWithAi,
+					onAccept = actions::acceptSuggestion,
+					onAcceptAll = actions::acceptAll,
+					onDiscard = actions::discardSuggestion,
+					onComplete = actions::completeSuggestion,
 				)
 				STAR_FIELDS.forEach { star ->
 					val value = form.value(star.field)
